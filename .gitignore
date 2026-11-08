@@ -1,0 +1,37 @@
+# LaTeX build output
+report/build/
+
+# LaTeX auxiliary files
+*.aux
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
+
+# Bibliography and index output
+*.bbl
+*.brf
+*.ent
+*.loa
+*.lol
+*.spl
+
+# Temporary files created by editors and LaTeX tools
+*.bak
+*.sav
+*.swp
+*.tmp

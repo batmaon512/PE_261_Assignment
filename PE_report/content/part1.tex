@@ -1,5 +1,5 @@
 % ============================================================
-\part{simulated System Specification}
+\part{Simulated System Specification}
 \section{System Goals \& Boundaries}
 % ============================================================
 
@@ -8,17 +8,19 @@ Evaluate the end-to-end performance of the orchard monitoring, anomaly detection
 \begin{itemize}
     \item Analyze network bottlenecks, particularly at storage station $S_3$, where three flows converge.
     \item Compare the local reaction time ($T_{\text{react}}$) with the Cloud closed-loop control time ($T_{\text{loop}}$).
-    \item Measure packet loss and intervention failure rates during a widespread incident in the orchard.
+    \item Measure packet loss and intervention failure rates during a widespread error in the orchard.
 \end{itemize}
 
 \subsection{System Boundaries \textendash{} System Under Test (SUT)}
-The system begins when an event packet from an orchard sensor node (Source) reaches the Gateway's receiving interface. A successful path ends at Completed / Sleep (Sink); loss and cancellation paths terminate at the station where the corresponding failure is recorded.
+The system begins when a sensor packet from an orchard sensor node (Source) reaches the Gateway's receiving interface, and ends at Completed / Sleep (Sink) after completing the local alert, irrigation control, storage and Cloud synchronization cycles.
 
-\paragraph{Within the SUT.} The six stations $S_1,\dots,S_6$, the Sink, and the feedback loops between them.
-
-\paragraph{Outside the SUT.}
+\textbf{Within the SUT.}
+\begin{itemize} 
+    \item The six stations $S_1,\dots,S_6$, the Sink, and the feedback loops between them.
+\end{itemize}
+\textbf{Outside the SUT.}
 \begin{itemize}
-    \item \textbf{AI model accuracy}, including false negatives and false positives: $S_2$ is treated as a service station. Whether an event is classified as anomalous is represented by the given classification probabilities $p_{23}, p_{24}, p_{25}$; classification decisions are not evaluated against ground truth. All outcomes are considered according to the decision made by the Edge AI.
+    \item \textbf{AI model accuracy}, including false negatives and false positives: $S_2$ is treated as a service station. Whether a workflow is classified as anomalous is represented by the given classification probabilities $p_{23}, p_{24}, p_{25}$; classification decisions are not evaluated against ground truth. All outcomes are considered according to the decision made by the Edge AI.
     \item The physical LoRa communication channel and sampling within sensor nodes.
     \item Internal Cloud processing, which is aggregated into station $S_6$.
 \end{itemize}
@@ -38,12 +40,12 @@ The system begins when an event packet from an orchard sensor node (Source) reac
 \textbf{ID} & \textbf{Service} & \textbf{Station} & \textbf{Description} \\
 \midrule
 $D_1$ & Non-blocking packet reception & $S_1$ & Receive and decode LoRaWAN packets, place them in the queue, and immediately release the channel. \\
-$D_2$ & Anomaly detection & $S_2$ & Run the AI model or rule engine, classify each event, and select exactly one of the three subsequent branches. \\
+$D_2$ & Anomaly detection & $S_2$ & Run the AI model or rule engine, classify each workflow, and select exactly one of the three subsequent branches. \\
 $D_3$ & Irrigation intervention & $S_5$ & Open or close the valve and control the pump; wait for an ACK from the actuator and retransmit the command if no ACK is received. \\
 $D_4$ & Local alert & $S_4$ & Activate the buzzer and light; also serve as the escalation destination when $D_3$ fails. \\
-$D_5$ & Local storage & $S_3$ & Write events and buzzer/valve logs to local Flash before synchronization; serve as the convergence point before the Cloud. \\
+$D_5$ & Local storage & $S_3$ & Write workflow records and buzzer/valve logs to local Flash before synchronization; serve as the convergence point before the Cloud. \\
 $D_6$ & Cloud synchronization and processing & $S_6$ & Receive records from $S_3$, process them in the Cloud, and retransmit them upon network failure; remote control commands may also be issued. \\
-$D_7$ & Remote control command execution & $S_6 \to S_5$ & The Cloud sends a control command to the Valve \& Pump Controller via flow $p_{65}$. \\
+$D_7$ & {\raggedright Remote control command execution\par} & $S_6 \to S_5$ & The Cloud sends a control command to the Valve \& Pump Controller via flow $p_{65}$. \\
 \bottomrule
 \end{tabular}
 \caption{Services and their corresponding stations.}
@@ -55,7 +57,7 @@ $D_7$ & Remote control command execution & $S_6 \to S_5$ & The Cloud sends a con
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{2.6cm} p{5.6cm} p{5.6cm}@{}}
+\begin{tabular}{@{}L{2.6cm} L{5.6cm} L{5.6cm}@{}}
 \toprule
 \textbf{Service} & \textbf{Possible outcomes} & \textbf{Conditions} \\
 \midrule
@@ -63,38 +65,40 @@ $D_1$ Reception & Successful reception; loss due to decoding error or interferen
 $D_2$ Detection & Processing completed and branch selected; loss due to a full inference queue & $K_2$ packets in the system \\
 $D_3$ Irrigation intervention & Immediate success; success after retransmission; escalation to the buzzer; rejection & An ACK arrives by deadline $T_v$; exhausting $r_v$ retransmissions or reaching $T_v$ triggers escalation; rejection occurs when $K_5$ commands are in the system \\
 $D_4$ Alert & Buzzer/light activated & Unlimited queue ($M/M/1$) \\
-$D_5$ Storage & Record written; record lost (including logs from $S_4$ and $S_5$) & $K_3$ records in the station, including any in service \\
+$D_5$ Storage & Record written; record lost (including logs from $S_4$ and $S_5$) & $K_3$ records waiting \\
 $D_6$ Cloud & Processing completed and Completed / Sleep reached; cancellation due to timeout & Exceeding $r_c$ retransmissions or deadline $T_c$ \\
-$D_7$ Remote command & Executed (following $D_3$); rejected & $K_5$ commands in the system; belongs to the original event of the task (see $O_5$) \\
+$D_7$ Remote command & Executed (following $D_3$); rejected & $K_5$ commands in the system; belongs to the original workflow (see $O_5$) \\
 \bottomrule
 \end{tabular}
 \caption{Possible outcomes of each service.}
 \end{table}
 
-\emph{Retransmission} (the $p_{55}$ and $p_{66}$ loops) is an \textbf{intermediate event}: the task remains active and the retransmission is not considered a final outcome. The number of retransmissions is recorded as a separate metric.
+Retransmission (the $p_{55}$ and $p_{66}$ loops) is an intermediate action within a workflow: the workflow remains active and the retransmission is not considered a final outcome. The number of retransmissions is recorded as a separate metric.
 
 \subsection{Time Conventions and Delay Thresholds}
 Let $t_{\text{arr}}$ be the time at which a sensor packet arrives at station $S_1$.
 \begin{itemize}
     \item \textbf{Local reaction time ($T_{\text{react}}$):} from $t_{\text{arr}}$ until the intervention at $S_5$ (pump/valve) or $S_4$ (buzzer/light) completes successfully. Threshold: $D_{\text{react}}$.
-    \item \textbf{End-to-end completion time ($T_{\text{total}}$):} from $t_{\text{arr}}$ until the event reaches Completed / Sleep (after completion at $S_6$). Threshold: $D_{\text{total}}$.
+    \item \textbf{End-to-end completion time ($T_{\text{total}}$):} from $t_{\text{arr}}$ until the workflow reaches Completed / Sleep (after completion at $S_6$). Threshold: $D_{\text{total}}$.
     \item \textbf{Cloud closed-loop time ($T_{\text{loop}}$):} from when a control command leaves $S_6$ (via $p_{65}$) until it completes service at $S_5$. Used for comparison with $T_{\text{react}}$.
 \end{itemize}
 
-\subsection{Final Outcome of a Sensor Event}
-Each event follows exactly one of three paths after $S_2$: \emph{normal} ($S_3 \to S_6$), \emph{alert} ($S_4 \to S_3 \to S_6$), or \emph{irrigation intervention} ($S_5$, possibly escalating to $S_4$, followed by $S_3 \to S_6$). Each event is assigned \textbf{exactly one primary outcome}, selected in priority order from the most severe to ideal completion:
+\subsection{Final Outcome of a Workflow}
+A workflow is the complete processing of one sensor message across the Gateway network, including retries and feedback loops until termination.
+
+Each workflow follows exactly one of three paths after $S_2$: normal ($S_3 \to S_6$), alert ($S_4 \to S_3 \to S_6$), or irrigation intervention ($S_5$, possibly escalating to $S_4$, followed by $S_3 \to S_6$). Each workflow is assigned exactly one primary outcome, selected in priority order from the most severe to ideal completion:
 
 \begin{enumerate}[label=\textbf{O\arabic*.}]
-    \item \textbf{Ingress loss:} the event is discarded at $S_1$ or $S_2$ (decoding error with probability $p_{\text{err}}$, $K_1$ overflow, or $K_2$ overflow) before branching; no intervention takes place.
-    \item \textbf{Intervention failure -- very severe:} the event is classified as requiring irrigation intervention ($p_{25}$), but the valve command is rejected at $S_5$ because $K_5$ is full (including retransmitted commands); the task is lost and no intervention or alert takes place.
-    \item \textbf{Escalated:} the valve command ($S_5$) exhausts its initial attempt and $r_v$ retransmissions, or reaches deadline $T_v$, and the buzzer ($S_4$) is successfully activated to alert the supervisor. Classification is recorded at the root's eventual terminal point.
-    \item \textbf{Log loss -- not severe:} the local intervention or alert (if any) succeeded, but the event is dropped at $S_3$ because $K_3$ is full (whether it arrives from $S_2$, $S_4$, or $S_5$) and is therefore not synchronized to the Cloud.
+    \item \textbf{Ingress loss:} the workflow is discarded at $S_1$ or $S_2$ (decoding error with probability $p_{\text{err}}$, $K_1$ overflow, or $K_2$ overflow) before branching; no intervention takes place.
+    \item \textbf{Intervention failure -- very severe:} the workflow is classified as requiring irrigation intervention ($p_{25}$), but the valve command is rejected at $S_5$ because $K_5$ is full (including retransmitted commands); the task is lost and no intervention or alert takes place. $P_{O2}$ is the proportion of failed valve control packets among all packets.
+    \item \textbf{Escalated:} the valve command ($S_5$) fails after $r_v$ attempts or exceeds deadline $T_v$, but the buzzer ($S_4$) is successfully activated to alert the supervisor.
+    \item \textbf{Log loss -- not severe:} the local intervention or alert (if any) succeeded, but the workflow is dropped at $S_3$ because $K_3$ is full (whether it arrives from $S_2$, $S_4$, or $S_5$) and is therefore not synchronized to the Cloud.
     \item \textbf{Cloud-cancelled:} local processing (if any) has completed, but the task at $S_6$ is cancelled because it exceeds $r_c$ retransmissions or deadline $T_c$, or the remote control command ($D_7$) is rejected at $S_5$.
-    \item \textbf{Completed late:} the event reaches Completed / Sleep but violates at least one timing constraint: for an event with an intervention or alert, $T_{\text{react}} > D_{\text{react}}$ or $T_{\text{total}} > D_{\text{total}}$; for a normal event, $T_{\text{total}} > D_{\text{total}}$.
-    \item \textbf{Completed on time:} the event reaches Completed / Sleep and satisfies all timing constraints: for an event with an intervention or alert, $T_{\text{react}} \le D_{\text{react}}$ \textbf{and} $T_{\text{total}} \le D_{\text{total}}$; for a normal event, $T_{\text{total}} \le D_{\text{total}}$.
+    \item \textbf{Completed late:} the workflow reaches Completed / Sleep but violates at least one timing constraint: for a workflow with an intervention or alert, $T_{\text{react}} > D_{\text{react}}$ or $T_{\text{total}} > D_{\text{total}}$; for a normal workflow, $T_{\text{total}} > D_{\text{total}}$.
+    \item \textbf{Completed on time:} the workflow reaches Completed / Sleep and satisfies all timing constraints: for a workflow with an intervention or alert, $T_{\text{react}} \le D_{\text{react}}$ and $T_{\text{total}} \le D_{\text{total}}$; for a normal workflow, $T_{\text{total}} \le D_{\text{total}}$.
 \end{enumerate}
 
-With this priority order, each original event belongs to exactly one group:
+With this priority order, each workflow belongs to exactly one group:
 \begin{equation}
     \sum_{k=1}^{7} P(O_k) = 1
 \end{equation}
@@ -106,25 +110,26 @@ With this priority order, each original event belongs to exactly one group:
 \subsection{Network Structure}
 \begin{figure} [htbp]
     \centering
-    \includegraphics[width=\textwidth]{images/queue_network.png}
-    \caption{Queue network of IOT Edge AI Gateway (Orchard Edge Gateway Network).}
+    \includegraphics[width=0.95\textwidth]{images/queue_network.png}
+    \caption{Queueing network of the IoT Edge AI Gateway (Orchard Edge Gateway Network).}
+    \label{fig:queue_network}
     
 \end{figure}
 
-The system consists of six stations connected in series, with parallel branches and feedback loops. After $S_2$, the Edge AI classifies each event and forwards it asynchronously, without waiting for a response, to \textbf{exactly one} of three branches: $S_3$ (normal, storage only), $S_4$ (local alert), or $S_5$ (irrigation intervention), with probabilities $p_{23}, p_{24}, p_{25}$ satisfying $p_{23}+p_{24}+p_{25}=1$. This is probabilistic routing (selecting one branch), not task duplication, so there is no join. All paths converge at $S_3$ and then proceed to $S_6$.
+The system consists of six stations connected in series, with parallel branches and feedback loops. After $S_2$, the Edge AI classifies each workflow and forwards it asynchronously, without waiting for a response, to exactly one of three branches: $S_3$ (normal, storage only), $S_4$ (local alert), or $S_5$ (irrigation intervention), with probabilities $p_{23}, p_{24}, p_{25}$ satisfying $p_{23}+p_{24}+p_{25}=1$. This is probabilistic routing (selecting one branch), not task duplication, so there is no join. All paths converge at $S_3$ and then proceed to $S_6$.
 
 \begin{itemize}
     \item \textbf{$S_1$ ($\mu_1$) -- LoRaWAN Transceiver:} receives packets from the Source at arrival rate $\lambda$, decodes them, and places them in the queue. Packets with decoding errors are discarded with probability $p_{\text{err}}$.
     \item \textbf{$S_2$ ($\mu_2$) -- Edge AI \& Anomaly Engine:} performs anomaly detection inference, then forwards asynchronously to one of $S_3$, $S_4$, or $S_5$.
-    \item \textbf{$S_3$ ($\mu_3$) -- Time-Series Storage:} is the \emph{convergence point} for three flows from $S_2$, $S_4$, and $S_5$. It writes to local Flash, then forwards all records to the Cloud queue.
+    \item \textbf{$S_3$ ($\mu_3$) -- Time-Series Storage:} is the convergence point for three flows from $S_2$, $S_4$, and $S_5$. It writes to local Flash, then forwards all records to the Cloud queue.
     \item \textbf{$S_4$ ($\mu_4$) -- Local Buzzer \& Warning Light:} receives activation traffic from $S_2$ and escalation traffic from $S_5$; after processing, it forwards logs to $S_3$.
-    \item \textbf{$S_5$ ($\mu_5$) -- Valve \& Pump Controller:} receives commands from $S_2$, retransmissions when no ACK is received (self-loop), and remote control commands from $S_6$. After processing, it retransmits, escalates to $S_4$, or sends the event to $S_3$ for logging.
+    \item \textbf{$S_5$ ($\mu_5$) -- Valve \& Pump Controller:} receives commands from $S_2$, retransmissions when no ACK is received (self-loop), and remote control commands from $S_6$. After processing, it retransmits, escalates to $S_4$, or sends the workflow record to $S_3$ for logging.
     \item \textbf{$S_6$ ($\mu_6$) -- Cloud Server:} receives only records from $S_3$ and retransmissions due to network failure (self-loop). After processing, it retransmits, sends a control command back to $S_5$, or ends at Completed / Sleep.
 \end{itemize}
 
 Every task that completes must pass through $S_3$ and then $S_6$.
 
-\paragraph{Edges and routing probabilities.}
+\textbf{Edges and routing probabilities.}
 \begin{table}[H]
 \centering
 \small
@@ -133,7 +138,7 @@ Every task that completes must pass through $S_3$ and then $S_6$.
 \toprule
 \textbf{Edge} & \textbf{Probability} & \textbf{Meaning} \\
 \midrule
-$S_2 \to S_3$ & $p_{23}$ & Normal event, logging only \\
+$S_2 \to S_3$ & $p_{23}$ & Normal workflow, logging only \\
 $S_2 \to S_4$ & $p_{24}$ & Alert, activate buzzer \\
 $S_2 \to S_5$ & $p_{25}$ & Intervention required, activate valve \\
 $S_3 \to S_6$ & $p_{36}=1$ & Forward all records to the Cloud \\
@@ -174,14 +179,14 @@ Substituting $p_{23}+p_{24}+p_{25}=1$, $p_{36}=p_{43}=1$, and $p_{54}+p_{53}=1-p
     \lambda_5 &= \frac{p_{25}\,p_{6,\mathrm{cs}} + p_{65}}{(1-p_{55})\,p_{6,\mathrm{cs}}}\,\lambda_2 \label{eq:sol5}\\
     \lambda_4 &= p_{24}\lambda_2 + p_{54}\lambda_5
 \end{align}
-A consequence used for verification is that the rate of events reaching Completed / Sleep is
+A consequence used for verification is that the rate of workflows reaching Completed / Sleep is
 \begin{equation}
     p_{6,\mathrm{cs}}\,\lambda_6 = \lambda_2 = (1-p_{\text{err}})\,\lambda ,
 \end{equation}
-This means that each original event remains a single job without duplication, although feedback can cause repeated station visits; so in the non-blocking regime the Sink throughput equals the arrival rate after erroneous packets are removed, and equals $\lambda$ when $p_{\text{err}}=0$. This is a simple flow-conservation check for the simulator.
+This means that each workflow is represented by a single job without duplication, although feedback can cause repeated station visits; so in the non-blocking regime the Sink throughput equals the arrival rate after erroneous packets are removed, and equals $\lambda$ when $p_{\text{err}}=0$. This is a simple flow-conservation check for the simulator.
 
 \subsection{Traffic with Finite Buffers (Overflow Loss)}
-With finite buffers at $S_i$, $i\in\{1,2,3,5\}$, some incoming traffic is rejected with blocking probability $P_{B,i}$, the probability that the station already contains $K_i$ tasks when a task arrives; $P_{B,i}$ is calculated from the stationary distribution of $M/M/c_i/K_i$ using $(\lambda_i,\mu_i,c_i,K_i)$. With $\lambda_i$ denoting the \emph{arrival} rate at the station (before blocking):
+With finite buffers at $S_i$, $i\in\{1,2,3,5\}$, some incoming traffic is rejected with blocking probability $P_{B,i}$, the probability that the station already contains $K_i$ tasks when a task arrives; $P_{B,i}$ is calculated from the stationary distribution of $M/M/c_i/K_i$ using $(\lambda_i,\mu_i,c_i,K_i)$. With $\lambda_i$ denoting the arrival rate at the station (before blocking):
 \begin{align}
     \lambda_2 &= (1-p_{\text{err}})(1-P_{B,1})\,\lambda_1 \\
     \lambda_3 &= p_{23}(1-P_{B,2})\lambda_2 + p_{43}\lambda_4 + p_{53}(1-P_{B,5})\lambda_5 \\
@@ -189,14 +194,14 @@ With finite buffers at $S_i$, $i\in\{1,2,3,5\}$, some incoming traffic is reject
     \lambda_5 &= p_{25}(1-P_{B,2})\lambda_2 + p_{55}(1-P_{B,5})\lambda_5 + p_{65}\lambda_6 \\
     \lambda_6 &= p_{36}(1-P_{B,3})\lambda_3 + p_{66}\lambda_6
 \end{align}
-Because $P_{B,i}$ depends on $\lambda_i$ and $\lambda_i$ in turn depends on $P_{B,i}$, this system forms \textbf{fixed-point equations} (solved iteratively until convergence) and is no longer linear. Because flows merge and feed back, they are no longer Poisson; the result is only an approximation, and DES is the primary means of evaluating this regime.
+Because $P_{B,i}$ depends on $\lambda_i$ and $\lambda_i$ in turn depends on $P_{B,i}$, this system forms fixed-point equations (solved iteratively until convergence) and is no longer linear. Because flows merge and feed back, they are no longer Poisson; the result is only an approximation, and DES is the primary means of evaluating this regime.
 
 \subsection{Stability Conditions}
 \begin{itemize}
-    \item In the non-blocking regime, the network is stable when $\rho_i = \dfrac{\lambda_i}{c_i\mu_i} < 1$ at \emph{every} station.
+    \item In the non-blocking regime, the network is stable when $\rho_i = \dfrac{\lambda_i}{c_i\mu_i} < 1$ at every station.
     \item With finite buffers, the condition $\rho_i<1$ is required only at stations with infinite buffers ($S_4$, $S_6$).
     \item $p_{6,\mathrm{cs}} = 1-p_{66}-p_{65} > 0$ and $p_{55}<1$ (all loops have a finite exit).
-    \item Every event passes through $S_3$, and each remote control loop ($p_{65}$) returns the task to $S_3$, so $\lambda_3 = \frac{1-p_{66}}{p_{6,\mathrm{cs}}}\lambda_2 \ge \lambda_2$; $S_3$ is a primary bottleneck candidate.
+    \item Every workflow passes through $S_3$, and each remote control loop ($p_{65}$) returns the task to $S_3$, so $\lambda_3 = \frac{1-p_{66}}{p_{6,\mathrm{cs}}}\lambda_2 \ge \lambda_2$; $S_3$ is a primary bottleneck candidate.
 \end{itemize}
 
 \subsection{Mapping Stations to Queueing Models}
@@ -205,7 +210,7 @@ Because $P_{B,i}$ depends on $\lambda_i$ and $\lambda_i$ in turn depends on $P_{
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{1.3cm} p{2.4cm} p{2.8cm} p{3.4cm} p{4.1cm}@{}}
+\begin{tabular}{@{}p{1.5cm} p{2.4cm} p{2.8cm} p{3.4cm} p{3.9cm}@{}}
 \toprule
 \textbf{Station} & \textbf{Model} & \textbf{Parameters} & \textbf{When full} & \textbf{Reason for selection} \\
 \midrule
@@ -222,17 +227,17 @@ $S_6$ & $M/M/c_6$ & $\mu_6,\ c_6$ & No drops & Elastic Cloud; $c_6\to\infty$ can
 
 The network directly uses four types ($M/M/1$, $M/M/1/K$, $M/M/c/K$, $M/M/c$). The remaining two types are verified at the single-queue level: $M/M/\infty$ by setting $c_6\to\infty$ at $S_6$, and $M/M/n/n$ by configuring $S_1$ with $n$ parallel decoding channels and no waiting room ($c=K=n$).
 
-The simulator uses a general Server class; the mapping to the reference design parameters is: \texttt{mean\_interarrivaltime} $=1/\lambda$, \texttt{mean\_servicetime} $=1/\mu_i$, \texttt{maxServer} $=c_i$, \texttt{capacity} $=K_i$.
+The simulator uses a general Server class; the mapping to the reference design parameters is: \textrm{mean\_interarrivaltime} $=1/\lambda$, \textrm{mean\_servicetime} $=1/\mu_i$, \textrm{maxServer} $=c_i$, \textrm{capacity} $=K_i$.
 
 \subsection{Model Assumptions and Limitations}
 \begin{itemize}
-    \item \textbf{Arrival process:} approximately Poisson with rate $\lambda$. In practice, sensor events arrive in clusters during widespread incidents, so a burst-load scenario is considered separately as a level of factor $\lambda$ in the sensitivity analysis.
+    \item \textbf{Arrival process:} approximately Poisson with rate $\lambda$. In practice, sensor messages arrive in clusters during widespread incidents, so a burst-load scenario is considered separately as a level of factor $\lambda$ in the sensitivity analysis.
     \item \textbf{Service times:} exponentially distributed with mean $1/\mu_i$. Actual AI inference time is closer to constant than exponential, so results at $S_2$ are approximate.
     \item \textbf{Service discipline:} FIFO at every station.
-    \item \textbf{Routing:} the analytical approximation uses memoryless branch probabilities $p_{ij}$; the Gateway simulation uses the state-dependent ACK/retry policy in Section~\ref{sec:implementation-contract}.
-    \item \textbf{Retries and timeouts:} the analytical probabilities $p_{55}$ and $p_{66}$ yield an unbounded geometric distribution of attempts; $p_{54}$ approximates escalation. In the DES, $r_v$ and $r_c$ count retransmissions after the initial attempt. Exhaustion or an operation deadline invokes the explicit S5/S6 policy in Section~\ref{sec:implementation-contract}. The Valve and Cloud mechanisms use separate parameters; the preceding equations are unbounded approximations.
+    \item \textbf{Routing:} memoryless (each task independently selects a branch according to $p_{ij}$).
+    \item \textbf{Retries and timeouts:} probabilities $p_{55}$ and $p_{66}$ yield an unbounded geometric distribution of attempts; $p_{54}$ approximates escalation. In DES, each task carries an attempt counter: exceeding $r_v$ attempts or deadline $T_v$ at $S_5$ sends it to $S_4$; exceeding $r_c$ attempts or deadline $T_c$ at $S_6$ cancels it. Valve and Cloud use separate parameters. The equations above are unbounded approximations.
     \item \textbf{Cloud:} $S_6$ combines 4G/Wi-Fi transmission delay, Cloud processing, and network failures; this is an intentional simplification.
-    \item \textbf{Simulation time} is separated from real time: asynchronous waiting (\texttt{asyncio.Future}), event execution, and timestamp progression are controlled by the DES scheduler.
+    \item \textbf{Simulation time} is separated from real time: asynchronous waiting (\textrm{asyncio.Future}), event execution, and timestamp progression are controlled by the DES scheduler.
 \end{itemize}
 
 \subsection{Symbols Requiring Values}
@@ -245,108 +250,231 @@ The simulator uses a general Server class; the mapping to the reference design p
 \end{itemize}
 
 \section{Selected Performance Metrics}
-To evaluate the operation of the Edge AI Gateway, the team focuses on performance metrics directly related to the defined outcomes $O_1$ through $O_7$. This selection aims to measure the values most central to a real-time agricultural control system.
-
+The team defines four quantitative groups of performance metrics:
 \begin{itemize}
-    \item \textbf{End-to-End Response Time - $E[T]$:} 
-    The time from arrival at S1 to Completed / Sleep, sampled for jobs that actually reach the Sink, including those with a higher-priority O3 classification. Log loss and Cloud cancellation are not successful completions. Local reaction deadlines use $T_{\text{react}}$ and are assessed separately, not inferred from the mean end-to-end time.
-    
-    \item \textbf{Loss/Drop Rate:} A measure of the Gateway's reliability and resilience in a high-interference environment, including:
+    \item[] \textbf{1. Response Time Metrics:}
     \begin{itemize}
-        \item The ingress loss rate (corresponding to $O_1$) due to decoding error or ring buffer ($K_1$) or AI inference queue ($K_2$) overflow;
-        \item The severe intervention failure rate ($O_2$) caused by actuators rejecting commands.
+        \item \textbf{Local reaction time ($T_{\text{react}}$):} The delay from packet arrival at the $S_1$ receiving interface to completion of intervention at $S_5$ (pump/valve) or alert at $S_4$ (buzzer/light). The team collects the mean $E[T_{\text{react}}]$ and the 95th and 99th percentiles ($p_{95}$ and $p_{99}$) to evaluate real-time performance against $D_{\text{react}}$:
+        \begin{equation}
+            P(T_{\text{react}} \le D_{\text{react}} \mid \text{intervention/alert})
+        \end{equation}
+        \item \textbf{Cloud closed-loop control delay ($T_{\text{loop}}$):} The time from the Cloud ($S_6$) issuing a remote control command (branch $p_{65}$) to completion of that command's service at $S_5$. $E[T_{\text{loop}}]$ and $p_{99}(T_{\text{loop}})$ are compared directly with $T_{\text{react}}$ to quantify the advantage of edge reaction over control through wide-area infrastructure.
+        \item \textbf{End-to-end completion time ($T_{\text{total}}$):} The time from $t_{\text{arr}}$ at $S_1$ until the status record completes at Cloud ($S_6$) and enters Sink (Completed / Sleep). $E[T_{\text{total}}]$ and $p_{99}(T_{\text{total}})$ are examined against $D_{\text{total}}$.
     \end{itemize}
-    \item \textbf{Goodput (Effective Throughput):}
-    The number of events completed on time ($O_7$) per unit of time. For an incident-oriented IoT system, goodput reflects useful value better than raw throughput, because alerts arriving too late ($O_6$) no longer prevent damage even when processing is completed.
-    
-    \item \textbf{Resource Utilization - $\rho$:}
-    Particular attention is paid to the busy levels of the Edge AI Engine ($\mu_2$) and controller ($\mu_5$). Because edge devices are tightly constrained by energy and heat dissipation, monitoring $\rho$ helps identify queueing-network bottlenecks and optimize hardware costs.
+    \item[] \textbf{2. Reliability \& Outcome Distribution:} Based on the probability conservation convention $\sum_{k=1}^7 P(O_k)=1$, the loss measures are broken down as follows:
+    \begin{itemize}
+        \item \textbf{Ingress loss rate ($P(O_1)$):} The proportion of packets discarded early at the edge due to physical decoding errors ($p_{\text{err}}$), ring-buffer overflow ($K_1$), or AI inference queue overflow ($K_2$).
+        \item \textbf{Critical failure rate ($P(O_2)$):} The proportion of workflows classified by the AI as requiring intervention ($p_{25}$) but rejected because the valve command buffer ($K_5$) is full. This is the most serious risk metric for agricultural safety.
+        \item \textbf{Escalation rate ($P(O_3)$):} The proportion of valve commands that fail or exceed the retry limit $r_v$ or deadline $T_v$, requiring the local buzzer/light ($S_4$) to notify the operator.
+        \item \textbf{Log loss rate ($P(O_4)$):} The proportion of workflows with successful intervention/alert that are dropped at storage station $S_3$ due to $K_3$ overflow.
+        \item \textbf{Cloud cancellation rate ($P(O_5)$):} The proportion of records cancelled because of an unstable wide-area network, after exceeding $r_c$ retransmissions or $T_c$.
+    \end{itemize}
+    \item[] \textbf{3. Throughput \& Goodput:}
+    \begin{itemize}
+        \item \textbf{Throughput ($X_{\text{sink}}$):} The rate of workflows reaching Sink per unit time (workflows/s). In the ideal non-blocking regime, $X_{\text{sink}}=(1-p_{\text{err}})\lambda$.
+        \item \textbf{Goodput / effective throughput ($X_{\text{good}}$):} The rate of workflows completed on time (outcome $O_7$):
+        \begin{equation}
+            X_{\text{good}} = \lambda \cdot P(O_7) = \lambda \cdot P\left( (T_{\text{react}} \le D_{\text{react}}) \land (T_{\text{total}} \le D_{\text{total}}) \right)
+        \end{equation}
+        Goodput reflects useful value better than raw throughput, because alerts that arrive too late ($O_6$), even if completed, can no longer prevent damage.
+    \end{itemize}
+    \item[] \textbf{4. Utilization:} The utilization of each station is measured as $\rho_i=\frac{\lambda_i}{c_i\mu_i}$ for $i\in\{1,\dots,6\}$. Particular attention is paid to:
+    \begin{itemize}
+        \item $\rho_3$ at Time-Series Storage, where the three flows $S_2\to S_3$, $S_4\to S_3$, and $S_5\to S_3$ converge along with the Cloud loop $S_6\to S_5\to S_3$, to test the hypothesis that $S_3$ is the main bottleneck.
+        \item $\rho_2$ at the Edge AI Engine, to assess the machine-learning model's computational pressure on the edge processor.
+    \end{itemize}
 \end{itemize}
 
 \section{System \& Workload Parameters}
 \subsection{Workload Parameters}
 \begin{itemize}
-    \item $\lambda$: Average arrival rate of sensor packets (events per second).
-    \item \textit{Burst size}: The volume of packets that suddenly reach the Gateway within a very short time window (almost simultaneously). Burst size directly affects the risk of receive-buffer ($K_1$) overflow and increases local queueing delay.
+    \item $\lambda$: Average arrival rate of data from orchard sensor nodes (packets/s).
+    \item Anomaly probability vector $\mathbf{p}_{\text{anomaly}}=(p_{23},p_{24},p_{25})$: $p_{23}$ is the proportion of normal microclimate data, $p_{24}$ the proportion of abnormal temperature/humidity alerts, and $p_{25}$ the proportion of severe drought or salinity incidents requiring flushing irrigation.
+    \item \textbf{Storm state parameters:} The Markov transition-rate matrix of the MMPP describes the frequency and duration of traffic bursts during heat shock or saltwater flooding; it is specified in Step 7.
 \end{itemize}
-
 \subsection{System Parameters}
 \begin{itemize}
-    \item \textbf{Service rate ($\mu_i$):} The processing capability of each station in the network, governed by hardware limits and algorithmic complexity.
+    \item \textbf{Service rates ($\mu_i$):} The theoretical processing capacity of each station:
     \begin{itemize}
-        \item \textbf{$\mu_1$ (LoRa preprocessing rate):} Limited by the communication bandwidth (UART/SPI) between the LoRa transceiver module and the central processor, as well as the computational cost of parsing data strings (e.g., JSON/Hex) into internal data structures.
-        \item \textbf{$\mu_2$ (AI inference rate):} Depends directly on the machine-learning model architecture (number of parameters) and the computing capability of the Gateway's CPU/NPU. This may be the largest bottleneck in the entire system.
-        \item \textbf{$\mu_5$ (Control command output rate):} Strongly affected by the mechanical delay of peripheral devices (e.g., relays or solenoid valves need time to change physical state).
+        \item $\mu_1$ (LoRa Transceiver): LoRaWAN frame decoding rate, dependent on UART/SPI bandwidth and packet parsing overhead.
+        \item $\mu_2$ (Edge AI Engine): Anomaly classification inference rate, dependent on the Gateway SoC's vector/NPU computing capability.
+        \item $\mu_3$ (Time-Series Storage): Rate of writing structured data to local Flash/eMMC via SPI/SDIO.
+        \item $\mu_4$ (Local Actuation/Buzzer): Rate of activating the local buzzer and alarm-light control circuit.
+        \item $\mu_5$ (Valve \& Pump Controller): Rate of transmitting control commands and establishing the open/closed state of the solenoid valve or pump relay.
+        \item $\mu_6$ (Cloud Processing \& Network): Rate of synchronization, MQTT/HTTP POST message packaging over wide-area wireless (4G/NB-IoT), and Cloud acknowledgment processing.
     \end{itemize}
-    
-    \item \textbf{Buffer size ($K_i$):} The queue capacity allocated to each station, directly shaping the trade-off between packet drop rate and waiting delay.
+    \item \textbf{Queue and buffer capacities ($K_i$):}
     \begin{itemize}
-        \item \textbf{$K_1$ (Edge ring buffer):} Absorbs sensor data bursts. A large $K_1$ helps prevent packet drops during an event storm but may leave old packets waiting too long in RAM, impairing real-time behavior.
-        \item \textbf{$K_2$ (AI task queue):} Holds tasks waiting to be processed by the AI model. Size $K_2$ determines the processor's local capacity to withstand load before it must actively reject service.
-        \item \textbf{$K_5$ (Peripheral control queue):} In a control system, storing many outdated commands (such as valve open/close commands) is pointless and risks disrupting the hardware state.
+        \item $K_1$ (receive ring buffer): Gateway RAM ring buffer to prevent drops when sensors transmit simultaneously.
+        \item $K_2$ (AI task queue): Limit on data frames waiting for AI inference.
+        \item $K_3$ (Flash write buffer): Storage queue capacity for status records before Cloud synchronization.
+        \item $K_5$ (actuator command queue): Limit on valve/pump commands waiting for sequential execution.
     \end{itemize}
-
-    \item \textbf{Loop control parameters (Timeout \& Retries):} Mechanisms that protect the integrity and reliability of closed-loop control.
+    \item \textbf{Parallel service channels ($c_i$):} Hardware configuration:
     \begin{itemize}
-        \item \textbf{Timeout ($T$):} The maximum time the system waits for an ACK from an actuator node. $T$ must be calculated to exceed the sum of the LoRa transmission time and the device's mechanical response time. Setting $T$ too short causes false retransmissions that waste bandwidth.
-        \item \textbf{Retries ($r$):} The maximum number of retransmissions after the initial attempt. A large $r$ may increase work and delay; exhausted local retries lead to escalation, while admission rejection has its own outcome.
+        \item $c_1=1$: one LoRa receiver chip.
+        \item $c_2$: number of concurrent inference workers.
+        \item $c_3=1$: one Flash I/O thread.
+        \item $c_4=1$: one alert controller.
+        \item $c_5=1$: one actuator control bus.
+        \item $c_6$: number of Cloud synchronization workers.
     \end{itemize}
-
-   \item \textbf{Number of workers ($c_i$):} The number of parallel service channels at each processing station. In this queueing network, most stations are designed with $c_i = 1$ to reflect \textit{hardware limits} (e.g., $c_1 = 1$ because there is only one physical LoRa transceiver module) or to \textit{ensure logical safety} (e.g., $c_5 = 1$ forces valve/pump control commands to be sent sequentially to avoid race conditions). The system is therefore particularly concerned with the scalability of $c_2$ (the number of AI inference threads), the task consuming the most computing capacity.
-
-    \item \textbf{Routing probabilities ($p_{ij}$):} The proportions of data flow branching at decision stations in the queueing network, specifically:
+    \item \textbf{Control, timeout, error and deadline parameters:}
     \begin{itemize}
-        \item \textbf{$p_{\text{err}}$ (Transmission error probability):} The proportion of packets corrupted at the physical layer by environmental interference, obstacles (durian foliage), or signal attenuation. This value should be estimated from field signal measurements and surveys when available; no measured value is supplied here.
-        \item \textbf{$p_{24}, p_{25}$ (Anomaly detection probabilities):} The proportion of data classified as incidents after AI inference (e.g., $p_{24}$ activates the local alert flow to S4, while $p_{25}$ activates the flow issuing irrigation valve open/close commands). These may be estimated from historical agricultural dataset statistics, such as the frequency of saltwater intrusion and extreme temperatures; no such estimate is supplied here.
-        \item \textbf{$p_{55}, p_{66}$ (Retry-loop probabilities):} The proportion of cases where the Edge device does not receive an ACK from the actuator ($p_{55}$) or the Server ($p_{66}$) within the timeout, forcing the system to return the packet to the queue for retransmission. This reflects instability in the end-to-end physical links.
+        \item $p_{\text{err}}$: Probability of a LoRaWAN radio-frame error due to environmental interference and obstruction by durian foliage.
+        \item $r_v,T_v$: Maximum retransmissions ($r_v$) and ACK waiting time ($T_v$) for a valve command at $S_5$ before escalation to $S_4$.
+        \item $r_c,T_c$: Maximum retransmissions ($r_c$) and timeout ($T_c$) of the synchronization packet from $S_3$ to $S_6$ before cancellation ($O_5$).
+        \item $p_{55},p_{54},p_{53}$: Response probabilities at $S_5$ (retry, escalation to $S_4$, and logging to $S_3$).
+        \item $p_{66},p_{65},p_{6,\text{cs}}$: Cloud branch probabilities (network error/retry, remote open/close command to $S_5$, and completion at Sink).
+        \item $D_{\text{react}},D_{\text{total}}$: Maximum real-time boundaries for emergency orchard reaction and end-to-end completion.
     \end{itemize}
 \end{itemize}
 
-\section{Study Factors}
-From the parameters above, the team proposes varying the following factors in experimental scenarios to assess sensitivity and identify system trade-offs:
+\subsection{Baseline Configuration Table}
+To establish a common baseline for all simulation scenarios, the technical parameters are assigned default values based on the characteristics of actual embedded Gateway hardware:
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{2.1cm} L{2.5cm} L{3.5cm} L{6.0cm}@{}}
+\caption{Baseline Configuration Table}\label{tab:baseline_params}\\
+\toprule
+\textbf{Parameter group} & \textbf{Symbol} & \textbf{Baseline value} & \textbf{Technical meaning} \\
+\midrule\endfirsthead
+\toprule \textbf{Parameter group} & \textbf{Symbol} & \textbf{Baseline value} & \textbf{Technical meaning} \\
+\midrule\endhead
+\bottomrule\endfoot
+Arrival rate & $\lambda$ & $5.0\text{ packets/s}$ & Periodic monitoring load for the whole durian orchard \\
+Service rate & $\mu_1$ & $50.0\text{ s}^{-1}$ ($1/\mu_1=20\text{ ms}$) & LoRaWAN packet parsing and decoding \\
+ & $\mu_2$ & $12.5\text{ s}^{-1}$ ($1/\mu_2=80\text{ ms}$) & Anomaly AI inference on one worker \\
+ & $\mu_3$ & $40.0\text{ s}^{-1}$ ($1/\mu_3=25\text{ ms}$) & Local buffer Flash write via SPI \\
+ & $\mu_4$ & $100.0\text{ s}^{-1}$ ($1/\mu_4=10\text{ ms}$) & Activate local buzzer/light \\
+ & $\mu_5$ & $2.0\text{ s}^{-1}$ ($1/\mu_5=500\text{ ms}$) & Solenoid valve mechanical delay and relay response wait \\
+ & $\mu_6$ & $5.0\text{ s}^{-1}$ ($1/\mu_6=200\text{ ms}$) & 4G RTT and Cloud acknowledgment processing \\
+Buffer capacity & $K_1$ & 32 packets & LoRa hardware ring buffer \\
+ & $K_2$ & 16 packets & AI inference waiting queue \\
+ & $K_3$ & 64 records & Local Flash buffer before Cloud synchronization \\
+ & $K_5$ & 8 commands & Irrigation actuator command queue \\
+Parallel channels & $c_2$ & 2 workers & Two concurrent edge inference workers \\
+ & $c_6$ & 4 workers & Concurrent Cloud Server capacity \\
+Routing probabilities & $p_{\text{err}}$ & $0.05$ ($5\%$) & Wireless packet loss due to channel attenuation \\
+ & $p_{23},p_{24},p_{25}$ & $0.85,0.05,0.10$ & $85\%$ normal, $5\%$ alert, $10\%$ irrigation \\
+ & $p_{55},p_{54},p_{53}$ & $0.10,0.15,0.75$ & Valve retry $10\%$, escalation $15\%$, success $75\%$ \\
+ & $p_{66},p_{65},p_{6,\text{cs}}$ & $0.05,0.10,0.85$ & 4G error $5\%$, remote command $10\%$, completion $85\%$ \\
+Loop control & $r_v,T_v$ & 3 times, $1.5\text{ s}$ & Valve/pump retry and timeout limits ($S_5$) \\
+ & $r_c,T_c$ & 2 times, $3.0\text{ s}$ & Cloud connection retry and timeout limits ($S_6$) \\
+Time deadlines & $D_{\text{react}}$ & $2.0\text{ s}$ & Local emergency intervention delay threshold \\
+ & $D_{\text{total}}$ & $5.0\text{ s}$ & Permitted end-to-end delay threshold \\
+\end{longtable}\end{center}
 
+\section{Study Factors}
+The team selects three key factors to sweep. When one factor changes, all other parameters are held fixed at the baseline values in Table~\ref{tab:baseline_params}:
 \begin{enumerate}
-    \item \textbf{Event arrival rate ($\lambda$):} 
-    Study the system at three load levels to identify the Gateway's saturation point:
+    \item \textbf{Factor 1: Number of AI inference workers ($c_2$) -- investigating edge scalability:}
     \begin{itemize}
-    \item Low offered load ($a_1=\lambda/\mu_1 \le 0.3$): Low queueing delay is expected.
-        \item Nominal offered load ($a_1\approx 0.5 - 0.7$): An illustrative intermediate operating region.
-        \item Overload ($a_1\ge 1$): Congestion and packet drops may increase when offered load exceeds service capacity. A burst also depends on time variation, not only the mean rate.
+        \item \textbf{Purpose:} Investigate the trade-off between multicore processing capacity on the embedded processor, inference delay, and $K_2$ overflow.
+        \item \textbf{Levels:} $c_2\in\{1,2,4\}$ parallel workers.
+        \item \textbf{Expectations/hypotheses:}
+        \begin{itemize}
+            \item With $c_2=1$, $S_2$ becomes the largest bottleneck and $\rho_2$ rises sharply under heavy load, greatly increasing $T_{\text{react}}$ and causing drops at $K_2$.
+            \item Increasing $c_2$ to 2 or 4 clears $K_2$ almost immediately, transferring all pressure to $S_3$.
+        \end{itemize}
     \end{itemize}
-    
-    \item \textbf{Number of AI inference workers ($c_2$):} 
-    Evaluate how allocating 1, 2, or 4 threads (corresponding to the physical core structure of the microcontroller/Edge Board) affects resource cost and end-to-end delay. \textit{Hypothesis:} Increasing the number of workers may reduce inference delay. Context-switching overhead is not represented by this model and cannot be inferred from its results.
-    
-    \item \textbf{Receive ring buffer size ($K_1$):} 
-    Study the ingress trade-off. \textit{Hypothesis:} Increasing $K_1$ reduces the packet loss rate, but it also leaves old packets waiting too long in the queue (increasing queueing delay), causing the system to make decisions using stale data and react late ($O_6$).
+    \item \textbf{Factor 2: Actuator buffer size ($K_5$) -- trade-off between $P(O_2)$ and $T_{\text{react}}$:}
+    \begin{itemize}
+        \item \textbf{Purpose:} Find an optimal valve/pump command queue size that balances rejection of emergency commands against execution of stale commands.
+        \item \textbf{Levels:} $K_5\in\{2,4,8,16\}$ commands.
+        \item \textbf{Expectations/hypotheses:}
+        \begin{itemize}
+            \item With $K_5=2$, the buffer is too small and critical intervention failures $P(O_2)$ increase when commands arrive in bursts.
+            \item With $K_5=16$, command drops fall to zero, but the longer queue raises accumulated $T_{\text{react}}$ above $D_{\text{react}}=2.0\text{ s}$, classifying the task as late ($O_6$) and reducing goodput.
+        \end{itemize}
+    \end{itemize}
+    \item \textbf{Factor 3: Cloud connection quality ($p_{66}$ and $\mu_6$) -- direct comparison of $T_{\text{react}}$ and $T_{\text{loop}}$:}
+    \begin{itemize}
+        \item \textbf{Purpose:} Compare local control ($T_{\text{react}}$) and the Cloud closed loop ($T_{\text{loop}}$) under variable rural network conditions.
+        \item \textbf{Levels:} Three wide-area wireless scenarios:
+        \begin{itemize}
+            \item Ideal network (strong 4G): $\mu_6=10.0\text{ s}^{-1}$ ($1/\mu_6=100\text{ ms}$), $p_{66}=0.01$.
+            \item Average network (standard): $\mu_6=5.0\text{ s}^{-1}$ ($1/\mu_6=200\text{ ms}$), $p_{66}=0.05$.
+            \item Unstable network (high attenuation): $\mu_6=2.0\text{ s}^{-1}$ ($1/\mu_6=500\text{ ms}$), $p_{66}=0.20$.
+        \end{itemize}
+        \item \textbf{Expectations/hypotheses:}
+        \begin{itemize}
+            \item $T_{\text{react}}$ is completely independent of Cloud network fluctuations and remains stable below $1.0\text{ s}$.
+            \item $T_{\text{loop}}$ is affected multiplicatively as the network degrades, due to accumulated RTT, $S_6$ queueing and $p_{66}$ retry cycles; it quickly exceeds the safety threshold, demonstrating the advantage of edge computing for emergency intervention.
+        \end{itemize}
+    \end{itemize}
 \end{enumerate}
 
-\subsection{Parameter Categories and Study Settings}
-For each run, constants are fixed by the selected architecture, configuration values are chosen before execution, and runtime variables evolve during the run. Station capacities $K_i$ include both waiting and in-service jobs; $K_1$ represents the modeled S1 transceiver and ring-buffer boundary. Thus the S1 waiting room is $K_1-1$, and transfer to S2 is subject to its separate $K_2$ admission check. This is an explicit modeling boundary, not a measured hardware specification.
-
-\begin{center}\small
-\begin{tabular}{L{3cm}L{3.1cm}L{8cm}}
-\toprule Category & Examples & Meaning and units \\
-\midrule
-Constants & $c_1=1$, $c_5=1$ & One modeled LoRa receiver and one valve controller; dimensionless architectural assumptions. \\
-Configurable & $\lambda$, $c_2$ & Nonnegative ingress rate in events/s; positive integer AI workers. \\
-Runtime & $N_{q,2}(t)$, $N_{srv,2}(t)$ & Nonnegative integer waiting and busy counts at S2. \\
-\bottomrule
-\end{tabular}\end{center}
-The run configuration in Section~\ref{sec:configuration} gives required types, units, ranges and dependencies. No production baseline or measured rates have been supplied. Set $\mu_i$ in services/s per server, capacities as integer job counts, probabilities in $[0,1]$, and times in seconds. $a_i=\lambda_i/\mu_i$ is offered load; $\rho_i=a_i/c_i$ for finite $c_i$ is a load ratio, not a measured utilization above 100\%.
-
-\paragraph{Illustrative study design, not production data.} With fixed positive $\mu_1$, use $\lambda\in\{0.3,0.6,1.2\}\mu_1$, $c_2\in\{1,2,4\}$, and $K_1\in\{5,10,20\}$. A simulation control is $(0.6\mu_1,1,10)$; all other rates, node capacities, routing, workload type, time horizon and random-stream policy are held fixed in one-factor comparisons. Choose all remaining required model values explicitly before a run. Report E2E time, O1 loss and S2 utilization for each comparison, and goodput as an additional response. These levels demonstrate an experiment; they are neither hardware limits nor observed production settings. A normal-to-storm comparison is a separate profile experiment because both workload intensity and classification mix may change.
-
 \section{Evaluation Technique and Rationale}
-Use discrete-event simulation (DES) because finite buffers, contention, feedback, timed ACKs, retry and deadlines interact. The Gateway is the target system, the S1--S6 network is its model, and the simulator executes that model and records observations; simulation wall time and event counts describe the simulator, not Gateway performance. Represent each station by one coroutine LP with one FIFO and an internal server pool, and use timestamped events for arrivals and completions. Standard queueing formulas and deterministic traces are verification references, not proof of Gateway realism. Compare the model's workload, service times, routing and loss mechanisms against real measurements if such data become available; no real-system measurements or completed validation are claimed.
+The evaluation combines modeling the Edge AI Gateway as a queueing network with discrete-event simulation (DES) of that model. DES represents finite queues, shared servers, feedback, ACKs, retransmissions and deadlines.
+
+\subsection*{Modeling and Simulation}
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}L{2.5cm} L{11.6cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Description} \\
+\midrule
+Modeling & Map the Gateway services to stations $S_1$--$S_6$. Each station is one logical process (LP) with its own FIFO, server resources and parameters. Source generates jobs and Sink receives completed jobs. Connect the LPs using the network routing and feedback paths. \\
+Simulation & Execute the configured LP network on the simulator core. The dispatcher selects timestamped events from the future-event calendar in virtual-time order and delivers each event to its destination LP. The LP updates its state and schedules follow-up events. The event calendar and the stations' job-waiting FIFOs are separate. \\
+\bottomrule
+\end{tabular}
+\caption{Modeling and simulation of the Gateway.}
+\end{table}
+
+\subsection*{Collection of Performance Results}
+During a run, record job timestamps, outcome counts, and changes in station queue lengths and busy-server counts. These observations support the metrics in Step 3:
+\begin{itemize}
+    \item \textbf{Response time:} Use S1 ingress, local action, S6 command departure, S5 service completion and Sink arrival times to calculate $T_{\text{react}}$, $T_{\text{loop}}$ and $T_{\text{total}}$; report the selected means and percentiles.
+    \item \textbf{Outcomes:} Count $O_1$--$O_7$. Calculate $P(O_2)$ as the number of $O_2$ workflows divided by all workflows generated by Source; report unfinished workflows separately.
+    \item \textbf{Throughput:} Count Sink arrivals and $O_7$ workflows per unit of observation time to obtain throughput and goodput.
+    \item \textbf{Utilization:} Accumulate busy-server time and compare utilization and queue lengths at stations, especially $S_2$ and $S_3$.
+\end{itemize}
+The Gateway is the evaluated system; the simulator executes its model. Simulation wall-clock time and event counts are simulator execution statistics, separate from Gateway performance metrics.
+
 
 \section{Selected Workloads}
-Because the durian orchard environment has distinctive periodic and bursty behavior, a synthetic workload is selected with two main scenarios:
+The durian orchard's microclimate and biological risks, including midday heat shock and sudden saltwater intrusion at high tide, give rise to distinct load phases. The team selects a synthetic workload formalized by two mathematical models for two operating scenarios:
 
+\subsection{Scenario 1: Nominal Telemetry Workload}
+This represents normal microclimate monitoring when the orchard is in a safe growing state.
 \begin{itemize}
-    \item \textbf{Normal Operation Workload:} 
-    The arrival process is Poisson with exponentially distributed inter-arrival times; it approximates stable data collection, not a strictly periodic stream. The combined anomaly probability $p_{24}+p_{25}$ is below $5\%$.
-    
-    \item \textbf{Anomaly Storm Workload:} 
-    Simulates a widespread environmental change (e.g., saltwater intrusion or a sudden temperature increase). Sensor nodes then send alert data simultaneously. The arrival process uses a Markov-Modulated Poisson Process (MMPP) to model transitions from the normal state to a burst state. The combined anomaly probability $p_{24}+p_{25}$ is then raised above $80\%$, placing local congestion pressure on the processor and irrigation control branches.
+    \item \textbf{Mathematical model:} Packet arrivals follow a homogeneous Poisson process with mean rate $\lambda=\lambda_{\text{norm}}=5.0\text{ packets/s}$. The inter-arrival time $A_n=t_n-t_{n-1}$ follows an exponential distribution:
+    \begin{equation}
+        f_A(t)=\lambda_{\text{norm}}e^{-\lambda_{\text{norm}}t},\quad t\ge0,\quad E[A]=\frac{1}{\lambda_{\text{norm}}}=0.2\text{ s}
+    \end{equation}
+    \item \textbf{Edge AI decision-branch distribution:} Incident detection probabilities remain at the baseline values in Table~\ref{tab:baseline_params}:
+    \begin{equation}
+        \mathbf{p}_{\text{anomaly}}^{(\text{norm})}=\left(p_{23}=0.85,\,p_{24}=0.05,\,p_{25}=0.10\right)
+    \end{equation}
+    Most load is normal telemetry ($85\%$), following only $S_3\to S_6$.
+\end{itemize}
+
+\subsection{Scenario 2: Anomaly Storm Workload}
+This represents a widespread environmental event, such as a temperature surge beyond the tolerance of durian leaves or irrigation water salinity exceeding $1\%$. All distributed sensor nodes simultaneously trigger threshold alarms, producing bursts of arrivals.
+\begin{itemize}
+    \item \textbf{Mathematical model:} Arrivals follow a Markov-Modulated Poisson Process (MMPP) with a two-state continuous-time Markov chain:
+    \begin{itemize}
+        \item \textbf{State 1 -- Normal:} Arrival rate $\lambda_1=\lambda_{\text{norm}}=5.0\text{ packets/s}$.
+        \item \textbf{State 2 -- Storm:} Burst arrival rate $\lambda_2=\lambda_{\text{storm}}=25.0\text{ packets/s}$ ($5\times\lambda_{\text{norm}}$).
+    \end{itemize}
+    \item \textbf{Infinitesimal generator matrix $Q$:}
+    \begin{equation}
+        Q=\begin{pmatrix}-\sigma_{12}&\sigma_{12}\\\sigma_{21}&-\sigma_{21}\end{pmatrix}=\begin{pmatrix}-0.05&0.05\\0.20&-0.20\end{pmatrix}\quad(\text{s}^{-1})
+    \end{equation}
+    The mean durations are $1/\sigma_{12}=20\text{ s}$ for the normal state and $1/\sigma_{21}=5\text{ s}$ for a storm.
+    \item \textbf{Stationary distribution and overall expected arrival rate:} The Markov environment has stationary distribution $\boldsymbol{\pi}=(\pi_1,\pi_2)=\left(\frac{\sigma_{21}}{\sigma_{12}+\sigma_{21}},\frac{\sigma_{12}}{\sigma_{12}+\sigma_{21}}\right)=(0.80,0.20)$, yielding:
+    \begin{equation}
+        \bar{\lambda}=\pi_1\lambda_1+\pi_2\lambda_2=0.80\times5.0+0.20\times25.0=9.0\text{ packets/s}
+    \end{equation}
+    \item \textbf{Simultaneous variation in AI classification:} The $S_2$ branch probability vector depends closely on the environmental state:
+    \begin{equation}
+        \mathbf{p}_{\text{anomaly}}(t)=
+        \begin{cases}
+        (p_{23}^{(1)}=0.85,\,p_{24}^{(1)}=0.05,\,p_{25}^{(1)}=0.10) & \text{in State 1 (Normal)} \\
+        (p_{23}^{(2)}=0.10,\,p_{24}^{(2)}=0.40,\,p_{25}^{(2)}=0.50) & \text{in State 2 (Storm)}
+        \end{cases}
+    \end{equation}
+    On entering State 2, total arrival rate $\lambda$ increases fivefold and emergency intervention ($p_{25}$) and alert ($p_{24}$) together account for $90\%$. This mechanism models sudden saturation pressure on valve queue $K_5$ and buzzer $S_4$, and widespread congestion at $S_3$.
 \end{itemize}

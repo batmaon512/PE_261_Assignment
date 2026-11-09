@@ -1,3 +1,4 @@
+% !TeX program = lualatex
 \documentclass[12pt,oneside,a4paper]{hcmut_report}
 
 % ========================================
@@ -6,37 +7,56 @@
 \usepackage{codespace}
 \usetikzlibrary{arrows.meta, calc, positioning, shapes}
 
+\setlist[itemize]{label={-}}
+
 % Định nghĩa lệnh code inline, tránh xung đột với listing environment của codespace
-\renewcommand{\code}[1]{\texttt{#1}}
+\renewcommand{\code}[1]{\textrm{#1}}
 
 % Khai báo kiểu cột căn trái tự ngắt dòng cho bảng
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\renewenvironment{abstract}
+  {\section*{\abstractname}\raggedright}
+  {\par}
 
 % Khai báo thông tin môn học & nhóm
 \coursename{Performance Evaluation of Computer Systems (CO3007)}
 \title{Queuing Network Simulator Application within Discrete-Event Simulation (DES) Architecture}
 \classname{Faculty of Computer Science and Engineering}
-\advisor{Assoc. Prof. Instructor}
+\advisor{Assoc. Prof. Dr. Trần Văn Hoài
+M.Sc. Nguyễn Phương Duy}
 \student{
-Nguyễn Hữu Thịnh, 2313292
 Nguyễn Chí Thanh, 2313078
 Nguyễn Việt Hoàng, 2311066
 Lê Đức Tài, 2312995
 Mai Xuân Nhựt, 2312549
+Nguyễn Thanh Toàn, 2313492
+Nguyễn Văn Hùng, 2311301
+Nguyễn Thái Sơn, 2312968
 }
 \footerinfo{CO3007 - System Design Specification}
 
 \begin{document}
+\hypersetup{pageanchor=false}
 \coverpage
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\pagestyle{plain}
 
 \begin{abstract}
-This report specifies an orchard Edge AI Gateway and a discrete-event queueing simulator supporting its performance evaluation. Part I defines the target system, its queueing model, workload, metrics and evaluation plan. Part II specifies a configurable Source/Process/Sink simulator, its event and state contracts, framework integration, outputs and verification. Analytical reference cases check simulator behavior; Gateway validity against a deployed system requires real measurements that have not yet been provided. The technical choices made to complete this design are documented in the appendices and are design assumptions, not measured production facts or completed experiments.
+This report specifies a discrete-event simulation approach for evaluating an orchard Edge AI Gateway that receives sensor data, detects anomalies, performs local alerts or irrigation actions, and synchronizes records with a Cloud server. Part I models the Gateway as a six-station queueing network with finite buffers, probabilistic routing and feedback, and defines workload scenarios, performance metrics and study factors. The evaluation considers local and end-to-end delays, workflow outcomes, throughput, goodput and resource utilization under nominal telemetry and anomaly-storm workloads. Part II describes a configurable simulator based on Source, Process and Sink logical processes, supporting the six required single-queue families and queueing networks. It specifies node states, event handling, routing policies, configuration, measurement, logging and reproducibility, together with deterministic and analytical checks. The document provides the system specification and evaluation plan for subsequent implementation and experiments.
 \end{abstract}
 
+\clearpage
+\renewcommand{\contentsname}{Table of Contents}
 {\small\tableofcontents}
-\newpage
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+\section*{Contents}
 
 \input{content/part1.tex}
 \input{content/part2.tex}
+\input{content/references.tex}
 
 \end{document}

@@ -113,7 +113,7 @@
 \NewDocumentCommand{\advisor}{+v}{
   \seq_set_split:Nnn \l_tmpa_seq { \obeyedline } {#1}
   \seq_remove_all:Nn \l_tmpa_seq {}
-  \tl_set:Nx \l__hcmut_advisor_tl {& \seq_use:Nn \l_tmpa_seq {} & \\}
+  \tl_set:Nx \l__hcmut_advisor_tl {& \seq_use:Nn \l_tmpa_seq { & \\ & } & \\}
 }
 
 \NewDocumentCommand{\student}{+v}{
@@ -198,10 +198,7 @@
   \end{center}
   \newpage
   \restoregeometry
-  \tableofcontents
-  \newpage
   \pagestyle{fancy}
-  \setcounter{page}{1}
 }
 
 \raggedbottom
@@ -226,13 +223,13 @@
 \fancyhf{}
 
 \fancyhead[R]{
-  \bfseries
+  \normalfont\bfseries
   \begin{tabular}{r}
-    \ttfamily \tl_use:N \l__hcmut_uniname_tl \\
-    \ttfamily \tl_use:N \l__hcmut_deptname_tl \\
+    \tl_use:N \l__hcmut_uniname_tl \\
+    \tl_use:N \l__hcmut_deptname_tl \\
   \end{tabular}
   \IfFileExists{images/hcmut.png}{\raisebox{-8pt}{\includegraphics[scale=0.08]{images/hcmut.png}}}{}
 }
-\fancyfoot[L]{\scriptsize \ttfamily Page~\thepage/\pageref{LastPage}}
-\fancyfoot[R]{\scriptsize \ttfamily \tl_use:N \l__hcmut_footerinfo_tl}
+\fancyfoot[L]{\normalfont\scriptsize Page~\thepage/\pageref{LastPage}}
+\fancyfoot[R]{\normalfont\scriptsize \tl_use:N \l__hcmut_footerinfo_tl}
 \ExplSyntaxOff

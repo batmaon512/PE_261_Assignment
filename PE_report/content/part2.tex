@@ -1,0 +1,807 @@
+%==================================================================
+\part{Simulator Specification for Implementation}
+\section{Architectural Placement: Queuing Simulator in DES}
+\label{sec:arch-placement}
+%==================================================================
+\begin{figure} [htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/simulator-architecture.png}
+    \caption{Queuing Network Simulator.}
+    
+\end{figure}
+\subsection{Placement in the DES Framework Architecture}
+In Discrete-Event Simulation (DES), maintaining a strict separation of concerns between simulation engine mechanics and domain-specific modeling logic is essential. Figure~\ref{fig:des-architecture} depicts the standard 4-tier architecture of the simulation framework (conforming directly to the course reference design):
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{tikzpicture}[node distance=.35cm,box/.style={draw,rounded corners,minimum width=11cm,minimum height=.75cm,align=center}]
+\node[box,fill=blue!10] (cfg) {Configuration and run controller};
+\node[box,fill=green!10,below=of cfg] (app) {Application: Source, Process Nodes, Sink and observations};
+\node[box,fill=orange!10,below=of app] (core) {DES integration: event calendar, virtual clock and delivery};
+\draw[<->,thick] (cfg)--(app); \draw[<->,thick] (app)--(core);
+\end{tikzpicture}
+    \caption{Discrete-Event Simulation (DES) framework architecture (highlighting the Queuing Network Simulator within the Application Layer)}
+    \label{fig:des-architecture}
+\end{figure}
+
+\subsection{Scope and Responsibilities of the Application Layer}
+As formalized in Figure~\ref{fig:des-architecture}, the \textbf{Application Layer} encapsulates domain-specific queuing intelligence, residing entirely on top of the generic DES engine:
+\begin{itemize}[nosep]
+  \item \textbf{Engine Independence:} The queuing simulator does not manage the event queue data structure, virtual clock advance, or thread scheduling; it delegates event scheduling to the Core Dispatcher.
+  \item \textbf{Logical Process (LP) Abstraction:} Every queuing entity is modeled as a \textbf{Logical Process (LP)}. LPs do not invoke each other directly; they communicate exclusively through timestamped \code{Event} messages.
+  \item \textbf{Configuration-Driven Execution:} The implementation target is the coroutine LP execution contract in Section~\ref{sec:implementation-contract}; equivalence with synchronous execution is not assumed.
+\end{itemize}
+
+%==================================================================
+\section{Internal Architecture of Queuing Application Entities}
+\label{sec:entities}
+%==================================================================
+
+The Queuing Network Simulator decomposes the supported queueing models into three core Logical Process (LP) entities: \textbf{Source Node}, \textbf{Process Node}, and \textbf{Sink Node}, alongside the observational \textbf{Processing Event} construct, as illustrated in Figure~\ref{fig:entities-overview}.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{.98\linewidth}{!}{%
+\begin{tikzpicture}[
+  nodebox/.style={draw, rounded corners=4pt, align=left, font=\scriptsize, inner sep=6pt},
+  >=Stealth
+]
+
+  % 1. Source Node
+  \node[nodebox, fill=blue!5, draw=blue!80, text width=3.7cm] (src) at (-5.8, 0) {
+    \textbf{\normalsize Source Node (LP)}\\[0.2em]
+    \textcolor{blue!80}{\rule{3.7cm}{0.6pt}}\\[0.3em]
+    \textbf{Workload Generator}:\\
+    \quad $\Delta t_{arr} \sim \text{Exp}(\lambda)$ ($\lambda = 1/\texttt{mean\_arr}$)\\[0.3em]
+    \textbf{Open-source workload}:\\
+    \quad Generate independently of departures\\[0.3em]
+    \textbf{Job Creation \& Output}:\\
+    \quad Assign \texttt{job\_id}, $t_{in} \leftarrow t_{now}$\\
+    \quad Dispatch via \texttt{send\_event()}
+  };
+
+  % 2. Process Node
+  \node[nodebox, fill=green!5, draw=green!80, text width=4.3cm] (srv) at (0.0, 0) {
+    \textbf{\normalsize Process Node (LP)}\\[0.2em]
+    \textcolor{green!80}{\rule{4.3cm}{0.6pt}}\\[0.3em]
+    \textbf{Admission Guard ($B$)}:\\
+    \quad If $N_{tot} \ge B \implies$ \textbf{DROP} (Packet Loss)\\[0.3em]
+    \textbf{FIFO Waiting Buffer $\mathcal{Q}$}:\\
+    \quad Waiting capacity $B-c$ when finite\\[0.3em]
+    \textbf{Server Pool ($c$ Channels)}:\\
+    \quad $c$ parallel servers with rate $\mu$\\
+    \quad Service time $\Delta t_{srv} \sim \text{Exp}(\mu)$\\[0.3em]
+    \textbf{Routing Engine}:\\
+    \quad Forward via Transition Matrix $P = [p_{ij}]$
+  };
+
+  % 3. Sink Node
+  \node[nodebox, fill=red!5, draw=red!80, text width=3.7cm] (snk) at (5.8, 0) {
+    \textbf{\normalsize Sink Node (LP)}\\[0.2em]
+    \textcolor{red!80}{\rule{3.7cm}{0.6pt}}\\[0.3em]
+    \textbf{Egress Ingestion}:\\
+    \quad Ingest arriving completed jobs\\[0.3em]
+    \textbf{Metrics Accumulator}:\\
+    \quad Latency $W = t_{out} - t_{in}$\\
+    \quad Throughput $X = N_{completed} / t_{now}$\\[0.3em]
+    \textbf{Terminal ledger}:\\
+    \quad Record each final outcome once
+  };
+
+  % Inter-Node Event Arrows
+  \draw[->, line width=1.2pt, draw=blue!90!black] ($(src.north east)!0.3!(src.east)$) -- node[above=2pt, font=\scriptsize\bfseries]{\texttt{ARRIVAL}} ($(srv.north west)!0.3!(srv.west)$);
+  \draw[->, line width=1.2pt, draw=green!70!black] ($(srv.north east)!0.3!(srv.east)$) -- node[above=2pt, font=\scriptsize\bfseries]{\texttt{ARRIVAL}} ($(snk.north west)!0.3!(snk.west)$);
+
+  % Processing Event Banner
+  \node[draw=purple!80, fill=purple!5, rounded corners=4pt, minimum width=15.5cm, minimum height=0.85cm, align=center, font=\scriptsize] (pe) at (0.0, -3.6) {
+    \textbf{\normalsize Processing Event (Observational Audit Hook)}\\[0.2em]
+    Non-intrusive trace auditor: Emits structured logs for state transitions
+    (\texttt{ARRIVAL}, \texttt{DROP}, \texttt{BEGIN\_SERVICE}, \texttt{END\_SERVICE}, \texttt{DEPARTURE}).\\
+    Observations do not schedule model events or change model state.
+  };
+
+  % Observational audit arrows
+  \draw[->, dashed, line width=0.8pt, draw=purple!70] (src.south) -- ++(0,-0.4) -| (-4.8, -3.15);
+  \draw[->, dashed, line width=0.8pt, draw=purple!70] (srv.south) -- (0.0, -3.15);
+  \draw[->, dashed, line width=0.8pt, draw=purple!70] (snk.south) -- ++(0,-0.4) -| (4.8, -3.15);
+
+\end{tikzpicture}
+}
+\caption{Architectural decomposition and internal sub-components of the Queuing Application entities.}
+\label{fig:entities-overview}
+\end{figure}
+
+%------------------------------------------------------------------
+\subsection{The Source Node}
+\label{sec:source-node}
+The \textbf{Source Node} is an active Logical Process responsible for generating the workload entering the queuing network:
+\begin{enumerate}[nosep]
+  \item \textbf{Workload Generator:} Draws continuous interarrival times $\Delta t_{arr} \sim \text{Exp}(\lambda)$, where $\lambda=1/m$ and $m$ is the configured mean interarrival time:
+  \begin{equation}
+    \Delta t_{arr} = -\frac{1}{\lambda} \ln(U), \quad U \sim \text{Uniform}(0, 1).
+  \end{equation}
+  \item \textbf{Population scope:} The implemented Source is open and does not wait for departures. Finite-source and closed populations are outside the implementation scope. In the special finite-source thought experiment with $K$ independent idle sources, each generating at exponential rate $\lambda_0$ and holding at most one active job, the aggregate rate would be $(K-n_{sys})\lambda_0$; this is not the Gateway Source contract.
+  \item \textbf{Job Metadata Builder:} Generates job records containing unique \texttt{job\_id}, entry timestamp $t_{in} = t_{now}$, and priority attributes.
+  \item \textbf{Event Dispatcher:} Enwraps the job into an \texttt{Event(event\_type="ARRIVAL")} and dispatches it via \texttt{send\_event()} to the initial destination \textbf{Process Node}.
+\end{enumerate}
+
+%------------------------------------------------------------------
+\subsection{The Process Node}
+\label{sec:process-node}
+The \textbf{Process Node} models a generalized $M/M/c/B/K$ queuing station. Its internal structural dataflow is detailed in Figure~\ref{fig:process-node-flow}.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  stepbox/.style={draw, rounded corners=2pt, align=center, font=\scriptsize},
+  decision/.style={draw, fill=yellow!20, diamond, aspect=2.0, align=center, font=\scriptsize, inner sep=2pt},
+  >=Stealth
+]
+
+  % 1. Ingress
+  \node[stepbox, fill=blue!10, minimum width=3.0cm, minimum height=0.8cm] (in) at (0, 4.4) {Incoming Event\\$e = (\texttt{ARRIVAL}, \text{job})$};
+
+  % 2. Admission Decision
+  \node[decision] (guard) at (0, 2.8) {Capacity Guard\\$N_{srv} + N_q < B$?};
+
+  % 2b. Drop Action
+  \node[stepbox, fill=red!20, draw=red!70, minimum width=2.6cm, minimum height=0.8cm] (drop) at (-4.8, 2.8) {\textbf{DROP (Loss)}\\Audit \texttt{DROP}\\Discard Job};
+
+  % 3. Idle Server Decision
+  \node[decision] (srv_avail) at (0, 1.1) {Idle Server?\\$N_{srv} < c$?};
+
+  % 3b. FIFO Queue
+  \node[stepbox, fill=blue!15, minimum width=3.2cm, minimum height=0.8cm] (queue) at (-4.8, 1.1) {\textbf{FIFO Waiting Buffer $\mathcal{Q}$}\\Enqueue: $N_q \leftarrow N_q + 1$\\Capacity: $B-c$ if finite};
+
+  % 4. Server Channel Allocation
+  \node[stepbox, fill=green!20, minimum width=4.4cm, minimum height=0.8cm] (serve) at (0, -0.6) {\textbf{Server Pool ($c$ Channels)}\\Allocate server: $N_{srv} \leftarrow N_{srv} + 1$\\Schedule \texttt{END\_SERVICE} @ $t + \Delta t_{srv}$};
+
+  % 5. Service Completion \& Routing
+  \node[stepbox, fill=orange!20, minimum width=4.4cm, minimum height=0.8cm] (route) at (0, -2.3) {\textbf{Service Completion \& Routing}\\Release server: $N_{srv} \leftarrow N_{srv} - 1$\\Forward job via Matrix $P = [p_{ij}]$};
+
+  % Connections
+  \draw[->, thick] (in) -- (guard);
+  \draw[->, thick] (guard) -- node[above, font=\tiny\bfseries]{No (Full)} (drop);
+  \draw[->, thick] (guard) -- node[right, font=\tiny\bfseries]{Yes} (srv_avail);
+  \draw[->, thick] (srv_avail) -- node[above, font=\tiny\bfseries]{No (Busy)} (queue);
+  \draw[->, thick] (srv_avail) -- node[right, font=\tiny\bfseries]{Yes (Idle)} (serve);
+  \draw[->, thick] (serve) -- node[right, font=\tiny\bfseries]{\texttt{END\_SERVICE} expires} (route);
+  \draw[->, thick, dashed] (route.west) -| (-6.8, 0.2) |- node[pos=0.25, left, font=\tiny\bfseries, align=right]{Promote\\head job} (queue.west);
+
+\end{tikzpicture}
+\caption{Internal operational dataflow within a \texttt{Process Node} ($M/M/c/B$).}
+\label{fig:process-node-flow}
+\end{figure}
+
+\subsubsection{Internal Composition}
+\begin{enumerate}[nosep]
+  \item \textbf{Admission Guard (Buffer Capacity $B$):} Evaluates instantaneous occupancy $N_{tot} = N_{srv} + N_q$. If $B < \infty$ and $N_{tot} \ge B$, the incoming transaction is dropped immediately (\textbf{Packet Loss}).
+  \item \textbf{FIFO Waiting Buffer ($\mathcal{Q}$):} Implements a First-Come, First-Served queue with maximum size $B-c$ when $B$ and $c$ are finite. Infinite servers have no waiting queue.
+  \item \textbf{Parallel Server Pool ($c$ Channels):} A pool of $c$ independent server channels with service rate $\mu$ ($\Delta t_{srv} \sim \text{Exp}(\mu)$).
+  \item \textbf{Routing Engine:} Evaluates the discrete transition probability vector $P_i = [p_{ij}]$ upon service completion to route the job to downstream nodes.
+\end{enumerate}
+
+%------------------------------------------------------------------
+\subsection{The Sink Node}
+\label{sec:sink-node}
+The \textbf{Sink Node} acts as the terminal egress point of the queuing network:
+\begin{enumerate}[nosep]
+  \item \textbf{Egress Ingestion:} Receives terminal \texttt{ARRIVAL} events and records completion count $N_{completed}$.
+  \item \textbf{Performance Metric Computation:}
+  \begin{itemize}[nosep]
+    \item End-to-end response time (sojourn time): $W_{sys} = t_{now} - t_{in}$.
+    \item System throughput: $X = N_{completed} / t_{now}$.
+  \end{itemize}
+  \item \textbf{Terminal ledger:} The Sink records completed jobs; local failures are submitted to the same logical ledger by the controller. The open Source is not gated by terminal outcomes.
+\end{enumerate}
+
+%------------------------------------------------------------------
+\subsection{The Processing Event Construct}
+\label{sec:processing-event}
+In strict conformance with the course reference design (Section 2.3 of project description), the \textbf{Processing Event} generates notifications or trace logs during event execution:
+\begin{itemize}[nosep]
+  \item Records an immutable audit tuple: $(t_{now},\, \text{\texttt{lp\_id}},\, \text{\texttt{event\_kind}},\, \text{\texttt{job\_id}})$.
+  \item \textbf{Design Principle:} Traces bypass the Future Event List and must not change model state or scheduling. Logging may consume wall-clock time.
+\end{itemize}
+
+%==================================================================
+\section{Theoretical Modeling: Disambiguation of $B$ and $K$}
+\label{sec:b-vs-k}
+%==================================================================
+
+\subsection{Mathematical Distinction: Buffer Capacity ($B$) vs. Calling Population ($K$)}
+In Kendall's notation $A / S / m / B / K / SD$, parameters $B$ and $K$ enforce fundamentally distinct boundaries:
+
+\begin{table}[!htbp]
+\centering
+\caption{Systematic comparison between Buffer Capacity ($B$) and Calling Population ($K$).}
+\label{tab:b-vs-k}
+\small
+\begin{tabular}{L{3.4cm} L{5.4cm} L{5.4cm}}
+\toprule
+\textbf{Dimension} & \textbf{Parameter $B$ (Buffer / Capacity)} & \textbf{Parameter $K$ (Calling Population)} \\
+\midrule
+\textbf{Architectural Scope} & \textbf{Internal Node Constraint} (Storage boundary inside \texttt{Process Node}). & \textbf{External World Constraint} (Total potential workload in \texttt{Source Node}). \\
+\midrule
+\textbf{Physical Meaning} & Maximum capacity of the station (servers + buffer): $N_{tot} \le B$. & Total customer entities in existence: $N_{active} \le K$. \\
+\midrule
+\textbf{Action upon Limit} & \textbf{Packet Loss / Drop}: Arriving customer is rejected and eliminated. & \textbf{Workload Throttling}: Arrival process pauses; no arrivals until departures occur. \\
+\midrule
+\textbf{Impact on Arrival Rate} & For constant offered rate $\lambda$, accepted rate is $\lambda_{eff} = \lambda(1 - P_{loss})$. & Under the independent idle-source assumptions in Section~\ref{sec:source-node}, $\lambda(n) = (K - n)\lambda_0$; other models need different rules. \\
+\midrule
+\textbf{Typical Open Case} & $B = \infty$ (no admission loss at this node). & $K = \infty$ (Open network; infinite calling population). \\
+\midrule
+\textbf{System Analogy} & Router memory buffer (RAM); full queue drops incoming packets. & Number of client machines in a LAN issuing database queries. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Parameter Mapping for Required Single-Queue Models}
+The six mandatory single-queue models map directly to parameter configurations of \textbf{Process Node} ($c, B$) and \textbf{Source Node} ($K$):
+\begin{enumerate}[nosep]
+  \item \textbf{$M/M/1$:} $c = 1$, $B = \infty$, $K = \infty$.
+  \item \textbf{$M/M/1/K$ (Finite Capacity):} $c = 1$, $B = K$ (total station capacity), $K_{pop} = \infty$.
+  \item \textbf{$M/M/\infty$ (Delay / Infinite Server Center):} $c = \infty$, $B = \infty$. Every job is served immediately without waiting ($W_q = 0$).
+  \item \textbf{$M/M/n/n$ (Erlang Loss System):} $c = n$, $B = n$ (zero waiting room: $B - c = 0$). Saturated arrivals are dropped ($P_{loss} = E_n(a)$, $a=\lambda/\mu$).
+  \item \textbf{$M/M/c$ (Multi-Server Queue):} $c > 1$, $B = \infty$, $K = \infty$.
+  \item \textbf{$M/M/c/K$ (Multi-Server Finite Capacity):} $c > 1$, $B = K \ge c$. Waiting buffer capacity is $B - c$.
+\end{enumerate}
+
+%==================================================================
+\section{Topological Connections: Single Queue and Queuing Networks}
+\label{sec:topologies}
+%==================================================================
+
+\subsection{Single-Queue Topology}
+A single-queue system connects the three canonical entities in a direct pipeline:
+\begin{center}
+\begin{tikzpicture}[
+  nd/.style={draw, rounded corners=3pt, align=center, font=\scriptsize, minimum height=0.9cm},
+  >=Stealth
+]
+  \node[draw, circle, fill=blue!10, align=center, font=\scriptsize, minimum size=1.2cm] (src) at (0,0) {\textbf{Source}\\($\lambda, K$)};
+  \node[nd, fill=green!15, minimum width=3.8cm] (srv) at (5.0,0) {\textbf{Process Node}\\Queue ($B-c$) + $c$ Servers ($\mu$)};
+  \node[draw, circle, fill=red!10, align=center, font=\scriptsize, minimum size=1.2cm] (snk) at (10.0,0) {\textbf{Sink}};
+
+  \draw[->, thick, line width=1.1pt] (src) -- node[above, font=\tiny\bfseries]{\texttt{ARRIVAL} ($p=1.0$)} (srv);
+  \draw[->, thick, line width=1.1pt] (srv) -- node[above, font=\tiny\bfseries]{\texttt{ARRIVAL} ($p=1.0$)} (snk);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Multi-Station Queuing Network Topology}
+Supported single-destination queueing networks are formalized as directed stochastic graphs $\mathcal{G} = (\mathcal{V}, \mathcal{E}, P)$. Figure~\ref{fig:network-topology} illustrates the course reference queuing network:
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  nd/.style={draw, rounded corners=3pt, align=center, font=\scriptsize, minimum width=2.4cm, minimum height=1.0cm},
+  >=Stealth
+]
+
+  % Nodes
+  \node[draw, circle, fill=blue!10, align=center, font=\scriptsize, minimum size=1.3cm] (src) at (0,0) {\textbf{Source}\\(ID: 0)};
+  \node[nd, fill=green!15] (io)  at (3.2,0) {\textbf{I/O Device}\\(ID: 1; $\mu_1, c_1, B_1$)};
+  \node[nd, fill=green!15] (cpu) at (7.0,0) {\textbf{CPU}\\(ID: 2; $\mu_2, c_2, B_2$)};
+  \node[nd, fill=green!15] (prn) at (10.8, 1.4) {\textbf{Printer}\\(ID: 3; $\mu_3, c_3, B_3$)};
+  \node[nd, fill=green!15] (dsk) at (10.8,-1.4) {\textbf{Disk}\\(ID: 4; $\mu_4, c_4, B_4$)};
+  \node[draw, circle, fill=red!10, align=center, font=\scriptsize, minimum size=1.3cm] (snk) at (14.2,-1.4) {\textbf{Sink}\\(ID: 5)};
+
+  % Forward Edges
+  \draw[->, thick] (src) -- node[above, font=\tiny]{$p_{01}=1.0$} (io);
+  \draw[->, thick] (io)  -- node[above, font=\tiny]{$p_{12}=1.0$} (cpu);
+  \draw[->, thick] (cpu) -- node[sloped, above, font=\tiny]{$p_{23}=0.4$} (prn);
+  \draw[->, thick] (cpu) -- node[sloped, below, font=\tiny]{$p_{24}=0.6$} (dsk);
+  \draw[->, thick] (dsk) -- node[above, font=\tiny]{$p_{45}=0.8$} (snk);
+
+  % Feedback Loops
+  \draw[->, thick] (prn.north) -- ++(0,0.5) -| node[near start, above, font=\tiny]{$p_{32}=1.0$ (Feedback)} (cpu.north);
+  \draw[->, thick] (dsk.south) -- ++(0,-0.5) -| node[near start, below, font=\tiny]{$p_{42}=0.2$ (Feedback)} (cpu.south);
+
+\end{tikzpicture}
+\caption{System topology for the multi-station queuing network specified in the project assignment.}
+\label{fig:network-topology}
+\end{figure}
+
+The Markovian routing probability matrix $P = [p_{ij}]$ and Jackson flow-balance traffic equations for this network are:
+\begin{equation}
+  P = 
+  \begin{pmatrix}
+    0.0 & 1.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+    0.0 & 0.0 & 1.0 & 0.0 & 0.0 & 0.0 \\
+    0.0 & 0.0 & 0.0 & 0.4 & 0.6 & 0.0 \\
+    0.0 & 0.0 & 1.0 & 0.0 & 0.0 & 0.0 \\
+    0.0 & 0.0 & 0.2 & 0.0 & 0.0 & 0.8 \\
+    0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0
+  \end{pmatrix},
+  \quad
+  \begin{cases}
+    \Lambda_1 = \lambda \\
+    \Lambda_2 = \Lambda_1 + \Lambda_3 + 0.2 \Lambda_4 \\
+    \Lambda_3 = 0.4 \Lambda_2 \\
+    \Lambda_4 = 0.6 \Lambda_2
+  \end{cases}
+\end{equation}
+Solving this system yields the exact baseline arrival rates for validation:
+\begin{equation}
+  \Lambda_2 = \frac{\lambda}{1 - 0.4 - 0.2(0.6)} = \frac{\lambda}{0.48} \approx 2.0833 \lambda.
+\end{equation}
+
+%==================================================================
+\section{Formal Behavioral Contracts \& State Transitions}
+\label{sec:contracts}
+%==================================================================
+
+\subsection{Formal State Space of \texttt{Process Node}}
+A \texttt{Process Node} maintains the dynamic state tuple $S(t) = (N_{srv}(t), N_q(t), \mathcal{Q}(t))$ bounded by:
+\begin{equation}
+  0 \le N_{srv}(t) \le c, \quad N_q(t) = |\mathcal{Q}(t)| \ge 0, \quad N_{srv}(t) + N_q(t) \le B.
+\end{equation}
+
+\subsection{Behavioral Contract: Arrival Event Handling}
+Upon receiving event $e = (\texttt{ARRIVAL}, \text{job})$ at virtual time $t$:
+\begin{itemize}[nosep]
+  \item \textbf{Loss Transition ($N_{srv}(t) + N_q(t) \ge B$):} Station is full. Job is discarded. State remains unchanged: $S(t^+) = S(t)$. Audit via a \texttt{DROP} observation.
+  \item \textbf{Immediate Service ($N_{srv}(t) < c$):} Allocate server channel: $N_{srv}(t^+) = N_{srv}(t) + 1$. Sample $\Delta t_{srv} \sim \text{Exp}(\mu)$. Schedule internal completion event $e_{end} = (\texttt{END\_SERVICE}, \text{job})$ at $t + \Delta t_{srv}$. Audit via a \texttt{BEGIN\_SERVICE} observation.
+  \item \textbf{Buffering ($N_{srv}(t) = c$ and $N_{tot} < B$):} Enqueue into FIFO buffer: $\mathcal{Q}(t^+) = \mathcal{Q}(t) \mathbin{\|} [\text{job}]$, $N_q(t^+) = N_q(t) + 1$.
+\end{itemize}
+
+\subsection{Behavioral Contract: Service Completion Handling}
+Upon expiration of internal event $e = (\texttt{END\_SERVICE}, \text{job})$ at virtual time $t$:
+\begin{itemize}[nosep]
+  \item \textbf{Server Deallocation:} Release server channel: $N_{srv}(t^+) = N_{srv}(t) - 1$. Increment completion counter: $\texttt{served} \leftarrow \texttt{served} + 1$.
+  \item \textbf{Probabilistic Forwarding:} Draw destination $j$ from probability vector $P_i$. Dispatch forward event $e_{fwd} = (\texttt{ARRIVAL}, \text{job})$ targeted to node $j$. Audit via an \texttt{END\_SERVICE} observation.
+  \item \textbf{Queue Promotion:} If $N_q(t) > 0$, dequeue head job $\text{job}_{next} \leftarrow \text{head}(\mathcal{Q})$, update $N_q(t^+) = N_q(t) - 1$, re-allocate server $N_{srv}(t^+) = N_{srv}(t^+) + 1$, sample $\Delta t_{next} \sim \text{Exp}(\mu)$, schedule next \texttt{END\_SERVICE} event at $t + \Delta t_{next}$, and audit via a \texttt{BEGIN\_SERVICE} observation.
+\end{itemize}
+
+%==================================================================
+\section{DES Execution Paradigms: Event Loop Interaction}
+\label{sec:execution-paradigms}
+%==================================================================
+
+The figures compare the framework mechanisms conceptually. The implementation contract selects the coroutine integration and requires the event-calendar correction in Section~\ref{sec:implementation-contract}; synchronous equivalence is not assumed:
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum width=5.5cm, minimum height=0.65cm},
+  >=Stealth
+]
+  \node[box, fill=orange!20] (fel) at (0,3.2) {\textbf{Future Event List (FEL)}};
+  \node[box, fill=orange!10] (pop) at (0,2.4) {Pop earliest event $(t, \text{\texttt{target\_lp}}, e)$};
+  \node[box, fill=green!15]  (upd) at (0,1.6) {Update Global Virtual Time $t_{now} \leftarrow t$};
+  \node[box, fill=blue!15]   (cb)  at (0,0.8) {Invoke \texttt{target\_lp.handle\_event(e)}};
+  \node[box, fill=gray!15]   (snd) at (0,0.0) {LP calls \texttt{send\_event()} $\rightarrow$ Insert to FEL};
+
+  \draw[->] (fel) -- (pop);
+  \draw[->] (pop) -- (upd);
+  \draw[->] (upd) -- (cb);
+  \draw[->] (cb)  -- (snd);
+  \draw[->] (snd.east) -- ++(0.3,0) |- (fel.east);
+\end{tikzpicture}
+\caption{Synchronous Sequential Event Dispatcher}
+\label{fig:sync-dispatcher}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum width=5.5cm, minimum height=0.65cm},
+  >=Stealth
+]
+  \node[box, fill=purple!20] (mb)  at (0,3.2) {\textbf{Calendar and coroutine LPs}};
+  \node[box, fill=purple!10] (sel) at (0,2.4) {Select due event by virtual time};
+  \node[box, fill=green!15]  (res) at (0,1.6) {Call receiver \texttt{handle\_event}};
+  \node[box, fill=blue!15]   (sus) at (0,0.8) {Notify matching waiter, if any};
+  \node[box, fill=gray!15]   (tim) at (0,0.0) {Advance virtual time to next event};
+
+  \draw[->] (mb)  -- (sel);
+  \draw[->] (sel) -- (res);
+  \draw[->] (res) -- (sus);
+  \draw[->] (sus) -- (tim);
+  \draw[->] (tim.east) -- ++(0.3,0) |- (mb.east);
+\end{tikzpicture}
+\caption{Asynchronous Coroutine Event Loop}
+\label{fig:co-dispatcher}
+\end{subfigure}
+\caption{Interaction between the DES engine event loops and the Application Layer LPs.}
+\label{fig:engine-interactions}
+\end{figure}
+
+%==================================================================
+\section{Implementation Contract: Scope, Events and State}
+\label{sec:implementation-contract}
+%==================================================================
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{3.1cm}L{11.0cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Contract} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Aspect} & \textbf{Contract (continued)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{Supported domain} & This section is normative when an earlier overview is less specific. \\
+ & The supported domain is open single-class FIFO stations and directed networks with exclusive one-destination routing, nonnegative link delays, independent exponential service, Poisson or two-state MMPP ingress, and the Gateway policy below. \\
+ & Each station is one coroutine LP owning its FIFO and all its servers. \\
+ & The six required single-queue families are supported; finite-source and closed populations, arbitrary fork/join, priorities, GUI and database persistence are excluded. \\
+ & The finite-population discussion in Section~\ref{sec:b-vs-k} is theoretical, not an implemented mode. \\
+ & Infinite-server mode allocates a service record for every admitted job and has no waiting queue; it is not approximated by a finite server count. \\
+ & All capacities are total resident jobs; the waiting capacity $B-c$ applies only when both $B$ and $c$ are finite. \\
+\end{longtable}
+\endgroup
+
+\subsection{Terminology and Ownership}
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{3.1cm}L{11cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Contract} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Aspect} & \textbf{Contract (continued)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{Entities} & A root is one un-cloned sensor event; a visit is one node admission attempt, a service is one server allocation, and an attempt is one Valve/Cloud send awaiting ACK. Every transfer or retry, including self-transfer, creates a visit. \\
+\textbf{Identity} & IDs are immutable run-local strings from counters starting at 1: \texttt{job-}, \texttt{visit-}, \texttt{service-}, \texttt{attempt-}. LP IDs are distinct nonnegative integers; source identifies origin, sender/receiver identify message endpoints. \\
+\textbf{Ownership} & A run-local registry holds Jobs. Each active Job has exactly one location: transit, waiting, service or awaiting ACK. Only its current owner handler updates it; the controller owns the terminal ledger. ACK and timeout do not own another Job copy. \\
+\textbf{Transitions} & Transfer atomically sets transit; admission sets waiting, service or terminal on rejection. Events carry immutable scalar IDs and snapshots, not mutable Job objects. A Job is either active or terminal, never both. \\
+\textbf{Job record} & Store job and source IDs, creation/ingress times, node/location/visit, S2 class, first local reaction, escalation and remote flags, active operation/attempt IDs and deadlines, terminal outcome/reason/time, and immutable visit timestamps. Inapplicable fields are null. \\
+\textbf{Ingress and time} & Record ingress before admission at the first S1 ARRIVAL; a root still in transit at $H$ has null ingress. All Event and Job times use virtual seconds. \\
+\textbf{Terminal ledger} & Sink arrivals and local losses/cancellations use the same idempotent operation. Ignore and diagnose an identical duplicate; a conflicting second terminal request is a model error. \\
+\end{longtable}
+\endgroup
+
+\subsection{Event Dictionary}
+The existing framework \texttt{Event} envelope supplies timestamp, sender ID, receiver ID, type, payload and generated event ID. The following five types are the complete scheduled model-event vocabulary. \texttt{FORWARD}, \texttt{DROP}, \texttt{BEGIN\_SERVICE}, \texttt{RETRY} and \texttt{COMPLETE} are actions or observation records, not additional scheduled types. Each event has an immutable payload with the fields below; the model validates it before delivery. \texttt{event\_id} is diagnostic and is never a tie-breaker or random input.
+\begin{center}\small
+\begin{tabular}{L{2.3cm}L{3.1cm}L{8.5cm}}\toprule
+Type & Sender $\to$ receiver & Payload, trigger and effect \\
+\midrule
+\texttt{CREATE} & Source $\to$ itself & \texttt{kind} = arrival or phase; \texttt{generation\_token}, \texttt{phase}. At an arrival trigger, create a root and schedule ingress \texttt{ARRIVAL}; at a phase trigger change MMPP phase. Then schedule the next competing trigger. \\
+\texttt{ARRIVAL} & Source/node $\to$ node/Sink & \texttt{job\_id}, \texttt{visit\_id}, \texttt{origin\_source\_id}, \texttt{transfer\_token}; validate transit then admit, reject or finalize at Sink. \\
+\texttt{END\_SERVICE} & node $\to$ itself & \texttt{job\_id}, \texttt{visit\_id}, \texttt{service\_id}, \texttt{server\_id}; valid active service ends, frees its server and invokes its policy. \\
+\texttt{ACK} & policy endpoint $\to$ S5/S6 & \texttt{job\_id}, \texttt{operation\_id}, \texttt{attempt\_id}; a matching waiting attempt succeeds. The endpoint is the receiving node itself in this implementation. \\
+\texttt{TIMEOUT} & S5/S6 $\to$ itself & \texttt{job\_id}, \texttt{operation\_id}, \texttt{kind} = operation or attempt, and \texttt{attempt\_id} for attempt; matching active deadline expires and executes its policy. \\
+\bottomrule\end{tabular}\end{center}
+\begin{center}\small
+\begin{tabular}{@{}L{3.1cm}L{11cm}@{}}\toprule
+\textbf{Aspect} & \textbf{Validation rule} \\
+\midrule
+Time and types & Timestamp is delivery time. CREATE may have no job. Payload IDs/tokens are strings; LP and finite server IDs are nonnegative integers; kind and phase use the enumerations above. An infinite-server service uses its service ID as server ID. \\
+Token history & Operation, generation and transfer tokens use independent run-local counters starting at 1, with their respective prefixes \texttt{operation-}, \texttt{generation-} and \texttt{transfer-}. Consume each service, visit, transfer or attempt once and retain its history until finalization. \\
+Invalid & An unknown event or LP, wrong field type, impossible token, negative or nonfinite time, or scheduling in the past invalidates the run. \\
+Stale or duplicate & First validate schema and token provenance. Ignore and diagnose a previously valid event made obsolete by cancellation or token consumption, including obsolete generation/attempt tokens and duplicates. It must not mutate state or release a server twice. \\
+\bottomrule\end{tabular}\end{center}
+
+\subsection{Source, Station and Transfer Procedures}
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{3.1cm}L{11cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Contract} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Aspect} & \textbf{Contract (continued)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{Bootstrap} & Empty FIFOs and ledger; idle servers; reset counters and virtual time to zero. Source schedules its first CREATE from the workload law. \\
+\textbf{Source} & For a valid arrival CREATE at $t<H$, create a root and first visit, set transit, and schedule ingress ARRIVAL at $t+d_{source,1}$. Consume its generation token before independently scheduling the next trigger. Ignore obsolete tokens, schedule no CREATE beyond $H$, and create no roots at or after $H$. A Poisson rate of zero schedules no arrival. \\
+\textbf{Admission} & For finite $c$, retain FIFO $Q$ and service records for servers $1,\ldots,c$. On valid ARRIVAL update integrals, reject if $|Q|+|service|\ge B$; otherwise allocate the lowest-numbered idle server, or append to FIFO if none is idle. \\
+\textbf{Service} & On start, record time, create a service ID, draw $s\sim\operatorname{Exp}(\mu_i)$ and schedule END\_SERVICE at $t+s$. Infinite-server mode allocates a service ID per job without a finite pool or queue. Fixed-input acceptance scenarios replace random draws; handlers never wait in wall time. \\
+\textbf{Completion} & For matching END\_SERVICE update integrals, remove the service record, apply node policy, then promote FIFO heads while servers are eligible. Each promotion gets a fresh service ID and completion time from its actual start. \\
+\textbf{Transfer} & Allocate a new visit and transfer token, set transit and schedule ARRIVAL at $t+d_{ij}$. Destination rejection neither blocks nor reserves the upstream server. Matrix routing selects one destination, including Sink, from a row summing to one; no clone or join. Gateway uses its policy below. \\
+\textbf{Matrix outcome} & Sink records \texttt{COMPLETED}; full-node rejection records \texttt{DROPPED} and the node ID. \\
+\end{longtable}
+\endgroup
+
+\subsection{Gateway Policy and Terminal Classification}
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{3.1cm}L{11cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Contract} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Aspect} & \textbf{Contract (continued)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{S1--S2} & S1 admission rejection or post-service decode failure ($p_{err}$), and S2 admission rejection, yield O1. Otherwise S1 transfers to S2; S2 selects exactly one of S3, S4, S5 with probabilities $p_{23},p_{24},p_{25}$. \\
+\textbf{S3--S6} & S4 completion records the first local reaction if absent and transfers to S3. S3 completion transfers to S6; S3 rejection is O4 unless a higher-priority outcome applies. After successful S6 ACK, select remote S5 with $p_{65}^{success}$, otherwise Sink; remote success returns through S3 to S6. \\
+\textbf{S5 rejection} & Initial or retry admission rejection is O2 for local irrigation and O5 for a remote command, subject to outcome precedence. \\
+\textbf{Analytical model} & Part I fixed $p_{55},p_{54},p_{53},p_{66},p_{65},p_{6,cs}$ and flow equations describe an uncapped memoryless approximation, not deadline-dependent DES routing. \\
+\textbf{Operation} & On first S5/S6 admission, before queueing or service, create an operation ID, set retries to zero and schedule its absolute deadline $t_{admit}+T_v$ or $t_{admit}+T_c$. $r_v,r_c$ count retransmissions after the initial attempt; retries reuse the operation and deadline. \\
+\textbf{Attempt} & Service completion releases the server, sets awaiting ACK, creates an attempt and draws success with $q_v$ or $q_c$. On success schedule ACK after $d_{ack,v}$ or $d_{ack,c}$; otherwise none. Always schedule attempt TIMEOUT at $\min(t_{completion}+w_i,t_{deadline})$, with $w_i>0$. \\
+\textbf{ACK} & An ACK at or before the deadline wins a same-time timeout, consumes the attempt and invalidates its timeout. Local S5 success records reaction and transfers to S3; remote S5 success transfers to S3 without overwriting the first reaction. S6 ACK uses the routing above. \\
+\textbf{Retry} & On matching attempt TIMEOUT before the deadline, if fewer than $r_i$ retries were issued, increment the count, invalidate the attempt and schedule a zero-delay self-ARRIVAL with a new visit and the existing operation/deadline. Its transfer token records transit and it competes for admission. A failed final attempt takes effect at its timeout; a failed success draw never produces an ACK. \\
+\textbf{Exhaustion} & At retry exhaustion or operation deadline, local S5 requests escalation to S4; remote S5 or S6 terminates as O5. Set the O3 flag only after successful escalated S4 completion. Retry admission rejection follows the S5 rule above; S6 rejection is impossible with its configured infinite capacity. \\
+\textbf{Timeout cleanup} & An operation timeout invalidates pending attempts, transfers and completions; remove the visit from FIFO or release its server, promote the FIFO head, then escalate/cancel. A resolved operation timeout is stale. ACK wait is outside server and node capacity, but remains active and counts toward the operation deadline along with queueing and service. \\
+\textbf{Remote loop} & Set the remote flag and start its loop timer when S6 schedules transfer to S5; initial S2-to-S5 commands are local. Record the first S5 service completion even if later retried or failed; absent completion by $H$ means no loop sample. Clear the flag on return to S3. Each later S6 visit starts a new operation. \\
+\textbf{Outcome} & At termination apply precedence O1 $\to$ O2 $\to$ O3 $\to$ O4 $\to$ O5 $\to$ O6 $\to$ O7. O3 survives later log loss or Cloud cancellation; O4 may apply to a normal job without local action. O5 includes Cloud cancellation or remote S5 failure/rejection. O6/O7 require Sink and Part I deadlines; without local action only $D_{total}$ applies. \\
+\textbf{Unfinished} & Active roots at $H$ are unfinished, not O1--O7. Outcome probabilities sum to one for a fixed cohort only after all roots terminate; otherwise report unfinished separately. \\
+\end{longtable}
+\endgroup
+
+\subsection{Time, Ordering, Run Lifecycle and Integration}
+\label{sec:lifecycle}
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{3.1cm}L{11.0cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Contract} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Aspect} & \textbf{Contract (continued)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{Virtual time and lifecycle} & Run with horizon $H>0$, no drain: process all scheduled model events with timestamp $t\le H$, but Source creates jobs only at $t<H$. \\
+ & Finalize integrals at $H$; snapshot every nonterminal root as unfinished. \\
+ & On an empty calendar before $H$, finalize at $H$ with unchanged state. \\
+ & For equal timestamps, order by event priority \texttt{ACK}, \texttt{END\_SERVICE}, \texttt{TIMEOUT}, \texttt{ARRIVAL}, \texttt{CREATE}, then by monotonically increasing insertion sequence. \\
+ & A new same-time event is inserted into the remaining set and selected by the same key; it cannot precede its causal parent. \\
+ & All link and ACK delays are nonnegative, service rates positive, wait and operation durations positive. \\
+ & Reject sampled positive service/interarrival durations that cannot advance the floating-point clock as invalid, avoiding an infinite zero-time loop. \\
+ & Allow zero link delay; enforce a configured positive maximum number of deliveries per timestamp as an invalid-run guard. \\
+\textbf{Framework integration} & The intended application LPs extend \code{BkSysCoLogicalProcess}; event handlers apply all state transitions synchronously and do not also consume the same event through \code{wait\_for}. \\
+ & Coroutine bootstrap schedules Source triggers; control waits are virtual, not \code{asyncio.wait\_for} wall-time deadlines. \\
+ & The framework Event envelope and LP registration/send interfaces exist; the ordered event calendar, model types, observation sink, exception propagation and lifecycle controller are application/integration extensions, not existing framework APIs. \\
+ & The supplied \code{LadderQueue} cannot be assumed to satisfy global order across bucket wrap and its tie handling does not implement the priority above. \\
+ & Before production runs, replace or adapt its calendar with a min-heap keyed by $(timestamp,priority,sequence)$, preserve the public scheduling/delivery contract, reject past events, and ensure the coroutine loop's peek/pop and horizon decisions use that same heap. \\
+ & The controller owns finalization because coroutine shutdown must not be assumed to call LP \code{finalize}. \\
+ & The framework's observed \code{handle\_event} exceptions must propagate to the controller rather than be logged as successful execution. \\
+ & These are required integration changes, not claims that the supplied framework already provides them. \\
+\end{longtable}
+\endgroup
+
+\section{Configuration, Observations and Outputs}
+\label{sec:configuration}
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{3.1cm}L{11.0cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Contract} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Aspect} & \textbf{Contract (continued)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{Validation and nodes} & The implementation accepts one UTF-8 JSON object per run. \\
+ & Required fields have no silent defaults; an omitted, unknown or invalid field rejects configuration before any job is generated. \\
+ & All real values must be finite except capacity or server count represented by the string \code{"inf"}; no NaN, negative time or unknown node is accepted. \\
+ & Nodes have distinct integer \code{id}, \code{mu}>0, \code{servers} positive integer or \code{"inf"}, and \code{capacity} integer at least \code{servers} or \code{"inf"}; infinite servers require infinite capacity. \\
+ & Node and endpoint IDs are unique. \\
+ & Links have existing source/destination IDs and \code{delay} $\ge0$ seconds. \\
+ & The Gateway requires S1--S6, Sink and the edges in Part I's Network Structure; S1/S3/S4/S5 have one server, S4/S6 have infinite capacity, and S2/S6 have configured positive server counts (S6 may be infinite). \\
+\textbf{Configuration fields} & The top-level keys are \code{mode} (\code{gateway} or \code{matrix}), \code{nodes}, \code{links}, \code{source}, \code{sink\_id}, \code{run}, \code{output}, and, for Gateway only, \code{gateway}; \code{routing} is required only for matrix mode. \\
+ & \code{nodes} lists processing stations only; \code{source.id} and \code{sink\_id} identify distinct nonnegative LPs outside that list. \\
+ & \code{source} contains \code{id}, \code{ingress}, \code{type}, and the workload fields below. \\
+ & Each link is an object with integer \code{from}, \code{to}, and numeric \code{delay}; duplicate endpoint pairs and links to Source are invalid. \\
+ & Matrix routing is an object keyed by decimal node ID, with each value an ordered array of objects containing \code{to} and \code{probability}; each row lists unique destinations on existing links and sums to 1 within $10^{-12}$. \\
+ & Gateway mode fixes Source=0, S1--S6=1--6 and Sink=7 and requires each illustrated edge, including self edges, plus Source to S1; it has no matrix-routing object. \\
+ & Gateway fields are \code{p23}, \code{p24}, \code{p25}, \code{p\_err}, \code{p65\_success}, \code{q\_v}, \code{q\_c}, \code{r\_v}, \code{r\_c}, \code{T\_v}, \code{T\_c}, \code{w\_v}, \code{w\_c}, \code{d\_ack\_v}, \code{d\_ack\_c}, \code{D\_react}, and \code{D\_total}; probability values lie in $[0,1]$, $p_{23}+p_{24}+p_{25}=1$ within $10^{-12}$, retries are nonnegative integers, $T,w,D$ are positive seconds and ACK delays are nonnegative seconds. \\
+ & Network topology and required parameters are validated as a whole. \\
+ & The model has no hard-coded production values. \\
+\end{longtable}
+\endgroup
+
+\subsection{Workload and Random Streams}
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{3.1cm}L{11.0cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Contract} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Aspect} & \textbf{Contract (continued)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{Arrival models} & For \code{type=poisson}, \code{source} requires \code{lambda} $\ge0$; the first and subsequent interarrivals are independent exponentials with that rate, and zero means no arrivals. \\
+ & For \code{type=mmpp2}, require \code{lambda\_normal}, \code{lambda\_burst} $\ge0$, transition rates \code{q\_normal\_burst}, \code{q\_burst\_normal} $>0$ in $s^{-1}$, and \code{initial\_phase} (normal or burst). \\
+ & In each phase, draw independent times to arrival and phase transition; schedule the earlier as a \texttt{CREATE} with corresponding kind. \\
+ & After either trigger, discard the competing draw and draw both again in the current phase using the memoryless property. \\
+ & In a tie choose phase transition. \\
+ & Classification probabilities are the configured Gateway values for a run; normal/storm profiles configure their own probabilities and MMPP inputs. \\
+ & The combined anomaly thresholds in Step 7 apply to their corresponding profiles. \\
+ & No numeric rates are asserted to be real measurements. \\
+\textbf{Seed and streams} & \code{run} requires \code{H}>0, integer \code{seed} in $[0,2^{64}-1]$, \code{replication} nonnegative integer and positive integer \code{max\_events\_per\_time}. \\
+ & Use Python 3.12 \code{random.Random} (MT19937) as the specified pseudorandom generator. \\
+ & For each logical stream, seed a separate instance using the unsigned big-endian integer SHA-256 digest of the UTF-8 string \code{seed:replication:stream-name}; decimal integers have no leading zero except zero, and stream names are \code{source-arrival}, \code{source-phase}, \code{service-ID}, \code{route-ID}, \code{decode-1}, \code{ack-5}, \code{ack-6}, with ID the decimal LP ID. \\
+ & Instantiate only streams applicable to the configuration. \\
+ & Use one \code{random()} draw $u\in[0,1)$ for categorical selection by cumulative probabilities and $-\ln(1-u)/rate$ for exponential samples, redrawing only if the sampled delay is zero. \\
+ & Record Python version, configuration and seed with every result. \\
+ & A run with identical inputs, version, deterministic ordering and draw-consumption rules reproduces the same model trace; UUID event IDs and wall times are excluded from that guarantee. \\
+\textbf{Draw consumption} & Draw once on every S1 decoding decision, every S5/S6 service completion that starts an ACK attempt, every S2 completion, every successful S6 ACK and every matrix-mode service completion, including probabilities 0 or 1; no draw is made for a deterministic link. \\
+ & Use $u<p$ for a Bernoulli success and for S2 choose S3 if $u<p_{23}$, S4 if $p_{23}\le u<p_{23}+p_{24}$, otherwise S5. \\
+ & Matrix routing uses the configured array order and the first cumulative boundary strictly greater than $u$, using its last entry for a final rounding remainder within validation tolerance. \\
+ & The first and subsequent Poisson draws use \code{source-arrival}; for MMPP draw the arrival clock first when its rate is positive, then the phase clock, using their respective streams. \\
+ & If the arrival rate is zero its clock is infinite and consumes no arrival draw. \\
+ & Each service start consumes one draw from its station stream; rejected or stale events consume none. \\
+\end{longtable}
+\endgroup
+
+\subsection{Measurements and Structured Output}
+\label{sec:measurements}
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{3.1cm}L{11.0cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Contract} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Aspect} & \textbf{Contract (continued)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{Measurement window} & The observation interval is $[0,H]$ with no warm-up and all roots created at $t<H$ form the ingress cohort. \\
+ & Update each station's integrals immediately before each state change and at $H$: $I_Q=\int_0^H N_q(t)dt$, $I_N=\int_0^H N(t)dt$, $I_B=\int_0^H N_{srv}(t)dt$. \\
+ & Time-weighted means are $I_Q/H$, $I_N/H$ and utilization $I_B/(cH)$ for finite $c$; infinite-server utilization is undefined and mean busy count $I_B/H$ is reported instead. \\
+ & Averages of completed response times use only cohort roots that actually reach Sink by $H$: $\overline T_{total}=\sum(t_{sink}-t_{arr})/N_{sink}$. \\
+ & Local reaction and Cloud loop times use only roots/commands with the respective successful completion timestamps. \\
+ & The mean E2E does not establish that every local deadline is met. \\
+\textbf{Metric populations} & O1 loss is $N_{O1}/N_{created}$, including decode loss and S1/S2 full rejection; O2 intervention failure is $N_{O2}/N_{classified\,irrigation}$, with the denominator counting roots classified to irrigation by $H$. \\
+ & Both use this finite-horizon cohort and report unfinished separately; they are not necessarily final eventual probabilities. \\
+ & Goodput is $N_{O7}/H$ in roots/s, and Sink throughput is $N_{sink}/H$ even if a root has higher-priority O3. \\
+ & The report includes counts of O1--O7, active/unfinished roots, created roots, retries, node admissions/rejections, completed visits, per-visit wait/service times, all time integrals and their sample counts. \\
+ & A zero denominator yields JSON null plus a reason, never zero or NaN. \\
+ & Engine \code{wall\_time} and \code{events\_processed} are separately labeled execution statistics. \\
+\textbf{Output files} & \code{output} requires \code{directory} and boolean \code{trace}; an existing directory must be writable. \\
+ & Each run writes UTF-8 \code{summary.json}, \code{jobs.jsonl}, and, when enabled, \code{trace.jsonl}, using temporary files and renaming after successful finalization. \\
+ & Rename the summary last as the commit marker; on failure remove any artifacts already renamed for that run, if possible. \\
+ & Required fields for each file are listed under Output schema below. \\
+ & JSONL uses delivery order; generated UUIDs are diagnostic. \\
+ & Processing observations are an application extension, not an existing \code{ProcessingEvent.create} API; logging cannot draw random values, enqueue events or mutate model state. \\
+ & Output I/O failure invalidates the run. \\
+ & An invalid run writes only a separate error diagnostic where writable, never a valid summary; queues/state/RNGs and LPs are newly created for each replication. \\
+\textbf{Run interface} & The required conceptual entry point \code{run(config)} validates the whole object, creates fresh LPs/registry/streams and calendar, executes to the horizon, finalizes measurements and returns a result containing \code{status}, \code{summary\_path}, \code{jobs\_path}, optional \code{trace\_path} and \code{error}. \\
+ & All paths are relative to the required output directory. \\
+ & Require that none of the run's final output paths already exists, preventing accidental overwrite of another run. \\
+ & On invalid input, causal violation, invariant failure, handler exception, event-limit breach or I/O error, stop delivery and return \code{status="invalid"} with a machine-readable error code and message; create an error diagnostic only if its destination remains writable. \\
+ & Full buffers, decoding failures and properly modeled timeout outcomes are valid model outcomes. \\
+ & A successful result has \code{status="valid"} and null error. \\
+\textbf{Output schema} & The summary JSON has required keys \code{status}, \code{config}, \code{python\_version}, \code{seed}, \code{replication}, \code{H}, \code{counts}, \code{metrics}, \code{nodes} and \code{engine}. \\
+ & \code{counts} maps \code{created}, \code{sink}, \code{unfinished}, \code{O1}--\code{O7} and \code{retries} to integers. \\
+ & Each metric object has \code{value}, \code{numerator}, \code{denominator}, \code{unit}, and \code{undefined\_reason}; undefined values are null and the reason is non-null. \\
+ & Node entries are keyed by decimal ID and contain \code{admissions}, \code{rejections}, \code{completions}, \code{queue\_integral}, \code{resident\_integral}, \code{busy\_integral} and \code{utilization}. \\
+ & \code{engine} contains \code{events\_processed} and \code{wall\_time\_seconds}. \\
+ & Each jobs JSONL object has \code{job\_id}, \code{origin\_source\_id}, \code{created\_at}, \code{ingress\_at}, \code{terminal\_at}, \code{outcome}, \code{reason}, \code{location}, \code{reaction\_at}, \code{loop\_samples} and \code{retry\_count}; time values are numeric or null, \code{loop\_samples} is an array of seconds, and counters are integers. \\
+ & A trace JSONL object has \code{sequence}, \code{time}, \code{event\_type}, \code{event\_id}, \code{sender\_id}, \code{receiver\_id}, \code{job\_id}, \code{visit\_id}, \code{service\_id}, \code{attempt\_id}, \code{action}, \code{before}, \code{after} and \code{reason}; inapplicable values are null. \\
+ & The trace records event delivery first and every subsequent state-changing observation in handler action order using a separate monotonically increasing record sequence. \\
+ & Output records are snapshots and cannot retain mutable model objects. \\
+\end{longtable}
+\endgroup
+
+\subsection{Scenario Walkthrough and Component Sequence}
+In a fixed-input single-server case, Source schedules \texttt{CREATE} at $1$, a zero-delay \texttt{ARRIVAL} admits J1, and fixed service duration $2$ schedules \texttt{END\_SERVICE} at $3$. A second job J2 arrives at $2$ and waits. At $3$, J1 completes, a zero-delay \texttt{ARRIVAL} to Sink is scheduled, J2 starts service, and its fixed duration $1$ schedules completion at $4$. At $4$ J2 reaches Sink. With $H=5$, the expected Sink count is 2, waiting integral is 1 job-second, busy integral is 3 server-seconds, and mean node utilization is $3/5$. Same-time behavior follows the priority rule above; Sink delivery happens after the completion handler has promoted J2. This is an expected trace, not an executed experiment.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,box/.style={draw,rounded corners,align=center,font=\small,minimum width=2.8cm,minimum height=.8cm},node distance=1.0cm]
+\node[box] (src) {Source\\CREATE}; \node[box,right=of src] (node) {Process Node\\FIFO + servers}; \node[box,right=of node] (sink) {Sink / ledger};
+\draw[->] (src)--node[above,font=\scriptsize]{ARRIVAL} (node);
+\draw[->] (node)--node[above,font=\scriptsize]{ARRIVAL} (sink);
+\draw[->] (node.north) to[loop above] node[above,font=\scriptsize]{END\_SERVICE / TIMEOUT} (node.north);
+\end{tikzpicture}
+\end{center}
+The diagram shows conceptual model messages; an ACK may also be scheduled by the S5/S6 policy endpoint to the same node. The calendar, node FIFO and coroutine inbox are distinct structures.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,block/.style={draw,rounded corners,align=center,font=\scriptsize,minimum width=2.5cm,minimum height=.65cm},node distance=.8cm]
+\node[block] (draw) {Sample next\\source trigger};
+\node[block,right=of draw] (create) {Schedule self\\CREATE};
+\node[block,right=of create] (check) {Validate token\\and time};
+\node[block,above right=.45cm and .8cm of check] (job) {Arrival: create job\\send ARRIVAL};
+\node[block,below right=.45cm and .8cm of check] (phase) {Phase: change\\MMPP state};
+\draw[->] (draw)--(create); \draw[->] (create)--(check);
+\draw[->] (check)--(job); \draw[->] (check)--(phase);
+\draw[->] (job.north) -- ++(0,.5) -| (draw.north);
+\draw[->] (phase.south) -- ++(0,-.5) -| (draw.south);
+\end{tikzpicture}
+\caption{Source trigger flow; no successor is scheduled beyond the run horizon.}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+\node at (0,0) {Source}; \node at (5,0) {Event calendar}; \node at (10,0) {Process Node};
+\draw[densely dashed] (0,-.3)--(0,-5); \draw[densely dashed] (5,-.3)--(5,-5); \draw[densely dashed] (10,-.3)--(10,-5);
+\draw[->] (0,-.7)--node[above,font=\scriptsize]{schedule CREATE at $t$}(5,-.7);
+\draw[->] (5,-1.3)--node[above,font=\scriptsize]{deliver CREATE at $t$}(0,-1.3);
+\draw[->] (0,-1.9)--node[above,font=\scriptsize]{schedule ARRIVAL at $t+d$}(5,-1.9);
+\draw[->] (5,-2.5)--node[above,font=\scriptsize]{deliver ARRIVAL}(10,-2.5);
+\draw[->] (10,-3.3)--node[above,font=\tiny]{schedule END\_SERVICE at $t+d+s$}(5,-3.3);
+\draw[->] (5,-4.1)--node[above,font=\scriptsize]{deliver END\_SERVICE}(10,-4.1);
+\node[font=\scriptsize,align=right,anchor=east] at (9.7,-4.65) {complete service; promote FIFO;\\apply node policy};
+\end{tikzpicture}
+\caption{Source and process sequence for an admitted job with an idle server.}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+\node (a) at (0,0) {Node $i$}; \node (c) at (5,0) {Event calendar}; \node (b) at (10,0) {Node $j$};
+\draw[densely dashed] (0,-.3)--(0,-3.5); \draw[densely dashed] (5,-.3)--(5,-3.5); \draw[densely dashed] (10,-.3)--(10,-3.5);
+\draw[->] (0,-.8)--node[above,font=\scriptsize]{schedule ARRIVAL(job, visit, token), $t+d_{ij}$}(5,-.8);
+\draw[->] (5,-1.7)--node[above,font=\scriptsize]{deliver at $t+d_{ij}$}(10,-1.7);
+\node[align=right,font=\scriptsize,anchor=east] at (9.7,-2.7) {validate token; admit, enqueue,\\start service, or reject};
+\end{tikzpicture}
+\caption{Inter-node delivery; sender and receiver IDs are part of the Event envelope.}
+\end{figure}
+
+\section{Verification and Validation Strategy}
+\label{sec:vv}
+
+\subsection{Verification: Implementing the Specified Model}
+\begin{center}\small
+\begin{tabular}{@{}L{3.3cm}L{10.8cm}@{}}\toprule
+\textbf{Check} & \textbf{Expected property} \\
+\midrule
+Causality & Delivered timestamps satisfy $t_{k+1}\ge t_k$. \\
+Station state & $0\le N_{srv}\le c$, $N_q=|\mathcal Q|\ge0$, and $N_{srv}+N_q\le B$. \\
+Conservation & $N_{generated}=N_{terminal}+N_{waiting}+N_{in\,service}+N_{in\,transit}+N_{awaiting\,ACK}$. \\
+Trace & Compare non-intrusive Processing Event observations with the expected transitions, including the fixed-input walkthrough above. \\
+\bottomrule\end{tabular}\end{center}
+
+\subsection{Analytical Benchmarks and Validation}
+The following are simulator verification benchmarks, not evidence that the Gateway model matches a deployed system.
+\begin{center}\small
+\begin{tabular}{@{}L{3.3cm}L{10.8cm}@{}}\toprule
+\textbf{Case} & \textbf{Reference or condition} \\
+\midrule
+$M/M/1$ & $L=\rho/(1-\rho)$ and $W=1/(\mu-\lambda)$, for $\lambda<\mu$. \\
+$M/M/1/K$ & $P_{loss}=(1-\rho)\rho^B/(1-\rho^{B+1})$ for $\rho\ne1$; $P_{loss}=1/(B+1)$ for $\rho=1$. \\
+$M/M/n/n$ & Erlang-B $E_n(a)=(a^n/n!)/\sum_{k=0}^n a^k/k!$, with $a=\lambda/\mu$ and $\rho=a/n$. \\
+$M/M/c$ & $P_{wait}=C(c,a)$ for $a<c$. Section~\ref{sec:b-vs-k} lists all six supported families. \\
+Little's law & For stable stations compare $L=\lambda_{eff}W$ and $L_q=\lambda_{eff}W_q$. \\
+Jackson network & For the reference network, compare measured flow to $\Lambda_j=\gamma_j+\sum_i\Lambda_i p_{ij}$; its stated example gives $\Lambda_{CPU}\approx2.0833\lambda$. \\
+Acceptance & A 5\% relative-error limit and 95\% interval are proposed, not completed results. Zero references require an absolute tolerance; the full protocol remains to be specified. \\
+Gateway validation & Compare model assumptions and predictions with representative operational measurements; such data are not yet provided. Agreement with the benchmarks alone is insufficient. \\
+\bottomrule\end{tabular}\end{center}
+
+%==================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%==================================================================
+This specification presents the Gateway evaluation model and an implementation-oriented simulator design using Source, Process and Sink entities. It distinguishes station capacity from calling population and fixed routing from the Gateway's state-dependent policy. The calendar adapter, application contracts and verification scenarios are implementation requirements and plans; they do not assert that code, experiments or Gateway validation have already succeeded.
+
+\appendix
+\section{Technical Decisions Made to Complete the Design}
+\label{app:decisions}
+These are implementation design choices made for this submission at the user's direction, not measured properties of an orchard. They close model behavior while keeping the existing S2 exclusive topology. Changing a choice requires revisiting the referenced contracts and acceptance traces.
+\begin{center}\small
+\begin{tabular}{L{2cm}L{6.1cm}L{6cm}}\toprule
+ID & Selected method & Reason and consequence \\
+\midrule
+DEC-01 & Separate target-system and simulator Parts; keep the queue-network model in Part I. & Gateway remains the evaluation subject while the simulator remains detailed enough for implementation. \\
+DEC-02 & $K_i=B_i$ counts waiting plus service; S1 represents receiver and ring buffer. & Gives admission an unambiguous bound; physical buffer mapping requires real measurement. \\
+DEC-03 & Sink completions define E2E samples; cohort loss rates include unfinished separately; O3 has stated precedence. & Avoids calling Cloud cancellations successful and prevents unfinished roots from disappearing. \\
+DEC-04 & S5/S6 use a synthetic ACK endpoint, independent success draw, configured delay and attempt/operation timers; server is released while awaiting ACK. & Makes ACK behavior executable without claiming a physical actuator LP or measured delay. \\
+DEC-05 & Open Source; finite-source and closed networks excluded; coroutine handler integration only. & Covers Gateway and six required open queues; prior finite-population math remains theory. \\
+DEC-06 & Poisson and two-state MMPP inputs required; combined anomaly probabilities specify profiles; study levels are illustrative. & Preserves burst modeling without fabricating production rates. \\
+DEC-07 & No drain at $H$, inclusive non-CREATE events; explicit equal-time priorities. & Makes unfinished roots and deadline ties observable and reproducible. \\
+DEC-08 & JSON/JSONL, stream-specific MT19937 seeds, heap ordered by time/priority/sequence, invalid on integration failures. & Defines interoperable inputs/outputs and correct ordering; requires an adapter or framework change. \\
+\bottomrule\end{tabular}\end{center}

@@ -1,0 +1,126 @@
+; event handlers apply all state transitions synchronously and do not also consume the same event through \code{wait\_for}. Coroutine bootstrap schedules Source triggers; control waits are virtual, not \code{asyncio.wait\_for} wall-time deadlines. The framework Event envelope and LP registration/send interfaces exist; the ordered event calendar, model types, observation sink, exception propagation and lifecycle controller are application/integration extensions, not existing framework APIs. The supplied \code{LadderQueue} cannot be assumed to satisfy global order across bucket wrap and its tie handling does not implement the priority above. Before production runs, replace or adapt its calendar with a min-heap keyed by $(timestamp,priority,sequence)$, preserve the public scheduling/delivery contract, reject past events, and ensure the coroutine loop's peek/pop and horizon decisions use that same heap. The controller owns finalization because coroutine shutdown must not be assumed to call LP \code{finalize}. The framework's observed \code{handle\_event} exceptions must propagate to the controller rather than be logged as successful execution. These are required integration changes, not claims that the supplied framework already provides them.
+
+\section{Configuration, Observations and Outputs}
+\label{sec:configuration}
+The implementation accepts one UTF-8 JSON object per run. Required fields have no silent defaults; an omitted, unknown or invalid field rejects configuration before any job is generated. All real values must be finite except capacity or server count represented by the string \code{"inf"}; no NaN, negative time or unknown node is accepted. Nodes have distinct integer \code{id}, \code{mu}>0, \code{servers} positive integer or \code{"inf"}, and \code{capacity} integer at least \code{servers} or \code{"inf"}; infinite servers require infinite capacity. Node and endpoint IDs are unique. Links have existing source/destination IDs and \code{delay} $\ge0$ seconds. For the Gateway required nodes S1--S6 and Sink and the edges in Figure~\ref{fig:queue_network} must exist, S1/S3/S4/S5 have one server, S4/S6 have infinite capacity, and S2/S6 have configured positive server counts (S6 may be infinite).
+
+The top-level keys are \code{mode} (\code{gateway} or \code{matrix}), \code{nodes}, \code{links}, \code{source}, \code{sink\_id}, \code{run}, \code{output}, and, for Gateway only, \code{gateway}; \code{routing} is required only for matrix mode. \code{nodes} lists processing stations only; \code{source.id} and \code{sink\_id} identify distinct nonnegative LPs outside that list. \code{source} contains \code{id}, \code{ingress}, \code{type}, and the workload fields below. Each link is an object with integer \code{from}, \code{to}, and numeric \code{delay}; duplicate endpoint pairs and links to Source are invalid. Matrix routing is an object keyed by decimal node ID, with each value an ordered array of objects containing \code{to} and \code{probability}; each row lists unique destinations on existing links and sums to 1 within $10^{-12}$. Gateway mode fixes Source=0, S1--S6=1--6 and Sink=7 and requires each illustrated edge, including self edges, plus Source to S1; it has no matrix-routing object. Gateway fields are \code{p23}, \code{p24}, \code{p25}, \code{p\_err}, \code{p65\_success}, \code{q\_v}, \code{q\_c}, \code{r\_v}, \code{r\_c}, \code{T\_v}, \code{T\_c}, \code{w\_v}, \code{w\_c}, \code{d\_ack\_v}, \code{d\_ack\_c}, \code{D\_react}, and \code{D\_total}; probability values lie in $[0,1]$, $p_{23}+p_{24}+p_{25}=1$ within $10^{-12}$, retries are nonnegative integers, $T,w,D$ are positive seconds and ACK delays are nonnegative seconds. Network topology and required parameters are validated as a whole. The model has no hard-coded production values.
+
+\subsection{Workload and Random Streams}
+For \code{type=poisson}, \code{source} requires \code{lambda} $\ge0$; the first and subsequent interarrivals are independent exponentials with that rate, and zero means no arrivals. For \code{type=mmpp2}, require \code{lambda\_normal}, \code{lambda\_burst} $\ge0$, transition rates \code{q\_normal\_burst}, \code{q\_burst\_normal} $>0$ in $s^{-1}$, and \code{initial\_phase} (normal or burst). In each phase, draw independent times to arrival and phase transition; schedule the earlier as a \texttt{CREATE} with corresponding kind. After either trigger, discard the competing draw and draw both again in the current phase using the memoryless property. In a tie choose phase transition. Classification probabilities are the configured Gateway values for a run; normal/storm profiles configure their own probabilities and MMPP inputs. The combined anomaly thresholds in Step 7 apply to their corresponding profiles. No numeric rates are asserted to be real measurements.
+
+\code{run} requires \code{H}>0, integer \code{seed} in $[0,2^{64}-1]$, \code{replication} nonnegative integer and positive integer \code{max\_events\_per\_time}. Use Python 3.12 \code{random.Random} (MT19937) as the specified pseudorandom generator. For each logical stream, seed a separate instance using the unsigned big-endian integer SHA-256 digest of the UTF-8 string \code{seed:replication:stream-name}; decimal integers have no leading zero except zero, and stream names are \code{source-arrival}, \code{source-phase}, \code{service-ID}, \code{route-ID}, \code{decode-1}, \code{ack-5}, \code{ack-6}, with ID the decimal LP ID. Instantiate only streams applicable to the configuration. Use one \code{random()} draw $u\in[0,1)$ for categorical selection by cumulative probabilities and $-\ln(1-u)/rate$ for exponential samples, redrawing only if the sampled delay is zero. Record Python version, configuration and seed with every result. A run with identical inputs, version, deterministic ordering and draw-consumption rules reproduces the same model trace; UUID event IDs and wall times are excluded from that guarantee.
+
+Draw once on every S1 decoding decision, every S5/S6 service completion that starts an ACK attempt, every S2 completion, every successful S6 ACK and every matrix-mode service completion, including probabilities 0 or 1; no draw is made for a deterministic link. Use $u<p$ for a Bernoulli success and for S2 choose S3 if $u<p_{23}$, S4 if $p_{23}\le u<p_{23}+p_{24}$, otherwise S5. Matrix routing uses the configured array order and the first cumulative boundary strictly greater than $u$, using its last entry for a final rounding remainder within validation tolerance. The first and subsequent Poisson draws use \code{source-arrival}; for MMPP draw the arrival clock first when its rate is positive, then the phase clock, using their respective streams. If the arrival rate is zero its clock is infinite and consumes no arrival draw. Each service start consumes one draw from its station stream; rejected or stale events consume none. Successful S6 ACK consumes one \code{route-6} draw, and S2 completion consumes one \code{route-2} draw.
+
+\subsection{Measurements and Structured Output}
+\label{sec:measurements}
+The observation interval is $[0,H]$ with no warm-up and all roots created at $t<H$ form the ingress cohort. Update each station's integrals immediately before each state change and at $H$: $I_Q=\int_0^H N_q(t)dt$, $I_N=\int_0^H N(t)dt$, $I_B=\int_0^H N_{srv}(t)dt$. Time-weighted means are $I_Q/H$, $I_N/H$ and utilization $I_B/(cH)$ for finite $c$; infinite-server utilization is undefined and mean busy count $I_B/H$ is reported instead. Averages of completed response times use only cohort roots that actually reach Sink by $H$: $\overline T_{total}=\sum(t_{sink}-t_{arr})/N_{sink}$. Local reaction and Cloud loop times use only roots/commands with the respective successful completion timestamps. The mean E2E does not establish that every local deadline is met.
+
+O1 loss is $N_{O1}/N_{created}$, including decode loss and S1/S2 full rejection; O2 intervention failure is $N_{O2}/N_{classified\,irrigation}$, with the denominator counting roots classified to irrigation by $H$. Both use this finite-horizon cohort and report unfinished separately; they are not necessarily final eventual probabilities. Goodput is $N_{O7}/H$ in roots/s, and Sink throughput is $N_{sink}/H$ even if a root has higher-priority O3. The report includes counts of O1--O7, active/unfinished roots, created roots, retries, node admissions/rejections, completed visits, per-visit wait/service times, all time integrals and their sample counts. A zero denominator yields JSON null plus a reason, never zero or NaN. Engine \code{wall\_time} and \code{events\_processed} are separately labeled execution statistics.
+
+\code{output} requires \code{directory} and boolean \code{trace}; an existing directory must be writable. Each run writes UTF-8 \code{summary.json}, \code{jobs.jsonl}, and, when enabled, \code{trace.jsonl}, using temporary files and renaming after successful finalization. Rename the summary last as the commit marker; on failure remove any artifacts already renamed for that run, if possible. Summary contains normalized config, version, run/seed/replication, status, horizon, metric numerators, denominators, units and engine statistics. Each jobs line contains root ID, ingress/terminal times, outcome/reason or unfinished location, reaction/loop timestamps and retry counts. Each trace line contains sequence, virtual time, event type and ID, sender, receiver, job/visit/service/attempt IDs where applicable, observation action, prior/new location and outcome/reason. JSONL uses delivery order; generated UUIDs are diagnostic. Processing observations are an application extension, not an existing \code{ProcessingEvent.create} API; logging cannot draw random values, enqueue events or mutate model state. Output I/O failure invalidates the run. An invalid run writes only a separate error diagnostic where writable, never a valid summary; queues/state/RNGs and LPs are newly created for each replication.
+
+\paragraph{Integration interface and output schema.} The required conceptual entry point \code{run(config)} validates the whole object, creates fresh LPs/registry/streams and calendar, executes to the horizon, finalizes measurements and returns a result containing \code{status}, \code{summary\_path}, \code{jobs\_path}, optional \code{trace\_path} and \code{error}. All paths are relative to the required output directory. Require that none of the run's final output paths already exists, preventing accidental overwrite of another run. On invalid input, causal violation, invariant failure, handler exception, event-limit breach or I/O error, stop delivery and return \code{status="invalid"} with a machine-readable error code and message; create an error diagnostic only if its destination remains writable. Full buffers, decoding failures and properly modeled timeout outcomes are valid model outcomes. A successful result has \code{status="valid"} and null error.
+
+The summary JSON has required keys \code{status}, \code{config}, \code{python\_version}, \code{seed}, \code{replication}, \code{H}, \code{counts}, \code{metrics}, \code{nodes} and \code{engine}. \code{counts} maps \code{created}, \code{sink}, \code{unfinished}, \code{O1}--\code{O7} and \code{retries} to integers. Each metric object has \code{value}, \code{numerator}, \code{denominator}, \code{unit}, and \code{undefined\_reason}; undefined values are null and the reason is non-null. Node entries are keyed by decimal ID and contain \code{admissions}, \code{rejections}, \code{completions}, \code{queue\_integral}, \code{resident\_integral}, \code{busy\_integral} and \code{utilization}. \code{engine} contains \code{events\_processed} and \code{wall\_time\_seconds}. Each jobs JSONL object has \code{job\_id}, \code{origin\_source\_id}, \code{created\_at}, \code{ingress\_at}, \code{terminal\_at}, \code{outcome}, \code{reason}, \code{location}, \code{reaction\_at}, \code{loop\_samples} and \code{retry\_count}; time values are numeric or null, \code{loop\_samples} is an array of seconds, and counters are integers. A trace JSONL object has \code{sequence}, \code{time}, \code{event\_type}, \code{event\_id}, \code{sender\_id}, \code{receiver\_id}, \code{job\_id}, \code{visit\_id}, \code{service\_id}, \code{attempt\_id}, \code{action}, \code{before}, \code{after} and \code{reason}; inapplicable values are null. The trace records event delivery first and every subsequent state-changing observation in handler action order using a separate monotonically increasing record sequence. Output records are snapshots and cannot retain mutable model objects.
+
+\subsection{Scenario Walkthrough and Component Sequence}
+In a fixed-input single-server case, Source schedules \texttt{CREATE} at $1$, a zero-delay \texttt{ARRIVAL} admits J1, and fixed service duration $2$ schedules \texttt{END\_SERVICE} at $3$. A second job J2 arrives at $2$ and waits. At $3$, J1 completes, a zero-delay \texttt{ARRIVAL} to Sink is scheduled, J2 starts service, and its fixed duration $1$ schedules completion at $4$. At $4$ J2 reaches Sink. With $H=5$, the expected Sink count is 2, waiting integral is 1 job-second, busy integral is 3 server-seconds, and mean node utilization is $3/5$. Same-time behavior follows the priority rule above; Sink delivery happens after the completion handler has promoted J2. This is an expected trace, not an executed experiment.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,box/.style={draw,rounded corners,align=center,font=\small,minimum width=2.8cm,minimum height=.8cm},node distance=1.0cm]
+\node[box] (src) {Source\\CREATE}; \node[box,right=of src] (node) {Process Node\\FIFO + servers}; \node[box,right=of node] (sink) {Sink / ledger};
+\draw[->] (src)--node[above,font=\scriptsize]{ARRIVAL} (node);
+\draw[->] (node)--node[above,font=\scriptsize]{ARRIVAL} (sink);
+\draw[->] (node.north) to[loop above] node[above,font=\scriptsize]{END\_SERVICE / TIMEOUT} (node.north);
+\end{tikzpicture}
+\end{center}
+The diagram shows conceptual model messages; an ACK may also be scheduled by the S5/S6 policy endpoint to the same node. The calendar, node FIFO and coroutine inbox are distinct structures.
+
+\paragraph{Source sequence and flow.} Bootstrap $\to$ sample next source trigger $\to$ schedule self CREATE $\to$ upon delivery check token and $t<H$ $\to$ for arrival create Job and send ingress ARRIVAL, or for phase update MMPP state $\to$ sample the next trigger. A zero Poisson rate goes directly to the idle state. The triggering generation token is consumed before its successor is scheduled. For Poisson, phase is null; for MMPP, phase is the state before the trigger and a phase trigger flips normal/burst. When the next sampled time exceeds the horizon, no CREATE is scheduled.
+
+\paragraph{Inter-node sequence.} Given node $i$ completing visit $v$ at $t$, the policy selects exactly one destination $j$, allocates visit $v'$ and transfer token, and sends \texttt{ARRIVAL(job, v', token)} from $i$ to $j$ at $t+d_{ij}$. The calendar delivers it at that time; $j$ validates the token and applies admission independently. The source-to-S1 and node-to-Sink paths use the same transfer rule. S5/S6 self-retries instead use zero delay and their explicit operation token. For matrix mode, a Sink arrival records \texttt{COMPLETED} without Gateway O1--O7; a full node records \texttt{DROPPED} and its node ID. For Gateway mode the case outcome policy applies.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,block/.style={draw,rounded corners,align=center,font=\scriptsize,minimum width=2.5cm,minimum height=.65cm},node distance=.8cm]
+\node[block] (draw) {Sample next\\source trigger};
+\node[block,right=of draw] (create) {Schedule self\\CREATE};
+\node[block,right=of create] (check) {Validate token\\and time};
+\node[block,above right=.45cm and .8cm of check] (job) {Arrival: create job\\send ARRIVAL};
+\node[block,below right=.45cm and .8cm of check] (phase) {Phase: change\\MMPP state};
+\draw[->] (draw)--(create); \draw[->] (create)--(check);
+\draw[->] (check)--(job); \draw[->] (check)--(phase);
+\draw[->] (job.north) -- ++(0,.5) -| (draw.north);
+\draw[->] (phase.south) -- ++(0,-.5) -| (draw.south);
+\end{tikzpicture}
+\caption{Source trigger flow; no successor is scheduled beyond the run horizon.}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+\node at (0,0) {Source}; \node at (5,0) {Event calendar}; \node at (10,0) {Process Node};
+\draw[densely dashed] (0,-.3)--(0,-5); \draw[densely dashed] (5,-.3)--(5,-5); \draw[densely dashed] (10,-.3)--(10,-5);
+\draw[->] (0,-.7)--node[above,font=\scriptsize]{schedule CREATE at $t$}(5,-.7);
+\draw[->] (5,-1.3)--node[above,font=\scriptsize]{deliver CREATE at $t$}(0,-1.3);
+\draw[->] (0,-1.9)--node[above,font=\scriptsize]{schedule ARRIVAL at $t+d$}(5,-1.9);
+\draw[->] (5,-2.5)--node[above,font=\scriptsize]{deliver ARRIVAL}(10,-2.5);
+\draw[->] (10,-3.3)--node[above,font=\tiny]{schedule END\_SERVICE at $t+d+s$}(5,-3.3);
+\draw[->] (5,-4.1)--node[above,font=\scriptsize]{deliver END\_SERVICE}(10,-4.1);
+\node[font=\scriptsize,align=right,anchor=east] at (9.7,-4.65) {complete service; promote FIFO;\\apply node policy};
+\end{tikzpicture}
+\caption{Source and process sequence for an admitted job with an idle server.}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+\node (a) at (0,0) {Node $i$}; \node (c) at (5,0) {Event calendar}; \node (b) at (10,0) {Node $j$};
+\draw[densely dashed] (0,-.3)--(0,-3.5); \draw[densely dashed] (5,-.3)--(5,-3.5); \draw[densely dashed] (10,-.3)--(10,-3.5);
+\draw[->] (0,-.8)--node[above,font=\scriptsize]{schedule ARRIVAL(job, visit, token), $t+d_{ij}$}(5,-.8);
+\draw[->] (5,-1.7)--node[above,font=\scriptsize]{deliver at $t+d_{ij}$}(10,-1.7);
+\node[align=right,font=\scriptsize,anchor=east] at (9.7,-2.7) {validate token; admit, enqueue,\\start service, or reject};
+\end{tikzpicture}
+\caption{Inter-node delivery; sender and receiver IDs are part of the Event envelope.}
+\end{figure}
+
+\section{Verification and Validation Strategy}
+\label{sec:vv}
+%==================================================================
+
+In strict alignment with the course specification, the queuing simulator design rigorously formalizes the complementary roles of verification and validation:
+
+\begin{quote}
+\itshape
+The implementation must distinguish verification focuses on ``Are we building the system right?'':
+Verification determines whether a simulation model has been implemented correctly in accordance with its conceptual design and specifications, using techniques such as logical consistency checks, component testing, and computational trace analysis;
+whereas validation addresses ``Are we building the right system?'':
+Validation commonly employs system testing, the model's accuracy, and evaluation in realistic usage scenarios.
+\end{quote}
+
+\subsection{Verification: ``Are We Building the System Right?''}
+Verification confirms that the discrete-event queuing application faithfully executes the architectural design without software bugs, race conditions, or causality violations:
+\begin{enumerate}[nosep]
+  \item \textbf{Causality \& Monotonicity Checks:} Continuous runtime verification that timestamps of processed events satisfy $t_{k+1} \ge t_k$ across all LPs, ensuring no event is executed in the past.
+  \item \textbf{State Invariant Enforcement:} Verifying that at every state transition, the \texttt{Process Node} invariants hold strictly:
+  \begin{equation}
+    0 \le N_{srv}(t) \le c, \quad N_q(t) = |\mathcal{Q}(t)| \ge 0, \quad N_{srv}(t) + N_q(t) \le B.
+  \end{equation}
+  \item \textbf{Conservation of Entities:} Ensuring that total jobs in the universe are conserved at all times:
+  \begin{equation}
+    N_{generated} = N_{terminal} + N_{waiting} + N_{in\,service} + N_{in\,transit} + N_{awaiting\,ACK}.
+  \end{equation}
+  \item \textbf{Computational Trace Analysis:} Leveraging non-intrusive \texttt{ProcessingEvent} records to audit execution traces and compare observed model transitions with the expected event trace.
+\end{enumerate}
+
+\subsection{Validation: ``Are We Building the Right System?''}
+Validation asks whether the Gateway model is adequate for its intended real-world use and requires comparison with representative operational evidence. The analytical checks below verify standard simulator cases; agreement with them alone does not validate the Gateway model:
+\begin{enumerate}[nosep]
+  \item \textbf{Queueing Formula Alignment:} Comparing empirical steady-state results against analytical baselines for all mandated single-queue models:
+  \begin{itemize}[nosep]
+    \item $M/M/1$: $L = \rho / (1-\rho)$, $W = 1 / (\mu - \lambda)$.
+    \item $M/M/1/K$: $P_{loss} = \frac{(1-\rho)\rho^B}{1-\rho^{B+1}}$ for $\rho\ne1$, and $P_{loss}=1/(B+1)$ for $\rho=1$.
+    \item $M/M/n/n$: Erlang-B loss probability $E_n(a) = \frac{a^n/n!}{\sum_{k=0}^n a^k/k!}$, where $a=\lambda/\mu$ and $\rho=a/n$.
+    \item $M/M/c$: Erlang-C waiting formula $P_{wait} = C(c, a)$ for $a<c$. See Appendix~\ref{app:verification} for all six families and assumptions.

@@ -1,5 +1,5 @@
 # LaTeX build output
-report/build/
+PE_report/build/
 
 # LaTeX auxiliary files
 *.aux
@@ -35,3 +35,4 @@ report/build/
 *.sav
 *.swp
 *.tmp
+*.log

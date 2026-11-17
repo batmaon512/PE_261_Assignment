@@ -1,57 +1,55 @@
 % ============================================================
-\part{Simulated System Specification}
-\section{System Goals \& Boundaries}
+\part{Đặc tả Hệ thống Mô phỏng (Simulated System Specification)}
+\section{Mục tiêu và Ranh giới Hệ thống (System Goals \& Boundaries)}
 % ============================================================
 
-\subsection{Objectives}
-Evaluate the end-to-end performance of the orchard monitoring, anomaly detection, and automatic control system, from the Edge Gateway to the Cloud Server, under asynchronous, non-blocking communication. Specifically:
+\subsection{Mục tiêu}
+Đánh giá hiệu năng End-to-End của hệ thống giám sát, phát hiện bất thường và điều khiển tự động vườn cây từ tầng Edge Gateway đến tầng Cloud Server theo cơ chế truyền thông bất đồng bộ non-blocking. Cụ thể:
 \begin{itemize}
-    \item Analyze network bottlenecks, particularly at storage station $S_3$, where three flows converge.
-    \item Compare the local reaction time ($T_{\text{react}}$) with the Cloud closed-loop control time ($T_{\text{loop}}$).
-    \item Measure packet loss and intervention failure rates during a widespread error in the orchard.
+    \item Phân tích bottleneck của mạng hàng đợi, đặc biệt tại trạm lưu trữ $S_3$ là nơi hội tụ các luồng dữ liệu.
+    \item So sánh độ trễ phản ứng cục bộ ($T_{\text{react}}$) với độ trễ điều khiển vòng kín qua Cloud ($T_{\text{loop}}$).
+    \item Đo tỷ lệ mất gói tin (packet loss rate) và tỷ lệ can thiệp thất bại (intervention failure rate) khi xảy ra sự cố diện rộng trong vườn.
 \end{itemize}
 
-\subsection{System Boundaries \textendash{} System Under Test (SUT)}
-The system begins when a sensor packet from an orchard sensor node (Source) reaches the Gateway's receiving interface, and ends at Completed / Sleep (Sink) after completing the local alert, irrigation control, storage and Cloud synchronization cycles.
+\subsection{Ranh giới Hệ thống \textendash{} System Under Test (SUT)}
+Hệ thống tiếp nhận sự kiện từ hai nguồn độc lập: (1) gói tin cảm biến ngoài vườn (\textit{Orchard Sensor Nodes} \textendash{} Source 1) đi vào giao diện thu của Gateway tại $S_1$, và (2) lệnh điều khiển từ xa (\textit{Cloud / User App} \textendash{} Source 2) phát sinh từ tầng Cloud đi vào trạm $S_6$. Chu trình kết thúc tại \textit{Completed / Sleep} (Sink) sau khi hoàn tất các tác vụ cảnh báo tại chỗ, điều khiển tưới, lưu trữ và đồng bộ Cloud.
 
-\textbf{Within the SUT.}
-\begin{itemize} 
-    \item The six stations $S_1,\dots,S_6$, the Sink, and the feedback loops between them.
-\end{itemize}
-\textbf{Outside the SUT.}
+\textbf{Trong phạm vi SUT:} Hai nguồn phát tải (Source 1, Source 2), sáu trạm $S_1,\dots,S_6$, Sink và các vòng feedback giữa chúng.
+
+\textbf{Ngoài phạm vi SUT:}
 \begin{itemize}
-    \item \textbf{AI model accuracy}, including false negatives and false positives: $S_2$ is treated as a service station. Whether a workflow is classified as anomalous is represented by the given classification probabilities $p_{23}, p_{24}, p_{25}$; classification decisions are not evaluated against ground truth. All outcomes are considered according to the decision made by the Edge AI.
-    \item The physical LoRa communication channel and sampling within sensor nodes.
-    \item Internal Cloud processing, which is aggregated into station $S_6$.
+    \item \textbf{Độ chính xác của mô hình AI} (false negative, false positive): $S_2$ được mô hình hóa như một trạm phục vụ; kết quả phân loại bất thường được biểu diễn bằng các xác suất định tuyến $p_{23}, p_{24}, p_{25}$ cho trước, không đánh giá so với ground truth. Mọi kết quả đầu ra đều xét theo quyết định do Edge AI đưa ra.
+    \item Kênh truyền vật lý LoRa và quá trình lấy mẫu bên trong các node cảm biến.
+    \item Giao diện ứng dụng người dùng và xử lý nội bộ bên trong Cloud (được gộp vào trạm $S_6$).
 \end{itemize}
 
 % ============================================================
-\section{Services \& Outcomes}
+\section{Dịch vụ và Kết quả (Services \& Outcomes)}
 % ============================================================
 
-\subsection{Services}
+\subsection{Danh sách Dịch vụ}
 
 \begin{table}[H]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{0.9cm} p{3.4cm} p{1.5cm} p{7.2cm}@{}}
+\begin{tabular}{@{}p{0.9cm} p{3.5cm} p{1.7cm} p{6.9cm}@{}}
 \toprule
-\textbf{ID} & \textbf{Service} & \textbf{Station} & \textbf{Description} \\
+\textbf{Mã} & \textbf{Dịch vụ} & \textbf{Trạm} & \textbf{Mô tả} \\
 \midrule
-$D_1$ & Non-blocking packet reception & $S_1$ & Receive and decode LoRaWAN packets, place them in the queue, and immediately release the channel. \\
-$D_2$ & Anomaly detection & $S_2$ & Run the AI model or rule engine, classify each workflow, and select exactly one of the three subsequent branches. \\
-$D_3$ & Irrigation intervention & $S_5$ & Open or close the valve and control the pump; wait for an ACK from the actuator and retransmit the command if no ACK is received. \\
-$D_4$ & Local alert & $S_4$ & Activate the buzzer and light; also serve as the escalation destination when $D_3$ fails. \\
-$D_5$ & Local storage & $S_3$ & Write workflow records and buzzer/valve logs to local Flash before synchronization; serve as the convergence point before the Cloud. \\
-$D_6$ & Cloud synchronization and processing & $S_6$ & Receive records from $S_3$, process them in the Cloud, and retransmit them upon network failure; remote control commands may also be issued. \\
-$D_7$ & {\raggedright Remote control command execution\par} & $S_6 \to S_5$ & The Cloud sends a control command to the Valve \& Pump Controller via flow $p_{65}$. \\
+$D_1$ & Thu nhận gói non-blocking & $S_1$ & Nhận và giải mã gói LoRaWAN từ Source 1, đưa vào queue và giải phóng kênh ngay lập tức. \\
+$D_2$ & Phát hiện bất thường & $S_2$ & Chạy mô hình AI hoặc rule engine, phân loại sự kiện và chọn đúng một trong ba nhánh tiếp theo. \\
+$D_3$ & Can thiệp tưới & $S_5$ & Đóng/mở van, điều khiển bơm; chờ ACK từ thiết bị chấp hành và retransmit khi chưa nhận được ACK. \\
+$D_4$ & Cảnh báo tại chỗ & $S_4$ & Kích hoạt buzzer và đèn; đồng thời là đích escalate khi $D_3$ thất bại. \\
+$D_5$ & Lưu trữ cục bộ & $S_3$ & Ghi bản ghi sự kiện và log của buzzer/valve xuống Flash cục bộ trước khi đồng bộ; là điểm hội tụ trước Cloud. \\
+$D_6$ & Đồng bộ Cloud & $S_6$ & Nhận bản ghi (\texttt{LOG}) từ $S_3$, truyền qua mạng diện rộng lên Cloud và retransmit khi lỗi mạng. \\
+$D_7$ & Thực thi lệnh từ xa & Source 2 $\to S_6 \to S_5$ & Cloud / User App phát lệnh điều khiển (\texttt{CMD}) qua kênh truyền $S_6$ xuống Valve \& Pump Controller ($S_5$). \\
 \bottomrule
 \end{tabular}
-\caption{Services and their corresponding stations.}
+\caption{Danh sách dịch vụ và trạm thực hiện tương ứng.}
 \end{table}
 
-\subsection{Outcomes per Service}
+\subsection{Kết quả của từng Dịch vụ}
 
 \begin{table}[H]
 \centering
@@ -59,422 +57,418 @@ $D_7$ & {\raggedright Remote control command execution\par} & $S_6 \to S_5$ & Th
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}L{2.6cm} L{5.6cm} L{5.6cm}@{}}
 \toprule
-\textbf{Service} & \textbf{Possible outcomes} & \textbf{Conditions} \\
+\textbf{Dịch vụ} & \textbf{Kết quả có thể} & \textbf{Điều kiện} \\
 \midrule
-$D_1$ Reception & Successful reception; loss due to decoding error or interference; loss due to a full queue & Probability $p_{\mathrm{err}}$; $K_1$ packets in the system \\
-$D_2$ Detection & Processing completed and branch selected; loss due to a full inference queue & $K_2$ packets in the system \\
-$D_3$ Irrigation intervention & Immediate success; success after retransmission; escalation to the buzzer; rejection & An ACK arrives by deadline $T_v$; exhausting $r_v$ retransmissions or reaching $T_v$ triggers escalation; rejection occurs when $K_5$ commands are in the system \\
-$D_4$ Alert & Buzzer/light activated & Unlimited queue ($M/M/1$) \\
-$D_5$ Storage & Record written; record lost (including logs from $S_4$ and $S_5$) & $K_3$ records waiting \\
-$D_6$ Cloud & Processing completed and Completed / Sleep reached; cancellation due to timeout & Exceeding $r_c$ retransmissions or deadline $T_c$ \\
-$D_7$ Remote command & Executed (following $D_3$); rejected & $K_5$ commands in the system; belongs to the original workflow (see $O_5$) \\
+$D_1$ Thu nhận & Nhận thành công; mất do lỗi giải mã/nhiễu; mất do queue đầy & Xác suất $p_{\mathrm{err}}$; có $K_1$ gói trong hệ thống \\
+$D_2$ Phát hiện & Xử lý xong và chọn nhánh; mất do inference queue đầy & Có $K_2$ gói trong hệ thống \\
+$D_3$ Can thiệp tưới & Thành công ngay; thành công sau retransmit; escalate sang buzzer; bị từ chối & Nhận ACK trước hạn $T_v$; vượt $r_v$ lần thử lại hoặc quá hạn $T_v$ thì escalate; đủ $K_5$ lệnh trong hệ thống thì từ chối \\
+$D_4$ Cảnh báo & Buzzer/đèn được kích hoạt & Queue vô hạn ($M/M/1$) \\
+$D_5$ Lưu trữ & Bản ghi được lưu; mất bản ghi (gồm cả log từ $S_4, S_5$) & Có $K_3$ bản ghi đang chờ \\
+$D_6$ Đồng bộ Cloud & Xử lý xong và tới Completed / Sleep; hủy do timeout & Vượt $r_c$ lần retransmit hoặc quá hạn $T_c$ \\
+$D_7$ Lệnh từ xa & Truyền tới $S_5$ (thực thi theo $D_3$); hủy đường truyền; bị từ chối tại $S_5$ & Vượt $r_c$ lần truyền lại hoặc quá hạn $T_c$ tại $S_6$; hoặc đủ $K_5$ lệnh tại $S_5$ \\
 \bottomrule
 \end{tabular}
-\caption{Possible outcomes of each service.}
+\caption{Các kết quả có thể xảy ra của từng dịch vụ.}
 \end{table}
 
-Retransmission (the $p_{55}$ and $p_{66}$ loops) is an intermediate action within a workflow: the workflow remains active and the retransmission is not considered a final outcome. The number of retransmissions is recorded as a separate metric.
+Cơ chế \emph{retransmit} (vòng tự lặp $p_{55}$ và $p_{66}$) là hành động trung gian khi tác vụ vẫn đang hoạt động, không được xem là kết quả cuối; số lần thử lại được ghi nhận bằng một metric riêng.
 
-\subsection{Time Conventions and Delay Thresholds}
-Let $t_{\text{arr}}$ be the time at which a sensor packet arrives at station $S_1$.
+\subsection{Quy ước Thời gian và Ngưỡng Trễ}
+Gọi $t_{\text{arr}}$ là thời điểm gói tin cảm biến đến trạm $S_1$, và $t_{\text{cmd}}$ là thời điểm lệnh điều khiển từ xa rời Source 2.
 \begin{itemize}
-    \item \textbf{Local reaction time ($T_{\text{react}}$):} from $t_{\text{arr}}$ until the intervention at $S_5$ (pump/valve) or $S_4$ (buzzer/light) completes successfully. Threshold: $D_{\text{react}}$.
-    \item \textbf{End-to-end completion time ($T_{\text{total}}$):} from $t_{\text{arr}}$ until the workflow reaches Completed / Sleep (after completion at $S_6$). Threshold: $D_{\text{total}}$.
-    \item \textbf{Cloud closed-loop time ($T_{\text{loop}}$):} from when a control command leaves $S_6$ (via $p_{65}$) until it completes service at $S_5$. Used for comparison with $T_{\text{react}}$.
+    \item \textbf{Thời gian phản ứng cục bộ ($T_{\text{react}}$):} tính từ $t_{\text{arr}}$ đến khi hành động can thiệp tại $S_5$ (bơm/van) hoặc cảnh báo tại $S_4$ (buzzer/đèn) hoàn tất thành công. Ngưỡng cho phép: $D_{\text{react}}$.
+    \item \textbf{Thời gian hoàn tất End-to-End ($T_{\text{total}}$):} tính từ $t_{\text{arr}}$ đến khi sự kiện cảm biến tới Completed / Sleep (sau khi hoàn tất tại $S_6$). Ngưỡng cho phép: $D_{\text{total}}$.
+    \item \textbf{Độ trễ điều khiển vòng kín qua Cloud ($T_{\text{loop}}$):} tính từ $t_{\text{cmd}}$ (lệnh rời Source 2 đi vào $S_6$) đến khi lệnh đó hoàn tất phục vụ tại $S_5$. Chỉ số này được dùng để đối chiếu trực tiếp với $T_{\text{react}}$.
 \end{itemize}
 
-\subsection{Final Outcome of a Workflow}
-A workflow is the complete processing of one sensor message across the Gateway network, including retries and feedback loops until termination.
-
-Each workflow follows exactly one of three paths after $S_2$: normal ($S_3 \to S_6$), alert ($S_4 \to S_3 \to S_6$), or irrigation intervention ($S_5$, possibly escalating to $S_4$, followed by $S_3 \to S_6$). Each workflow is assigned exactly one primary outcome, selected in priority order from the most severe to ideal completion:
+\subsection{Kết quả cuối của một Sự kiện Cảm biến}
+Mỗi sự kiện cảm biến từ Source 1 đi theo đúng một trong ba nhánh sau $S_2$: \emph{bình thường} ($S_3 \to S_6$), \emph{cảnh báo} ($S_4 \to S_3 \to S_6$) hoặc \emph{can thiệp tưới} ($S_5$, có thể escalate sang $S_4$, rồi $S_3 \to S_6$). Mỗi sự kiện được gán đúng một kết quả chính theo thứ tự ưu tiên từ nghiêm trọng nhất đến hoàn tất lý tưởng:
 
 \begin{enumerate}[label=\textbf{O\arabic*.}]
-    \item \textbf{Ingress loss:} the workflow is discarded at $S_1$ or $S_2$ (decoding error with probability $p_{\text{err}}$, $K_1$ overflow, or $K_2$ overflow) before branching; no intervention takes place.
-    \item \textbf{Intervention failure -- very severe:} the workflow is classified as requiring irrigation intervention ($p_{25}$), but the valve command is rejected at $S_5$ because $K_5$ is full (including retransmitted commands); the task is lost and no intervention or alert takes place. $P_{O2}$ is the proportion of failed valve control packets among all packets.
-    \item \textbf{Escalated:} the valve command ($S_5$) fails after $r_v$ attempts or exceeds deadline $T_v$, but the buzzer ($S_4$) is successfully activated to alert the supervisor.
-    \item \textbf{Log loss -- not severe:} the local intervention or alert (if any) succeeded, but the workflow is dropped at $S_3$ because $K_3$ is full (whether it arrives from $S_2$, $S_4$, or $S_5$) and is therefore not synchronized to the Cloud.
-    \item \textbf{Cloud-cancelled:} local processing (if any) has completed, but the task at $S_6$ is cancelled because it exceeds $r_c$ retransmissions or deadline $T_c$, or the remote control command ($D_7$) is rejected at $S_5$.
-    \item \textbf{Completed late:} the workflow reaches Completed / Sleep but violates at least one timing constraint: for a workflow with an intervention or alert, $T_{\text{react}} > D_{\text{react}}$ or $T_{\text{total}} > D_{\text{total}}$; for a normal workflow, $T_{\text{total}} > D_{\text{total}}$.
-    \item \textbf{Completed on time:} the workflow reaches Completed / Sleep and satisfies all timing constraints: for a workflow with an intervention or alert, $T_{\text{react}} \le D_{\text{react}}$ and $T_{\text{total}} \le D_{\text{total}}$; for a normal workflow, $T_{\text{total}} \le D_{\text{total}}$.
+    \item \textbf{Ingress loss (Mất tại cửa vào):} sự kiện bị loại tại $S_1$ hoặc $S_2$ (lỗi giải mã với xác suất $p_{\text{err}}$, tràn $K_1$, hoặc tràn $K_2$) trước khi phân nhánh; không có can thiệp nào diễn ra.
+    \item \textbf{Intervention failure (Can thiệp thất bại -- rất nghiêm trọng):} sự kiện được phân loại cần can thiệp tưới ($p_{25}$) nhưng lệnh van bị từ chối tại $S_5$ do $K_5$ đầy (kể cả lệnh retransmit); tác vụ bị hủy và không có can thiệp hay cảnh báo nào diễn ra. $P(O_2)$ là tỷ lệ gói tin lệnh van thất bại trên tổng số sự kiện cảm biến đi vào.
+    \item \textbf{Escalated (Leo thang):} lệnh van ($S_5$) thất bại sau $r_v$ lần thử hoặc quá hạn $T_v$, nhưng buzzer ($S_4$) đã kích hoạt thành công để cảnh báo người vận hành.
+    \item \textbf{Log loss (Mất bản ghi -- không nghiêm trọng):} can thiệp hoặc cảnh báo tại chỗ (nếu có) đã thành công, nhưng sự kiện bị rớt tại $S_3$ do $K_3$ đầy (bất kể đến từ $S_2, S_4$ hay $S_5$) nên không được đồng bộ lên Cloud.
+    \item \textbf{Cloud-cancelled (Hủy tại Cloud):} xử lý tại chỗ (nếu có) đã hoàn tất nhưng bản ghi đồng bộ tại $S_6$ bị hủy do vượt $r_c$ lần retransmit hoặc quá hạn $T_c$.
+    \item \textbf{Completed late (Hoàn tất muộn):} sự kiện tới Completed / Sleep nhưng vi phạm ít nhất một ràng buộc thời gian: với sự kiện có can thiệp hoặc cảnh báo thì $T_{\text{react}} > D_{\text{react}}$ hoặc $T_{\text{total}} > D_{\text{total}}$; với sự kiện bình thường thì $T_{\text{total}} > D_{\text{total}}$.
+    \item \textbf{Completed on time (Hoàn tất đúng hạn):} sự kiện tới Completed / Sleep và thỏa mãn mọi ràng buộc thời gian: với sự kiện có can thiệp hoặc cảnh báo thì $T_{\text{react}} \le D_{\text{react}}$ và $T_{\text{total}} \le D_{\text{total}}$; với sự kiện bình thường thì $T_{\text{total}} \le D_{\text{total}}$.
 \end{enumerate}
 
-With this priority order, each workflow belongs to exactly one group:
+Với thứ tự ưu tiên trên, mọi sự kiện cảm biến gốc đều thuộc đúng một nhóm:
 \begin{equation}
     \sum_{k=1}^{7} P(O_k) = 1
 \end{equation}
+\textit{Ghi chú:} Các lệnh điều khiển từ xa phát sinh từ Source 2 được thống kê tách biệt theo tỷ lệ truyền thành công tới $S_5$, tỷ lệ bị từ chối do tràn $K_5$, và thời gian đáp ứng $T_{\text{loop}}$.
 
 % ============================================================
-\section{Queueing Network Model}
+\section{Mô hình Mạng Hàng đợi (Queueing Network Model)}
 % ============================================================
 
-\subsection{Network Structure}
-\begin{figure} [htbp]
+\subsection{Cấu trúc Mạng}
+\begin{figure}[htbp]
     \centering
     \includegraphics[width=0.95\textwidth]{images/queue_network.png}
-    \caption{Queueing network of the IoT Edge AI Gateway (Orchard Edge Gateway Network).}
+    \caption{Mạng hàng đợi của IoT Edge AI Gateway (Orchard Edge Gateway Network).}
     \label{fig:queue_network}
-    
 \end{figure}
 
-The system consists of six stations connected in series, with parallel branches and feedback loops. After $S_2$, the Edge AI classifies each workflow and forwards it asynchronously, without waiting for a response, to exactly one of three branches: $S_3$ (normal, storage only), $S_4$ (local alert), or $S_5$ (irrigation intervention), with probabilities $p_{23}, p_{24}, p_{25}$ satisfying $p_{23}+p_{24}+p_{25}=1$. This is probabilistic routing (selecting one branch), not task duplication, so there is no join. All paths converge at $S_3$ and then proceed to $S_6$.
+Hệ thống gồm 2 nguồn phát tải độc lập (Source 1 và Source 2), 6 trạm phục vụ nối tiếp/rẽ nhánh song song và các vòng feedback. Sau $S_2$, Edge AI phân loại mỗi sự kiện cảm biến và chuyển bất đồng bộ (không chờ phản hồi) tới đúng một trong ba nhánh: $S_3$ (bình thường, chỉ lưu), $S_4$ (cảnh báo tại chỗ) hoặc $S_5$ (can thiệp tưới), với xác suất $p_{23}, p_{24}, p_{25}$ thỏa $p_{23}+p_{24}+p_{25}=1$. Đây là định tuyến xác suất chọn một nhánh, không nhân bản tác vụ nên không có phép hợp (join). Mọi bản ghi trạng thái đều hội tụ về $S_3$ rồi đồng bộ qua $S_6$ tới Sink.
 
 \begin{itemize}
-    \item \textbf{$S_1$ ($\mu_1$) -- LoRaWAN Transceiver:} receives packets from the Source at arrival rate $\lambda$, decodes them, and places them in the queue. Packets with decoding errors are discarded with probability $p_{\text{err}}$.
-    \item \textbf{$S_2$ ($\mu_2$) -- Edge AI \& Anomaly Engine:} performs anomaly detection inference, then forwards asynchronously to one of $S_3$, $S_4$, or $S_5$.
-    \item \textbf{$S_3$ ($\mu_3$) -- Time-Series Storage:} is the convergence point for three flows from $S_2$, $S_4$, and $S_5$. It writes to local Flash, then forwards all records to the Cloud queue.
-    \item \textbf{$S_4$ ($\mu_4$) -- Local Buzzer \& Warning Light:} receives activation traffic from $S_2$ and escalation traffic from $S_5$; after processing, it forwards logs to $S_3$.
-    \item \textbf{$S_5$ ($\mu_5$) -- Valve \& Pump Controller:} receives commands from $S_2$, retransmissions when no ACK is received (self-loop), and remote control commands from $S_6$. After processing, it retransmits, escalates to $S_4$, or sends the workflow record to $S_3$ for logging.
-    \item \textbf{$S_6$ ($\mu_6$) -- Cloud Server:} receives only records from $S_3$ and retransmissions due to network failure (self-loop). After processing, it retransmits, sends a control command back to $S_5$, or ends at Completed / Sleep.
+    \item \textbf{$S_1$ ($\mu_1$) -- LoRaWAN Transceiver:} nhận gói từ Source 1 với tốc độ đến $\lambda$, giải mã và đưa vào queue. Gói lỗi giải mã bị loại với xác suất $p_{\text{err}}$.
+    \item \textbf{$S_2$ ($\mu_2$) -- Edge AI \& Anomaly Engine:} thực hiện inference phát hiện bất thường, sau đó chuyển bất đồng bộ tới một trong ba trạm $S_3$, $S_4$, $S_5$.
+    \item \textbf{$S_3$ ($\mu_3$) -- Time-Series Storage:} là điểm hội tụ của ba luồng từ $S_2$, $S_4$ và $S_5$. Ghi dữ liệu xuống Flash cục bộ rồi chuyển toàn bộ bản ghi (nhãn \texttt{LOG}) sang queue của $S_6$.
+    \item \textbf{$S_4$ ($\mu_4$) -- Local Buzzer \& Warning Light:} nhận luồng kích hoạt từ $S_2$ và luồng escalate từ $S_5$; sau khi xử lý, chuyển log về $S_3$.
+    \item \textbf{$S_5$ ($\mu_5$) -- Valve \& Pump Controller:} nhận lệnh từ $S_2$, lệnh retransmit khi chưa có ACK (tự lặp $p_{55}$) và lệnh điều khiển từ xa (\texttt{CMD}) từ Source 2 đi qua $S_6$. Sau khi xử lý: retransmit, escalate sang $S_4$, hoặc ghi log trạng thái về $S_3$.
+    \item \textbf{$S_6$ ($\mu_6$) -- Wide-Area Network \& Cloud Server:} phục vụ hai lớp tác vụ phân biệt (2-class routing):
+    \begin{itemize}
+        \item \textit{Luồng bản ghi (\texttt{LOG}) từ $S_3$:} truyền lên Cloud; nếu lỗi mạng (xác suất $p_{66}$) thì tự lặp retransmit, nếu thành công ($1 - p_{66}$) thì kết thúc chu trình tại \textit{Completed / Sleep} (Sink).
+        \item \textit{Luồng lệnh từ xa (\texttt{CMD}) từ Source 2 (tốc độ $\lambda_{\text{cmd}}$):} truyền downlink xuống Gateway; nếu lỗi mạng ($p_{66}$) thì tự lặp retransmit, nếu thành công ($1 - p_{66}$) thì chuyển thẳng tới trạm chấp hành $S_5$.
+    \end{itemize}
 \end{itemize}
 
-Every task that completes must pass through $S_3$ and then $S_6$.
-
-\textbf{Edges and routing probabilities.}
+\textbf{Các cạnh và xác suất định tuyến.}
 \begin{table}[H]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{2.0cm} p{2.2cm} p{8.6cm}@{}}
+\begin{tabular}{@{}p{2.0cm} p{2.6cm} p{8.2cm}@{}}
 \toprule
-\textbf{Edge} & \textbf{Probability} & \textbf{Meaning} \\
+\textbf{Cạnh} & \textbf{Xác suất} & \textbf{Ý nghĩa} \\
 \midrule
-$S_2 \to S_3$ & $p_{23}$ & Normal workflow, logging only \\
-$S_2 \to S_4$ & $p_{24}$ & Alert, activate buzzer \\
-$S_2 \to S_5$ & $p_{25}$ & Intervention required, activate valve \\
-$S_3 \to S_6$ & $p_{36}=1$ & Forward all records to the Cloud \\
-$S_4 \to S_3$ & $p_{43}=1$ & Write alert log \\
-$S_5 \to S_5$ & $p_{55}$ & Retransmit command when no ACK is received (self-loop) \\
-$S_5 \to S_4$ & $p_{54}$ & Escalate to buzzer \\
-$S_5 \to S_3$ & $p_{53}$ & Report status, write log \\
-$S_6 \to S_6$ & $p_{66}$ & Retransmit due to network failure (self-loop) \\
-$S_6 \to S_5$ & $p_{65}$ & Remote control command to valve \\
-$S_6 \to$ Sink & $p_{6,\mathrm{cs}}$ & Completion (cs = Completed / Sleep) \\
+$S_2 \to S_3$ & $p_{23}$ & Sự kiện bình thường, chỉ ghi log \\
+$S_2 \to S_4$ & $p_{24}$ & Cảnh báo, kích hoạt buzzer \\
+$S_2 \to S_5$ & $p_{25}$ & Cần can thiệp, kích hoạt van \\
+$S_3 \to S_6$ & $p_{36}=1$ & Chuyển toàn bộ bản ghi (\texttt{LOG}) lên Cloud \\
+$S_4 \to S_3$ & $p_{43}=1$ & Ghi log cảnh báo \\
+$S_5 \to S_5$ & $p_{55}$ & Retransmit lệnh khi chưa có ACK (self-loop) \\
+$S_5 \to S_4$ & $p_{54}$ & Escalate sang buzzer \\
+$S_5 \to S_3$ & $p_{53}$ & Báo trạng thái hoàn tất/thất bại, ghi log \\
+$S_6 \to S_6$ & $p_{66}$ & Retransmit do lỗi mạng (self-loop cho cả \texttt{LOG} và \texttt{CMD}) \\
+$S_6 \to$ Sink & $1 - p_{66}$ & Hoàn tất đồng bộ bản ghi (\texttt{LOG}) tại \textit{Completed / Sleep} \\
 \bottomrule
 \end{tabular}
-\caption{Network edges and routing probabilities.}
+\caption{Các cạnh có xác suất định tuyến trong mạng.}
 \end{table}
 
-Outgoing constraints for stations with probabilistic branching:
+\textit{Lưu ý:} Luồng lệnh điều khiển từ xa (\texttt{CMD}) phát sinh từ nguồn độc lập Source 2 đi qua $S_6$ và được chuyển tiếp xác định xuống trạm van $S_5$ (không sử dụng xác suất định tuyến nhánh từ $S_6$ sang $S_5$).
+
+Ràng buộc đầu ra của các trạm có rẽ nhánh xác suất:
 \begin{align}
-    &\text{Station } S_2: && p_{23} + p_{24} + p_{25} = 1 \label{eq:route2} \\
-    &\text{Station } S_5: && p_{55} + p_{54} + p_{53} = 1 \label{eq:route5} \\
-    &\text{Station } S_6: && p_{66} + p_{65} + p_{6,\mathrm{cs}} = 1 \label{eq:route6}
+    &\text{Trạm } S_2: && p_{23} + p_{24} + p_{25} = 1 \label{eq:route2} \\
+    &\text{Trạm } S_5: && p_{55} + p_{54} + p_{53} = 1 \label{eq:route5} \\
+    &\text{Trạm } S_6: && 0 \le p_{66} < 1 \label{eq:route6}
 \end{align}
 
-\subsection{Flow-Balance Equations (Non-Blocking Regime)}
-Assume a light load or sufficiently large buffers ($K_i \to \infty$, blocking probability $P_{B,i}\approx 0$). The nominal traffic rate $\lambda_i$ entering station $S_i$ satisfies the linear system:
+\subsection{Phương trình Cân bằng Lưu lượng (Chế độ Non-Blocking)}
+Giả sử tải nhẹ hoặc buffer đủ lớn ($K_i \to \infty$, xác suất chặn $P_{B,i}\approx 0$). Gọi $\lambda_{6,\text{log}}$ và $\lambda_{6,\text{cmd}}$ lần lượt là lưu lượng bản ghi và lưu lượng lệnh từ xa đi vào $S_6$ ($\lambda_6 = \lambda_{6,\text{log}} + \lambda_{6,\text{cmd}}$). Lưu lượng $\lambda_i$ đi vào từng trạm thỏa hệ phương trình tuyến tính:
 \begin{align}
     \lambda_1 &= \lambda \label{eq:l1}\\
     \lambda_2 &= (1-p_{\text{err}})\,\lambda_1 \label{eq:l2}\\
     \lambda_3 &= p_{23}\lambda_2 + p_{43}\lambda_4 + p_{53}\lambda_5 \label{eq:l3}\\
     \lambda_4 &= p_{24}\lambda_2 + p_{54}\lambda_5 \label{eq:l4}\\
-    \lambda_5 &= p_{25}\lambda_2 + p_{55}\lambda_5 + p_{65}\lambda_6 \label{eq:l5}\\
-    \lambda_6 &= p_{36}\lambda_3 + p_{66}\lambda_6 \label{eq:l6}
+    \lambda_5 &= p_{25}\lambda_2 + p_{55}\lambda_5 + (1 - p_{66})\lambda_{6,\text{cmd}} \label{eq:l5}\\
+    \lambda_{6,\text{cmd}} &= \lambda_{\text{cmd}} + p_{66}\lambda_{6,\text{cmd}} \label{eq:l6cmd}\\
+    \lambda_{6,\text{log}} &= p_{36}\lambda_3 + p_{66}\lambda_{6,\text{log}} \label{eq:l6log}
 \end{align}
 
-Substituting $p_{23}+p_{24}+p_{25}=1$, $p_{36}=p_{43}=1$, and $p_{54}+p_{53}=1-p_{55}$ into the system above gives the closed-form solution in terms of $\lambda_2$:
+Từ \eqref{eq:l6cmd} suy ra $(1 - p_{66})\lambda_{6,\text{cmd}} = \lambda_{\text{cmd}}$. Thay $p_{23}+p_{24}+p_{25}=1$, $p_{36}=p_{43}=1$ và $p_{54}+p_{53}=1-p_{55}$ vào hệ trên, nghiệm dạng đóng (closed-form) theo $\lambda_2$ và $\lambda_{\text{cmd}}$ là:
 \begin{align}
-    \lambda_6 &= \frac{1}{p_{6,\mathrm{cs}}}\,\lambda_2 \label{eq:sol6}\\
-    \lambda_3 &= (1-p_{66})\,\lambda_6 = \frac{1-p_{66}}{p_{6,\mathrm{cs}}}\,\lambda_2 \\
-    \lambda_5 &= \frac{p_{25}\,p_{6,\mathrm{cs}} + p_{65}}{(1-p_{55})\,p_{6,\mathrm{cs}}}\,\lambda_2 \label{eq:sol5}\\
-    \lambda_4 &= p_{24}\lambda_2 + p_{54}\lambda_5
+    \lambda_5 &= \frac{p_{25}\lambda_2 + \lambda_{\text{cmd}}}{1-p_{55}} \label{eq:sol5}\\
+    \lambda_4 &= p_{24}\lambda_2 + p_{54}\lambda_5 \\
+    \lambda_3 &= \lambda_2 + \lambda_{\text{cmd}} \label{eq:sol3}\\
+    \lambda_6 &= \lambda_{6,\text{log}} + \lambda_{6,\text{cmd}} = \frac{\lambda_3 + \lambda_{\text{cmd}}}{1-p_{66}} = \frac{\lambda_2 + 2\lambda_{\text{cmd}}}{1-p_{66}} \label{eq:sol6}
 \end{align}
-A consequence used for verification is that the rate of workflows reaching Completed / Sleep is
-\begin{equation}
-    p_{6,\mathrm{cs}}\,\lambda_6 = \lambda_2 = (1-p_{\text{err}})\,\lambda ,
-\end{equation}
-This means that each workflow is represented by a single job without duplication, although feedback can cause repeated station visits; so in the non-blocking regime the Sink throughput equals the arrival rate after erroneous packets are removed, and equals $\lambda$ when $p_{\text{err}}=0$. This is a simple flow-conservation check for the simulator.
 
-\subsection{Traffic with Finite Buffers (Overflow Loss)}
-With finite buffers at $S_i$, $i\in\{1,2,3,5\}$, some incoming traffic is rejected with blocking probability $P_{B,i}$, the probability that the station already contains $K_i$ tasks when a task arrives; $P_{B,i}$ is calculated from the stationary distribution of $M/M/c_i/K_i$ using $(\lambda_i,\mu_i,c_i,K_i)$. With $\lambda_i$ denoting the arrival rate at the station (before blocking):
+Hệ quả dùng cho verification là tốc độ sự kiện tới Completed / Sleep:
+\begin{equation}
+    X_{\text{sink}} = (1 - p_{66})\,\lambda_{6,\text{log}} = \lambda_3 = \lambda_2 + \lambda_{\text{cmd}} = (1-p_{\text{err}})\,\lambda + \lambda_{\text{cmd}}.
+\end{equation}
+Ở chế độ non-blocking, throughput tại Sink bằng đúng tổng lưu lượng hợp lệ đi vào từ cả hai nguồn (và bằng $\lambda + \lambda_{\text{cmd}}$ khi $p_{\text{err}}=0$). Đây là phép kiểm tra bảo toàn lưu lượng (flow conservation) chuẩn xác cho bộ mô phỏng.
+
+\subsection{Lưu lượng khi Buffer Hữu hạn (Mất gói do Tràn)}
+Với buffer hữu hạn tại $S_i$, $i\in\{1,2,3,5\}$, một phần lưu lượng đến bị từ chối với xác suất chặn (blocking probability) $P_{B,i}$, là xác suất trạm đang có đủ $K_i$ tác vụ khi một tác vụ mới đến; $P_{B,i}$ được tính từ phân phối dừng của $M/M/c_i/K_i$ theo $(\lambda_i,\mu_i,c_i,K_i)$. Với $\lambda_i$ là tốc độ \emph{đến} trạm (trước khi chặn):
 \begin{align}
     \lambda_2 &= (1-p_{\text{err}})(1-P_{B,1})\,\lambda_1 \\
     \lambda_3 &= p_{23}(1-P_{B,2})\lambda_2 + p_{43}\lambda_4 + p_{53}(1-P_{B,5})\lambda_5 \\
     \lambda_4 &= p_{24}(1-P_{B,2})\lambda_2 + p_{54}(1-P_{B,5})\lambda_5 \\
-    \lambda_5 &= p_{25}(1-P_{B,2})\lambda_2 + p_{55}(1-P_{B,5})\lambda_5 + p_{65}\lambda_6 \\
-    \lambda_6 &= p_{36}(1-P_{B,3})\lambda_3 + p_{66}\lambda_6
+    \lambda_5 &= p_{25}(1-P_{B,2})\lambda_2 + p_{55}(1-P_{B,5})\lambda_5 + \lambda_{\text{cmd}} \\
+    \lambda_6 &= \frac{p_{36}(1-P_{B,3})\lambda_3 + \lambda_{\text{cmd}}}{1 - p_{66}}
 \end{align}
-Because $P_{B,i}$ depends on $\lambda_i$ and $\lambda_i$ in turn depends on $P_{B,i}$, this system forms fixed-point equations (solved iteratively until convergence) and is no longer linear. Because flows merge and feed back, they are no longer Poisson; the result is only an approximation, and DES is the primary means of evaluating this regime.
+Do $P_{B,i}$ phụ thuộc vào $\lambda_i$ và ngược lại, hệ này tạo thành các phương trình điểm bất động (fixed-point equations), giải lặp đến khi hội tụ và không còn tuyến tính. Vì các luồng có hội tụ (merge) và feedback nên không còn là Poisson; kết quả giải tích chỉ mang tính xấp xỉ, và DES là phương tiện chính để đánh giá chế độ này.
 
-\subsection{Stability Conditions}
+\subsection{Điều kiện Ổn định (Stability Conditions)}
 \begin{itemize}
-    \item In the non-blocking regime, the network is stable when $\rho_i = \dfrac{\lambda_i}{c_i\mu_i} < 1$ at every station.
-    \item With finite buffers, the condition $\rho_i<1$ is required only at stations with infinite buffers ($S_4$, $S_6$).
-    \item $p_{6,\mathrm{cs}} = 1-p_{66}-p_{65} > 0$ and $p_{55}<1$ (all loops have a finite exit).
-    \item Every workflow passes through $S_3$, and each remote control loop ($p_{65}$) returns the task to $S_3$, so $\lambda_3 = \frac{1-p_{66}}{p_{6,\mathrm{cs}}}\lambda_2 \ge \lambda_2$; $S_3$ is a primary bottleneck candidate.
+    \item Ở chế độ non-blocking, mạng ổn định khi $\rho_i = \dfrac{\lambda_i}{c_i\mu_i} < 1$ tại mọi trạm.
+    \item Ở chế độ buffer hữu hạn, điều kiện $\rho_i<1$ chỉ còn bắt buộc tại các trạm có buffer vô hạn ($S_4$, $S_6$).
+    \item $p_{66} < 1$ và $p_{55} < 1$ (mọi self-loop đều có lối thoát hữu hạn).
+    \item Mọi sự kiện cảm biến hợp lệ và mọi log thực thi lệnh từ xa đều hội tụ về $S_3$, nên $\lambda_3 = \lambda_2 + \lambda_{\text{cmd}} \ge \lambda_2$; do đó $S_3$ là ứng viên bottleneck chính của Gateway.
 \end{itemize}
 
-\subsection{Mapping Stations to Queueing Models}
+\subsection{Ánh xạ Trạm sang Mô hình Hàng đợi}
 
 \begin{table}[H]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{1.5cm} p{2.4cm} p{2.8cm} p{3.4cm} p{3.9cm}@{}}
+\begin{tabular}{@{}p{1.2cm} p{2.4cm} p{2.8cm} p{3.4cm} p{4.2cm}@{}}
 \toprule
-\textbf{Station} & \textbf{Model} & \textbf{Parameters} & \textbf{When full} & \textbf{Reason for selection} \\
+\textbf{Trạm} & \textbf{Mô hình} & \textbf{Tham số} & \textbf{Khi hàng đầy} & \textbf{Lý do lựa chọn} \\
 \midrule
-$S_1$ & $M/M/1/K_1$ & $\mu_1,\ K_1$ & Packet dropped & One receiver, finite-size ring buffer. \\
-$S_2$ & $M/M/c_2/K_2$ & $\mu_2,\ c_2,\ K_2$ & Packet dropped & $c_2$ workers share a bounded inference queue. \\
-$S_3$ & $M/M/1/K_3$ & $\mu_3,\ K_3$ & Record lost (including from $S_4$, $S_5$) & One Flash writing thread, finite capacity; convergence point for three flows. \\
-$S_4$ & $M/M/1$ & $\mu_4$ & No drops & One device, very short service time, low traffic. \\
-$S_5$ & $M/M/1/K_5$ & $\mu_5,\ K_5$ & Command rejected & One controller; retransmitted and remote commands queue like new commands. \\
-$S_6$ & $M/M/c_6$ & $\mu_6,\ c_6$ & No drops & Elastic Cloud; $c_6\to\infty$ can be configured to obtain $M/M/\infty$. \\
+$S_1$ & $M/M/1/K_1$ & $\mu_1,\ K_1$ & Gói bị drop & Một bộ thu, Ring Buffer kích thước hữu hạn. \\
+$S_2$ & $M/M/c_2/K_2$ & $\mu_2,\ c_2,\ K_2$ & Gói bị drop & $c_2$ worker dùng chung một inference queue hữu hạn. \\
+$S_3$ & $M/M/1/K_3$ & $\mu_3,\ K_3$ & Mất bản ghi (kể cả từ $S_4, S_5$) & Một luồng ghi Flash, dung lượng hữu hạn; điểm hội tụ ba luồng. \\
+$S_4$ & $M/M/1$ & $\mu_4$ & Không drop & Một thiết bị, service time rất ngắn, lưu lượng thấp. \\
+$S_5$ & $M/M/1/K_5$ & $\mu_5,\ K_5$ & Lệnh bị từ chối & Một bộ điều khiển; lệnh retransmit và lệnh từ xa xếp hàng như lệnh mới. \\
+$S_6$ & $M/M/c_6$ & $\mu_6,\ c_6$ & Không drop & Elastic Cloud; có thể cấu hình $c_6\to\infty$ để thành $M/M/\infty$. \\
 \bottomrule
 \end{tabular}
-\caption{Mapping of stations to queue types and configuration parameters.}
+\caption{Ánh xạ các trạm sang mô hình hàng đợi và tham số cấu hình.}
 \end{table}
 
-The network directly uses four types ($M/M/1$, $M/M/1/K$, $M/M/c/K$, $M/M/c$). The remaining two types are verified at the single-queue level: $M/M/\infty$ by setting $c_6\to\infty$ at $S_6$, and $M/M/n/n$ by configuring $S_1$ with $n$ parallel decoding channels and no waiting room ($c=K=n$).
+Mạng sử dụng trực tiếp bốn họ hàng đợi ($M/M/1$, $M/M/1/K$, $M/M/c/K$, $M/M/c$). Hai họ còn lại được kiểm chứng ở mức hàng đợi đơn: $M/M/\infty$ bằng cách đặt $c_6\to\infty$ tại $S_6$, và $M/M/n/n$ bằng cách cấu hình $S_1$ gồm $n$ kênh giải mã song song không có hàng chờ ($c=K=n$).
 
-The simulator uses a general Server class; the mapping to the reference design parameters is: \textrm{mean\_interarrivaltime} $=1/\lambda$, \textrm{mean\_servicetime} $=1/\mu_i$, \textrm{maxServer} $=c_i$, \textrm{capacity} $=K_i$.
+Bộ mô phỏng dùng một lớp Server tổng quát với ánh xạ tham số: \textrm{mean\_interarrivaltime} $=1/\lambda$ (hoặc $1/\lambda_{\text{cmd}}$), \textrm{mean\_servicetime} $=1/\mu_i$, \textrm{maxServer} $=c_i$, \textrm{capacity} $=K_i$.
 
-\subsection{Model Assumptions and Limitations}
+\subsection{Giả định và Hạn chế của Mô hình}
 \begin{itemize}
-    \item \textbf{Arrival process:} approximately Poisson with rate $\lambda$. In practice, sensor messages arrive in clusters during widespread incidents, so a burst-load scenario is considered separately as a level of factor $\lambda$ in the sensitivity analysis.
-    \item \textbf{Service times:} exponentially distributed with mean $1/\mu_i$. Actual AI inference time is closer to constant than exponential, so results at $S_2$ are approximate.
-    \item \textbf{Service discipline:} FIFO at every station.
-    \item \textbf{Routing:} memoryless (each task independently selects a branch according to $p_{ij}$).
-    \item \textbf{Retries and timeouts:} probabilities $p_{55}$ and $p_{66}$ yield an unbounded geometric distribution of attempts; $p_{54}$ approximates escalation. In DES, each task carries an attempt counter: exceeding $r_v$ attempts or deadline $T_v$ at $S_5$ sends it to $S_4$; exceeding $r_c$ attempts or deadline $T_c$ at $S_6$ cancels it. Valve and Cloud use separate parameters. The equations above are unbounded approximations.
-    \item \textbf{Cloud:} $S_6$ combines 4G/Wi-Fi transmission delay, Cloud processing, and network failures; this is an intentional simplification.
-    \item \textbf{Simulation time} is separated from real time: asynchronous waiting (\textrm{asyncio.Future}), event execution, and timestamp progression are controlled by the DES scheduler.
+    \item \textbf{Arrival process:} Hai tiến trình đến Poisson độc lập với tốc độ $\lambda$ (Source 1 -- cảm biến) và $\lambda_{\text{cmd}}$ (Source 2 -- lệnh từ xa). Thực tế sự kiện cảm biến đến thành cụm khi có sự cố diện rộng, nên kịch bản tải đột biến (burst) được xét riêng trong phân tích độ nhạy.
+    \item \textbf{Service times:} Phân phối mũ với trung bình $1/\mu_i$. Thời gian inference AI thực tế gần hằng số hơn phân phối mũ, nên kết quả tại $S_2$ mang tính xấp xỉ.
+    \item \textbf{Service discipline:} FIFO tại mọi trạm.
+    \item \textbf{Routing:} Không nhớ (memoryless); mỗi tác vụ chọn nhánh độc lập theo $p_{ij}$ và nhãn lớp tác vụ \texttt{LOG}/\texttt{CMD} tại $S_6$.
+    \item \textbf{Retries và timeouts:} Xác suất $p_{55}$, $p_{66}$ tương ứng số lần thử theo phân phối hình học không giới hạn; $p_{54}$ xấp xỉ xác suất escalate. Trong DES, mỗi tác vụ mang bộ đếm số lần thử: vượt $r_v$ lần hoặc quá hạn $T_v$ tại $S_5$ sẽ chuyển sang $S_4$; vượt $r_c$ lần hoặc quá hạn $T_c$ tại $S_6$ sẽ hủy tác vụ. Hai cơ chế (Valve và Cloud) dùng tham số riêng. Các phương trình giải tích trên là xấp xỉ không giới hạn.
+    \item \textbf{Cloud:} $S_6$ gộp độ trễ đường truyền 4G/Wi-Fi, xử lý Cloud và lỗi mạng nhằm đơn giản hóa mô hình có chủ đích.
+    \item \textbf{Simulation time} tách biệt khỏi thời gian thực: cơ chế chờ bất đồng bộ (\textrm{asyncio.Future}), thực thi sự kiện và tiến trình timestamp do bộ lập lịch DES điều khiển.
 \end{itemize}
 
-\subsection{Symbols Requiring Values}
+\subsection{Danh sách Ký hiệu Cần Gán Giá trị}
 \begin{itemize}
-    \item Arrival and service rates: $\lambda,\ \mu_1,\dots,\mu_6$.
-    \item Queue configuration: $K_1, K_2, K_3, K_5$; $c_2, c_6$.
-    \item Routing: $p_{24},\ p_{25}$ (with $p_{23}=1-p_{24}-p_{25}$), $p_{54},\ p_{55},\ p_{53},\ p_{65},\ p_{66},\ p_{6,\mathrm{cs}}$ (and $p_{36}=p_{43}=1$).
-    \item Errors and limits: $p_{\text{err}}$; $r_v, T_v$ (Valve); $r_c, T_c$ (Cloud).
-    \item Time deadlines: $D_{\text{react}}, D_{\text{total}}$.
+    \item Tốc độ đến và phục vụ: $\lambda,\ \lambda_{\text{cmd}},\ \mu_1,\dots,\mu_6$.
+    \item Cấu hình hàng đợi: $K_1, K_2, K_3, K_5$; $c_2, c_6$.
+    \item Định tuyến: $p_{24},\ p_{25}$ (với $p_{23}=1-p_{24}-p_{25}$), $p_{54},\ p_{55},\ p_{53},\ p_{66}$ (và $p_{36}=p_{43}=1$).
+    \item Lỗi và giới hạn: $p_{\text{err}}$; $r_v, T_v$ (Valve); $r_c, T_c$ (Cloud).
+    \item Ngưỡng thời gian (deadlines): $D_{\text{react}}, D_{\text{total}}$.
 \end{itemize}
 
-\section{Selected Performance Metrics}
-The team defines four quantitative groups of performance metrics:
+% ============================================================
+\section{Các Chỉ số Hiệu năng Lựa chọn (Selected Performance Metrics)}
+% ============================================================
+Hệ thống chỉ số hiệu năng được chia thành bốn nhóm định lượng:
 \begin{itemize}
     \item[] \textbf{1. Response Time Metrics:}
     \begin{itemize}
-        \item \textbf{Local reaction time ($T_{\text{react}}$):} The delay from packet arrival at the $S_1$ receiving interface to completion of intervention at $S_5$ (pump/valve) or alert at $S_4$ (buzzer/light). The team collects the mean $E[T_{\text{react}}]$ and the 95th and 99th percentiles ($p_{95}$ and $p_{99}$) to evaluate real-time performance against $D_{\text{react}}$:
+        \item \textbf{Local reaction time ($T_{\text{react}}$):} Độ trễ từ lúc gói tin đến giao diện thu $S_1$ đến khi hoàn tất can thiệp tại $S_5$ (bơm/van) hoặc cảnh báo tại $S_4$ (buzzer/đèn). Thu thập kỳ vọng $E[T_{\text{react}}]$ và tail latency tại phân vị 95 ($p_{95}$), phân vị 99 ($p_{99}$) để đánh giá tính real-time so với ngưỡng $D_{\text{react}}$:
         \begin{equation}
-            P(T_{\text{react}} \le D_{\text{react}} \mid \text{intervention/alert})
+            P(T_{\text{react}} \le D_{\text{react}} \mid \text{có can thiệp/cảnh báo})
         \end{equation}
-        \item \textbf{Cloud closed-loop control delay ($T_{\text{loop}}$):} The time from the Cloud ($S_6$) issuing a remote control command (branch $p_{65}$) to completion of that command's service at $S_5$. $E[T_{\text{loop}}]$ and $p_{99}(T_{\text{loop}})$ are compared directly with $T_{\text{react}}$ to quantify the advantage of edge reaction over control through wide-area infrastructure.
-        \item \textbf{End-to-end completion time ($T_{\text{total}}$):} The time from $t_{\text{arr}}$ at $S_1$ until the status record completes at Cloud ($S_6$) and enters Sink (Completed / Sleep). $E[T_{\text{total}}]$ and $p_{99}(T_{\text{total}})$ are examined against $D_{\text{total}}$.
+        \item \textbf{Cloud closed-loop control delay ($T_{\text{loop}}$):} Thời gian từ khi lệnh điều khiển từ xa rời Source 2 đi vào $S_6$ đến khi hoàn tất phục vụ tại $S_5$. Các giá trị $E[T_{\text{loop}}]$ và $p_{99}(T_{\text{loop}})$ được đối chiếu trực tiếp với $T_{\text{react}}$ nhằm định lượng lợi thế phản xạ tại biên so với vòng điều khiển qua mạng diện rộng.
+        \item \textbf{End-to-end completion time ($T_{\text{total}}$):} Thời gian từ $t_{\text{arr}}$ tại $S_1$ đến khi bản ghi trạng thái hoàn tất tại Cloud ($S_6$) và đi vào Sink (Completed / Sleep). Giá trị $E[T_{\text{total}}]$ và $p_{99}(T_{\text{total}})$ được đối chiếu với ngưỡng $D_{\text{total}}$.
     \end{itemize}
-    \item[] \textbf{2. Reliability \& Outcome Distribution:} Based on the probability conservation convention $\sum_{k=1}^7 P(O_k)=1$, the loss measures are broken down as follows:
+    \item[] \textbf{2. Reliability \& Outcome Distribution:} Dựa trên quy ước bảo toàn xác suất $\sum_{k=1}^7 P(O_k)=1$, các độ đo mất mát được phân rã như sau:
     \begin{itemize}
-        \item \textbf{Ingress loss rate ($P(O_1)$):} The proportion of packets discarded early at the edge due to physical decoding errors ($p_{\text{err}}$), ring-buffer overflow ($K_1$), or AI inference queue overflow ($K_2$).
-        \item \textbf{Critical failure rate ($P(O_2)$):} The proportion of workflows classified by the AI as requiring intervention ($p_{25}$) but rejected because the valve command buffer ($K_5$) is full. This is the most serious risk metric for agricultural safety.
-        \item \textbf{Escalation rate ($P(O_3)$):} The proportion of valve commands that fail or exceed the retry limit $r_v$ or deadline $T_v$, requiring the local buzzer/light ($S_4$) to notify the operator.
-        \item \textbf{Log loss rate ($P(O_4)$):} The proportion of workflows with successful intervention/alert that are dropped at storage station $S_3$ due to $K_3$ overflow.
-        \item \textbf{Cloud cancellation rate ($P(O_5)$):} The proportion of records cancelled because of an unstable wide-area network, after exceeding $r_c$ retransmissions or $T_c$.
+        \item \textbf{Ingress loss rate ($P(O_1)$):} Tỷ lệ gói tin bị loại sớm tại tầng biên do lỗi giải mã vật lý ($p_{\text{err}}$), tràn Ring Buffer ($K_1$) hoặc tràn AI inference queue ($K_2$).
+        \item \textbf{Critical failure rate ($P(O_2)$):} Tỷ lệ sự kiện được AI phân loại cần can thiệp ($p_{25}$) nhưng bị từ chối do buffer lệnh van ($K_5$) đầy. Đây là chỉ số rủi ro nghiêm trọng nhất đối với an toàn nông nghiệp.
+        \item \textbf{Escalation rate ($P(O_3)$):} Tỷ lệ lệnh van thất bại hoặc vượt giới hạn thử lại $r_v$ (hoặc hạn $T_v$), buộc phải kích hoạt buzzer/đèn tại chỗ ($S_4$) để thông báo người vận hành.
+        \item \textbf{Log loss rate ($P(O_4)$):} Tỷ lệ sự kiện can thiệp/cảnh báo thành công nhưng bị drop tại trạm lưu trữ $S_3$ do tràn đệm $K_3$.
+        \item \textbf{Cloud cancellation rate ($P(O_5)$):} Tỷ lệ bản ghi bị hủy do mạng diện rộng không ổn định sau khi vượt $r_c$ lần retransmit hoặc quá hạn $T_c$.
     \end{itemize}
     \item[] \textbf{3. Throughput \& Goodput:}
     \begin{itemize}
-        \item \textbf{Throughput ($X_{\text{sink}}$):} The rate of workflows reaching Sink per unit time (workflows/s). In the ideal non-blocking regime, $X_{\text{sink}}=(1-p_{\text{err}})\lambda$.
-        \item \textbf{Goodput / effective throughput ($X_{\text{good}}$):} The rate of workflows completed on time (outcome $O_7$):
+        \item \textbf{Throughput ($X_{\text{sink}}$):} Tốc độ tác vụ chạm tới Sink trên một đơn vị thời gian (sự kiện/s). Ở chế độ non-blocking lý tưởng, $X_{\text{sink}}=(1-p_{\text{err}})\lambda + \lambda_{\text{cmd}}$.
+        \item \textbf{Goodput / Effective throughput ($X_{\text{good}}$):} Tốc độ sự kiện cảm biến được xử lý hoàn tất đúng hạn (kết quả $O_7$):
         \begin{equation}
             X_{\text{good}} = \lambda \cdot P(O_7) = \lambda \cdot P\left( (T_{\text{react}} \le D_{\text{react}}) \land (T_{\text{total}} \le D_{\text{total}}) \right)
         \end{equation}
-        Goodput reflects useful value better than raw throughput, because alerts that arrive too late ($O_6$), even if completed, can no longer prevent damage.
+        Goodput phản ánh giá trị hữu ích thực chất hơn raw throughput, vì các cảnh báo hoàn tất quá trễ ($O_6$) không còn tác dụng ngăn chặn thiệt hại.
     \end{itemize}
-    \item[] \textbf{4. Utilization:} The utilization of each station is measured as $\rho_i=\frac{\lambda_i}{c_i\mu_i}$ for $i\in\{1,\dots,6\}$. Particular attention is paid to:
+    \item[] \textbf{4. Utilization:} Mức độ sử dụng tài nguyên của từng trạm được đo bằng $\rho_i=\frac{\lambda_i}{c_i\mu_i}$ với $i\in\{1,\dots,6\}$, trong đó tập trung giám sát:
     \begin{itemize}
-        \item $\rho_3$ at Time-Series Storage, where the three flows $S_2\to S_3$, $S_4\to S_3$, and $S_5\to S_3$ converge along with the Cloud loop $S_6\to S_5\to S_3$, to test the hypothesis that $S_3$ is the main bottleneck.
-        \item $\rho_2$ at the Edge AI Engine, to assess the machine-learning model's computational pressure on the edge processor.
+        \item $\rho_3$ tại Time-Series Storage: nơi hội tụ ba luồng ($S_2\to S_3$, $S_4\to S_3$, $S_5\to S_3$) cùng luồng thực thi lệnh từ xa ($\text{Source 2}\to S_6\to S_5\to S_3$), nhằm kiểm chứng giả thuyết $S_3$ là bottleneck chính.
+        \item $\rho_2$ tại Edge AI Engine: đánh giá áp lực tính toán của mô hình học máy lên vi xử lý biên.
     \end{itemize}
 \end{itemize}
 
-\section{System \& Workload Parameters}
+% ============================================================
+\section{Tham số Hệ thống và Tải (System \& Workload Parameters)}
+% ============================================================
 \subsection{Workload Parameters}
 \begin{itemize}
-    \item $\lambda$: Average arrival rate of data from orchard sensor nodes (packets/s).
-    \item Anomaly probability vector $\mathbf{p}_{\text{anomaly}}=(p_{23},p_{24},p_{25})$: $p_{23}$ is the proportion of normal microclimate data, $p_{24}$ the proportion of abnormal temperature/humidity alerts, and $p_{25}$ the proportion of severe drought or salinity incidents requiring flushing irrigation.
-    \item Storm state parameters: The Markov transition-rate matrix of the MMPP describes the frequency and duration of traffic bursts during heat shock or saltwater flooding; it is specified in the selected workload section.
+    \item $\lambda$: Tốc độ đến trung bình của dữ liệu từ các node cảm biến ngoài vườn qua Source 1 (gói/s).
+    \item $\lambda_{\text{cmd}}$: Tốc độ phát sinh lệnh điều khiển từ xa từ Cloud / User App qua Source 2 (lệnh/s).
+    \item Vector xác suất bất thường $\mathbf{p}_{\text{anomaly}}=(p_{23},p_{24},p_{25})$: $p_{23}$ là tỷ lệ dữ liệu vi khí hậu bình thường, $p_{24}$ là tỷ lệ cảnh báo nhiệt ẩm bất thường, và $p_{25}$ là tỷ lệ sự cố hạn hán/nhiễm mặn nghiêm trọng cần kích hoạt tưới xả.
+    \item Tham số trạng thái bão (Storm state parameters): Ma trận cường độ chuyển trạng thái của MMPP mô tả tần suất xuất hiện và thời gian duy trì các đợt burst lưu lượng khi xảy ra sốc nhiệt hoặc xâm nhập mặn (chi tiết ở Mục~\ref{sec:selected-workloads}).
 \end{itemize}
+
 \subsection{System Parameters}
 \begin{itemize}
-    \item \textbf{Service rates ($\mu_i$):} The theoretical processing capacity of each station:
+    \item \textbf{Service rates ($\mu_i$):} Năng lực xử lý lý thuyết của từng trạm:
     \begin{itemize}
-        \item $\mu_1$ (LoRa Transceiver): LoRaWAN frame decoding rate, dependent on UART/SPI bandwidth and packet parsing overhead.
-        \item $\mu_2$ (Edge AI Engine): Anomaly classification inference rate, dependent on the Gateway SoC's vector/NPU computing capability.
-        \item $\mu_3$ (Time-Series Storage): Rate of writing structured data to local Flash/eMMC via SPI/SDIO.
-        \item $\mu_4$ (Local Actuation/Buzzer): Rate of activating the local buzzer and alarm-light control circuit.
-        \item $\mu_5$ (Valve \& Pump Controller): Rate of transmitting control commands and establishing the open/closed state of the solenoid valve or pump relay.
-        \item $\mu_6$ (Cloud Processing \& Network): Rate of synchronization, MQTT/HTTP POST message packaging over wide-area wireless (4G/NB-IoT), and Cloud acknowledgment processing.
+        \item $\mu_1$ (LoRa Transceiver): Tốc độ giải mã khung truyền LoRaWAN, phụ thuộc băng thông bus UART/SPI và chi phí parse gói tin.
+        \item $\mu_2$ (Edge AI Engine): Tốc độ inference phân loại bất thường, phụ thuộc năng lực tính toán vector/NPU của SoC trên Gateway.
+        \item $\mu_3$ (Time-Series Storage): Tốc độ ghi dữ liệu cấu trúc xuống Flash/eMMC cục bộ qua SPI/SDIO.
+        \item $\mu_4$ (Local Actuation/Buzzer): Tốc độ kích hoạt mạch điều khiển buzzer và đèn báo động tại chỗ.
+        \item $\mu_5$ (Valve \& Pump Controller): Tốc độ truyền lệnh điều khiển và xác lập trạng thái đóng/mở van điện từ hoặc relay bơm.
+        \item $\mu_6$ (Cloud Processing \& Network): Tốc độ đồng bộ bản tin MQTT/HTTP POST qua mạng diện rộng (4G/NB-IoT) và xử lý xác nhận tại Cloud.
     \end{itemize}
-    \item \textbf{Queue and buffer capacities ($K_i$):}
+    \item \textbf{Queue và buffer capacities ($K_i$):}
     \begin{itemize}
-        \item $K_1$ (receive ring buffer): Gateway RAM ring buffer to prevent drops when sensors transmit simultaneously.
-        \item $K_2$ (AI task queue): Limit on data frames waiting for AI inference.
-        \item $K_3$ (Flash write buffer): Storage queue capacity for status records before Cloud synchronization.
-        \item $K_5$ (actuator command queue): Limit on valve/pump commands waiting for sequential execution.
+        \item $K_1$ (Receive Ring Buffer): Bộ đệm vòng trên RAM Gateway giúp hạn chế drop gói khi cảm biến phát đồng thời.
+        \item $K_2$ (AI task queue): Giới hạn số khung dữ liệu chờ AI inference.
+        \item $K_3$ (Flash write buffer): Dung lượng queue lưu trữ bản ghi trạng thái trước khi đồng bộ lên Cloud.
+        \item $K_5$ (Actuator command queue): Giới hạn số lệnh điều khiển van/bơm chờ thực thi tuần tự.
     \end{itemize}
-    \item \textbf{Parallel service channels ($c_i$):} Hardware configuration:
+    \item \textbf{Parallel service channels ($c_i$):} Cấu hình phần cứng tương ứng: $c_1=1$ (1 chip thu LoRa), $c_2$ (số worker inference đồng thời), $c_3=1$ (1 luồng Flash I/O), $c_4=1$ (1 bộ điều khiển cảnh báo), $c_5=1$ (1 bus điều khiển chấp hành), $c_6$ (số worker đồng bộ trên Cloud).
+    \item \textbf{Tham số điều khiển, timeout, lỗi và deadline:}
     \begin{itemize}
-        \item $c_1=1$: one LoRa receiver chip.
-        \item $c_2$: number of concurrent inference workers.
-        \item $c_3=1$: one Flash I/O thread.
-        \item $c_4=1$: one alert controller.
-        \item $c_5=1$: one actuator control bus.
-        \item $c_6$: number of Cloud synchronization workers.
-    \end{itemize}
-    \item \textbf{Control, timeout, error and deadline parameters:}
-    \begin{itemize}
-        \item $p_{\text{err}}$: Probability of a LoRaWAN radio-frame error due to environmental interference and obstruction by durian foliage.
-        \item $r_v,T_v$: Maximum retransmissions ($r_v$) and ACK waiting time ($T_v$) for a valve command at $S_5$ before escalation to $S_4$.
-        \item $r_c,T_c$: Maximum retransmissions ($r_c$) and timeout ($T_c$) of the synchronization packet from $S_3$ to $S_6$ before cancellation ($O_5$).
-        \item $p_{55},p_{54},p_{53}$: Response probabilities at $S_5$ (retry, escalation to $S_4$, and logging to $S_3$).
-        \item $p_{66},p_{65},p_{6,\text{cs}}$: Cloud branch probabilities (network error/retry, remote open/close command to $S_5$, and completion at Sink).
-        \item $D_{\text{react}},D_{\text{total}}$: Maximum real-time boundaries for emergency orchard reaction and end-to-end completion.
+        \item $p_{\text{err}}$: Xác suất lỗi khung truyền vô tuyến LoRaWAN do nhiễu môi trường và tán lá che khuất.
+        \item $r_v,T_v$: Số lần retransmit tối đa ($r_v$) và thời gian chờ ACK ($T_v$) của lệnh van tại $S_5$ trước khi escalate sang $S_4$.
+        \item $r_c,T_c$: Số lần retransmit tối đa ($r_c$) và timeout ($T_c$) tại $S_6$ trước khi hủy tác vụ ($O_5$).
+        \item $p_{55},p_{54},p_{53}$: Xác suất phản hồi tại $S_5$ (retransmit, escalate sang $S_4$, ghi log về $S_3$).
+        \item $p_{66}$: Xác suất lỗi mạng diện rộng gây retransmit tại $S_6$ (áp dụng cho cả lớp \texttt{LOG} và \texttt{CMD}); xác suất truyền thành công tương ứng là $1-p_{66}$.
+        \item $D_{\text{react}},D_{\text{total}}$: Ngưỡng thời gian thực tối đa cho phản ứng khẩn cấp tại vườn và hoàn tất End-to-End.
     \end{itemize}
 \end{itemize}
 
-\subsection{Baseline Configuration Table}
-To establish a common baseline for all simulation scenarios, the technical parameters are assigned default values based on the characteristics of actual embedded Gateway hardware:
+\subsection{Bảng Cấu hình Cơ sở (Baseline Configuration Table)}
+Để thiết lập mốc chuẩn chung cho các kịch bản mô phỏng, các tham số kỹ thuật được gán giá trị mặc định dựa trên đặc tính phần cứng Gateway nhúng thực tế:
 \begin{center}\small
 \setlength{\tabcolsep}{3pt}
-\begin{longtable}{@{}L{2.1cm} L{2.5cm} L{3.5cm} L{6.0cm}@{}}
-\caption{Baseline Configuration Table}\label{tab:baseline_params}\\
+\begin{longtable}{@{}L{2.3cm} L{2.5cm} L{3.3cm} L{6.0cm}@{}}
+\caption{Bảng cấu hình cơ sở (Baseline Configuration Table).}\label{tab:baseline_params}\\
 \toprule
-\textbf{Parameter group} & \textbf{Symbol} & \textbf{Baseline value} & \textbf{Technical meaning} \\
+\textbf{Nhóm tham số} & \textbf{Ký hiệu} & \textbf{Giá trị baseline} & \textbf{Ý nghĩa kỹ thuật} \\
 \midrule\endfirsthead
-\toprule \textbf{Parameter group} & \textbf{Symbol} & \textbf{Baseline value} & \textbf{Technical meaning} \\
+\toprule \textbf{Nhóm tham số} & \textbf{Ký hiệu} & \textbf{Giá trị baseline} & \textbf{Ý nghĩa kỹ thuật} \\
 \midrule\endhead
 \bottomrule\endfoot
-Arrival rate & $\lambda$ & $5.0\text{ packets/s}$ & Periodic monitoring load for the whole durian orchard \\
-Service rate & $\mu_1$ & $50.0\text{ s}^{-1}$ ($1/\mu_1=20\text{ ms}$) & LoRaWAN packet parsing and decoding \\
- & $\mu_2$ & $12.5\text{ s}^{-1}$ ($1/\mu_2=80\text{ ms}$) & Anomaly AI inference on one worker \\
- & $\mu_3$ & $40.0\text{ s}^{-1}$ ($1/\mu_3=25\text{ ms}$) & Local buffer Flash write via SPI \\
- & $\mu_4$ & $100.0\text{ s}^{-1}$ ($1/\mu_4=10\text{ ms}$) & Activate local buzzer/light \\
- & $\mu_5$ & $2.0\text{ s}^{-1}$ ($1/\mu_5=500\text{ ms}$) & Solenoid valve mechanical delay and relay response wait \\
- & $\mu_6$ & $5.0\text{ s}^{-1}$ ($1/\mu_6=200\text{ ms}$) & 4G RTT and Cloud acknowledgment processing \\
-Buffer capacity & $K_1$ & 32 packets & LoRa hardware ring buffer \\
- & $K_2$ & 16 packets & AI inference waiting queue \\
- & $K_3$ & 64 records & Local Flash buffer before Cloud synchronization \\
- & $K_5$ & 8 commands & Irrigation actuator command queue \\
-Parallel channels & $c_2$ & 2 workers & Two concurrent edge inference workers \\
- & $c_6$ & 4 workers & Concurrent Cloud Server capacity \\
-Routing probabilities & $p_{\text{err}}$ & $0.05$ ($5\%$) & Wireless packet loss due to channel attenuation \\
- & $p_{23},p_{24},p_{25}$ & $0.85,0.05,0.10$ & $85\%$ normal, $5\%$ alert, $10\%$ irrigation \\
- & $p_{55},p_{54},p_{53}$ & $0.10,0.15,0.75$ & Valve retry $10\%$, escalation $15\%$, success $75\%$ \\
- & $p_{66},p_{65},p_{6,\text{cs}}$ & $0.05,0.10,0.85$ & 4G error $5\%$, remote command $10\%$, completion $85\%$ \\
-Loop control & $r_v,T_v$ & 3 times, $1.5\text{ s}$ & Valve/pump retry and timeout limits ($S_5$) \\
- & $r_c,T_c$ & 2 times, $3.0\text{ s}$ & Cloud connection retry and timeout limits ($S_6$) \\
-Time deadlines & $D_{\text{react}}$ & $2.0\text{ s}$ & Local emergency intervention delay threshold \\
- & $D_{\text{total}}$ & $5.0\text{ s}$ & Permitted end-to-end delay threshold \\
+Arrival rate & $\lambda$ & $5.0\text{ gói/s}$ & Tải giám sát định kỳ toàn vườn (Source 1) \\
+ & $\lambda_{\text{cmd}}$ & $0.5\text{ lệnh/s}$ & Tải lệnh điều khiển từ xa (Source 2) \\
+Service rate & $\mu_1$ & $50.0\text{ s}^{-1}$ ($1/\mu_1=20\text{ ms}$) & Parse và giải mã gói LoRaWAN \\
+ & $\mu_2$ & $12.5\text{ s}^{-1}$ ($1/\mu_2=80\text{ ms}$) & Anomaly AI inference trên 1 worker \\
+ & $\mu_3$ & $40.0\text{ s}^{-1}$ ($1/\mu_3=25\text{ ms}$) & Ghi Flash cục bộ qua SPI \\
+ & $\mu_4$ & $100.0\text{ s}^{-1}$ ($1/\mu_4=10\text{ ms}$) & Kích hoạt buzzer/đèn tại chỗ \\
+ & $\mu_5$ & $2.0\text{ s}^{-1}$ ($1/\mu_5=500\text{ ms}$) & Trễ cơ học van điện từ và chờ relay \\
+ & $\mu_6$ & $5.0\text{ s}^{-1}$ ($1/\mu_6=200\text{ ms}$) & RTT mạng 4G và xử lý xác nhận Cloud \\
+Buffer capacity & $K_1$ & 32 gói & Ring Buffer phần cứng LoRa \\
+ & $K_2$ & 16 gói & AI inference waiting queue \\
+ & $K_3$ & 64 bản ghi & Buffer Flash cục bộ trước khi đồng bộ Cloud \\
+ & $K_5$ & 8 lệnh & Queue lệnh chấp hành tưới \\
+Parallel channels & $c_2$ & 2 workers & Hai worker inference đồng thời tại Edge \\
+ & $c_6$ & 4 workers & Năng lực xử lý đồng thời tại Cloud Server \\
+Routing prob. & $p_{\text{err}}$ & $0.05$ ($5\%$) & Tỷ lệ mất gói vô tuyến do suy hao kênh \\
+ & $p_{23},p_{24},p_{25}$ & $0.85,0.05,0.10$ & $85\%$ bình thường, $5\%$ cảnh báo, $10\%$ tưới \\
+ & $p_{55},p_{54},p_{53}$ & $0.10,0.15,0.75$ & Retry van $10\%$, escalate $15\%$, xong $75\%$ \\
+ & $p_{66}$ & $0.05$ ($5\%$) & Tỷ lệ lỗi mạng 4G cần retransmit ($1-p_{66}=0.95$) \\
+Loop control & $r_v,T_v$ & 3 lần, $1.5\text{ s}$ & Giới hạn retry và timeout tại van/bơm ($S_5$) \\
+ & $r_c,T_c$ & 2 lần, $3.0\text{ s}$ & Giới hạn retry và timeout kết nối Cloud ($S_6$) \\
+Deadlines & $D_{\text{react}}$ & $2.0\text{ s}$ & Ngưỡng trễ can thiệp khẩn cấp tại chỗ \\
+ & $D_{\text{total}}$ & $5.0\text{ s}$ & Ngưỡng trễ End-to-End cho phép \\
 \end{longtable}\end{center}
 
-\section{Study Factors}
-The team selects three key factors to sweep. When one factor changes, all other parameters are held fixed at the baseline values in Table~\ref{tab:baseline_params}:
+% ============================================================
+\section{Các Yếu tố Khảo sát (Study Factors)}
+% ============================================================
+Ba yếu tố chính được lựa chọn để quét giá trị. Khi thay đổi một yếu tố, các tham số còn lại được giữ cố định theo Bảng~\ref{tab:baseline_params}:
 \begin{itemize}
-    \item \textbf{Factor 1: Number of AI inference workers ($c_2$) -- investigating edge scalability:}
+    \item \textbf{Yếu tố 1: Số lượng AI inference workers ($c_2$) -- khảo sát khả năng mở rộng tại Edge:}
     \begin{itemize}
-        \item \textbf{Purpose:} Investigate the trade-off between multicore processing capacity on the embedded processor, inference delay, and $K_2$ overflow.
-        \item \textbf{Levels:} $c_2\in\{1,2,4\}$ parallel workers.
-        \item \textbf{Expectations/hypotheses:}
-        \begin{itemize}
-            \item With $c_2=1$, $S_2$ becomes the largest bottleneck and $\rho_2$ rises sharply under heavy load, greatly increasing $T_{\text{react}}$ and causing drops at $K_2$.
-            \item Increasing $c_2$ to 2 or 4 clears $K_2$ almost immediately, transferring all pressure to $S_3$.
-        \end{itemize}
+        \item \textbf{Mục đích:} Đánh giá trade-off giữa năng lực xử lý đa nhân trên vi xử lý nhúng, độ trễ inference và tỷ lệ tràn $K_2$.
+        \item \textbf{Các mức giá trị:} $c_2\in\{1,2,4\}$ parallel workers.
+        \item \textbf{Giả thuyết:} Với $c_2=1$, $S_2$ trở thành bottleneck lớn nhất và $\rho_2$ tăng mạnh khi tải cao, làm tăng $T_{\text{react}}$ và gây drop gói tại $K_2$. Tăng $c_2$ lên 2 hoặc 4 giúp giải tỏa $K_2$ nhanh chóng, chuyển áp lực chính về trạm hội tụ $S_3$.
     \end{itemize}
-    \item \textbf{Factor 2: Actuator buffer size ($K_5$) -- trade-off between $P(O_2)$ and $T_{\text{react}}$:}
+    \item \textbf{Yếu tố 2: Kích thước buffer chấp hành ($K_5$) -- trade-off giữa $P(O_2)$ và $T_{\text{react}}$:}
     \begin{itemize}
-        \item \textbf{Purpose:} Find an optimal valve/pump command queue size that balances rejection of emergency commands against execution of stale commands.
-        \item \textbf{Levels:} $K_5\in\{2,4,8,16\}$ commands.
-        \item \textbf{Expectations/hypotheses:}
-        \begin{itemize}
-            \item With $K_5=2$, the buffer is too small and critical intervention failures $P(O_2)$ increase when commands arrive in bursts.
-            \item With $K_5=16$, command drops fall to zero, but the longer queue raises accumulated $T_{\text{react}}$ above $D_{\text{react}}=2.0\text{ s}$, classifying the task as late ($O_6$) and reducing goodput.
-        \end{itemize}
+        \item \textbf{Mục đích:} Xác định kích thước tối ưu cho queue lệnh van/bơm nhằm cân bằng giữa nguy cơ từ chối lệnh khẩn cấp và nguy cơ thực thi lệnh lỗi thời.
+        \item \textbf{Các mức giá trị:} $K_5\in\{2,4,8,16\}$ lệnh.
+        \item \textbf{Giả thuyết:} Với $K_5=2$, buffer quá nhỏ khiến tỷ lệ thất bại can thiệp nghiêm trọng $P(O_2)$ tăng khi lệnh đến thành cụm. Ngược lại, với $K_5=16$, tỷ lệ từ chối giảm về 0 nhưng hàng chờ dài làm $T_{\text{react}}$ tích lũy vượt $D_{\text{react}}=2.0\text{ s}$, khiến tác vụ chuyển sang hoàn tất muộn ($O_6$) và làm giảm goodput.
     \end{itemize}
-    \item \textbf{Factor 3: Cloud connection quality ($p_{66}$ and $\mu_6$) -- direct comparison of $T_{\text{react}}$ and $T_{\text{loop}}$:}
+    \item \textbf{Yếu tố 3: Chất lượng kết nối Cloud ($p_{66}$ và $\mu_6$) -- so sánh $T_{\text{react}}$ và $T_{\text{loop}}$:}
     \begin{itemize}
-        \item \textbf{Purpose:} Compare local control ($T_{\text{react}}$) and the Cloud closed loop ($T_{\text{loop}}$) under variable rural network conditions.
-        \item \textbf{Levels:} Three wide-area wireless scenarios:
+        \item \textbf{Mục đích:} So sánh độ trễ điều khiển cục bộ ($T_{\text{react}}$) và vòng điều khiển kín qua Cloud ($T_{\text{loop}}$) trong điều kiện hạ tầng mạng nông thôn biến động.
+        \item \textbf{Các mức giá trị:} Ba kịch bản mạng vô tuyến diện rộng:
         \begin{itemize}
-            \item Ideal network (strong 4G): $\mu_6=10.0\text{ s}^{-1}$ ($1/\mu_6=100\text{ ms}$), $p_{66}=0.01$.
-            \item Average network (standard): $\mu_6=5.0\text{ s}^{-1}$ ($1/\mu_6=200\text{ ms}$), $p_{66}=0.05$.
-            \item Unstable network (high attenuation): $\mu_6=2.0\text{ s}^{-1}$ ($1/\mu_6=500\text{ ms}$), $p_{66}=0.20$.
+            \item Mạng lý tưởng (4G mạnh): $\mu_6=10.0\text{ s}^{-1}$ ($1/\mu_6=100\text{ ms}$), $p_{66}=0.01$.
+            \item Mạng trung bình (tiêu chuẩn): $\mu_6=5.0\text{ s}^{-1}$ ($1/\mu_6=200\text{ ms}$), $p_{66}=0.05$.
+            \item Mạng chập chờn (suy hao cao): $\mu_6=2.0\text{ s}^{-1}$ ($1/\mu_6=500\text{ ms}$), $p_{66}=0.20$.
         \end{itemize}
-        \item \textbf{Expectations/hypotheses:}
-        \begin{itemize}
-            \item $T_{\text{react}}$ is completely independent of Cloud network fluctuations and remains stable below $1.0\text{ s}$.
-            \item $T_{\text{loop}}$ is affected multiplicatively as the network degrades, due to accumulated RTT, $S_6$ queueing and $p_{66}$ retry cycles; it quickly exceeds the safety threshold, demonstrating the advantage of edge computing for emergency intervention.
-        \end{itemize}
+        \item \textbf{Giả thuyết:} $T_{\text{react}}$ hoàn toàn độc lập với biến động mạng Cloud và duy trì ổn định dưới $1.0\text{ s}$. Trong khi đó, $T_{\text{loop}}$ tăng mạnh theo cấp số nhân khi mạng suy hao do tích lũy RTT, thời gian chờ tại $S_6$ và chu kỳ retransmit $p_{66}$, nhanh chóng vượt ngưỡng an toàn và cho thấy ưu thế của Edge Computing đối với can thiệp khẩn cấp.
     \end{itemize}
 \end{itemize}
 
-\section{Evaluation Technique and Rationale}
-The evaluation combines modeling the Edge AI Gateway as a queueing network with discrete-event simulation (DES) of that model. DES represents finite queues, shared servers, feedback, ACKs, retransmissions and deadlines.
+% ============================================================
+\section{Kỹ thuật Đánh giá và Cơ sở Lựa chọn (Evaluation Technique and Rationale)}
+% ============================================================
+Phương pháp đánh giá kết hợp mô hình hóa Edge AI Gateway dưới dạng mạng hàng đợi với kỹ thuật mô phỏng sự kiện rời rạc (Discrete-Event Simulation -- DES). DES cho phép biểu diễn chính xác các queue hữu hạn, tài nguyên server dùng chung, vòng feedback, ACK, cơ chế retransmit và ngưỡng deadline.
 
-\subsection*{Modeling and Simulation}
+\subsection*{Modeling và Simulation}
 \begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}L{2.5cm} L{11.6cm}@{}}
 \toprule
-\textbf{Stage} & \textbf{Description} \\
+\textbf{Giai đoạn} & \textbf{Mô tả} \\
 \midrule
-Modeling & Map the Gateway services to stations $S_1$--$S_6$. Each station is one logical process (LP) with its own FIFO, server resources and parameters. Source generates jobs and Sink receives completed jobs. Connect the LPs using the network routing and feedback paths. \\
-Simulation & Execute the configured LP network on the simulator core. The dispatcher selects timestamped events from the future-event calendar in virtual-time order and delivers each event to its destination LP. The LP updates its state and schedules follow-up events. The event calendar and the stations' job-waiting FIFOs are separate. \\
+Modeling & Ánh xạ các dịch vụ của Gateway sang các trạm $S_1$--$S_6$. Mỗi trạm là một Logical Process (LP) với FIFO queue, server resources và tham số riêng. Source 1, Source 2 tạo tác vụ và Sink tiếp nhận tác vụ hoàn tất. Các LP được nối với nhau theo đồ thị định tuyến và các nhánh feedback. \\
+Simulation & Thực thi mạng LP đã cấu hình trên lõi mô phỏng. Bộ điều phối (dispatcher) lấy các sự kiện có timestamp từ future-event calendar theo đúng thứ tự virtual time và gửi đến LP đích. LP cập nhật trạng thái và lập lịch các sự kiện kế tiếp. Event calendar tách biệt hoàn toàn với các FIFO chờ tác vụ tại từng trạm. \\
 \bottomrule
 \end{tabular}
-\caption{Modeling and simulation of the Gateway.}
+\caption{Quy trình mô hình hóa và mô phỏng Gateway.}
 \end{table}
 
-\subsection*{Collection of Performance Results}
-During a run, record job timestamps, outcome counts, and changes in station queue lengths and busy-server counts. These observations support the metrics in Step 3:
+\subsection*{Thu thập Kết quả Hiệu năng}
+Trong quá trình chạy mô phỏng, hệ thống ghi nhận timestamp của từng job, bộ đếm kết quả, biến thiên độ dài queue và số server đang bận tại mỗi trạm để tính toán các metric ở Mục~4:
 \begin{itemize}
-    \item \textbf{Response time:} Use S1 ingress, local action, S6 command departure, S5 service completion and Sink arrival times to calculate $T_{\text{react}}$, $T_{\text{loop}}$ and $T_{\text{total}}$; report the selected means and percentiles.
-    \item \textbf{Outcomes:} Count $O_1$--$O_7$. Calculate $P(O_2)$ as the number of $O_2$ workflows divided by all workflows generated by Source; report unfinished workflows separately.
-    \item \textbf{Throughput:} Count Sink arrivals and $O_7$ workflows per unit of observation time to obtain throughput and goodput.
-    \item \textbf{Utilization:} Accumulate busy-server time and compare utilization and queue lengths at stations, especially $S_2$ and $S_3$.
+    \item \textbf{Response time:} Dùng các mốc thời gian vào $S_1$, hoàn tất hành động tại chỗ, rời Source 2, hoàn tất phục vụ tại $S_5$ và đến Sink để tính $T_{\text{react}}$, $T_{\text{loop}}$ và $T_{\text{total}}$; báo cáo giá trị trung bình và các phân vị đã chọn.
+    \item \textbf{Outcomes:} Đếm số lượng $O_1$--$O_7$. Tính $P(O_2)$ bằng tỷ lệ số sự kiện $O_2$ trên tổng số sự kiện cảm biến do Source 1 tạo ra; các tác vụ chưa hoàn tất khi kết thúc mô phỏng được thống kê riêng.
+    \item \textbf{Throughput:} Đếm số tác vụ đến Sink và số sự kiện $O_7$ trên một đơn vị thời gian quan sát để thu được throughput và goodput.
+    \item \textbf{Utilization:} Tích lũy thời gian bận của server để so sánh utilization và độ dài hàng đợi tại các trạm, đặc biệt là $S_2$ và $S_3$.
 \end{itemize}
-The Gateway is the evaluated system; the simulator executes its model. Simulation wall-clock time and event counts are simulator execution statistics, separate from Gateway performance metrics.
+Gateway là đối tượng được đánh giá; simulator chỉ là công cụ thực thi mô hình. Thời gian chạy thực tế (wall-clock time) và tổng số sự kiện của simulator là thống kê thực thi riêng, tách biệt khỏi các chỉ số hiệu năng của Gateway.
 
+% ============================================================
+\section{Kịch bản Tải Lựa chọn (Selected Workloads)}
+\label{sec:selected-workloads}
+% ============================================================
+Đặc thù vi khí hậu và rủi ro sinh học tại vườn sầu riêng (sốc nhiệt buổi trưa, xâm nhập mặn đột ngột theo triều cường) tạo ra các pha tải khác biệt rõ rệt. Báo cáo sử dụng phương pháp tạo tải tổng hợp (Synthetic Workload) được hình thức hóa bằng hai mô hình toán học cho hai kịch bản vận hành:
 
-\section{Selected Workloads}
-The durian orchard's microclimate and biological risks, including midday heat shock and sudden saltwater intrusion at high tide, give rise to distinct load phases. The team selects a synthetic workload formalized by two mathematical models for two operating scenarios:
-
-\subsection{Scenario 1: Nominal Telemetry Workload}
-This represents normal microclimate monitoring when the orchard is in a safe growing state.
+\subsection{Kịch bản 1: Nominal Telemetry Workload (Tải Vận hành Ổn định)}
+Đại diện cho chế độ giám sát vi khí hậu bình thường khi vườn cây ở trạng thái sinh trưởng an toàn.
 \begin{itemize}
-    \item \textbf{Mathematical model:} Packet arrivals follow a homogeneous Poisson process with mean rate $\lambda=\lambda_{\text{norm}}=5.0\text{ packets/s}$. The inter-arrival time $A_n=t_n-t_{n-1}$ follows an exponential distribution:
+    \item \textbf{Mô hình toán học:} Các gói tin đến tuân theo tiến trình Poisson thuần nhất (Homogeneous Poisson Process) với tốc độ trung bình $\lambda=\lambda_{\text{norm}}=5.0\text{ gói/s}$. Khoảng thời gian giữa hai gói liên tiếp (inter-arrival time) $A_n=t_n-t_{n-1}$ tuân theo phân phối mũ (Exponential Distribution):
     \begin{equation}
         f_A(t)=\lambda_{\text{norm}}e^{-\lambda_{\text{norm}}t},\quad t\ge0,\quad E[A]=\frac{1}{\lambda_{\text{norm}}}=0.2\text{ s}
     \end{equation}
-    \item \textbf{Edge AI decision-branch distribution:} Incident detection probabilities remain at the baseline values in Table~\ref{tab:baseline_params}:
+    \item \textbf{Phân phối nhánh quyết định Edge AI:} Xác suất phát hiện sự cố giữ ở mức baseline theo Bảng~\ref{tab:baseline_params}:
     \begin{equation}
         \mathbf{p}_{\text{anomaly}}^{(\text{norm})}=\left(p_{23}=0.85,\,p_{24}=0.05,\,p_{25}=0.10\right)
     \end{equation}
-    Most load is normal telemetry ($85\%$), following only $S_3\to S_6$.
+    Phần lớn tải ($85\%$) là telemetry bình thường, chỉ đi qua nhánh $S_3\to S_6$.
 \end{itemize}
 
-\subsection{Scenario 2: Anomaly Storm Workload}
-This represents a widespread environmental event, such as a temperature surge beyond the tolerance of durian leaves or irrigation water salinity exceeding $1\%$. All distributed sensor nodes simultaneously trigger threshold alarms, producing bursts of arrivals.
+\subsection{Kịch bản 2: Anomaly Storm Workload (Tải Bão Sự kiện)}
+Đại diện cho tình huống biến động môi trường diện rộng (nhiệt độ vượt ngưỡng chịu đựng của cây hoặc độ mặn nước tưới vượt $1\%$). Các node cảm biến phân tán đồng loạt kích hoạt cảnh báo ngưỡng, tạo ra các đợt lưu lượng bùng nổ (bursts).
 \begin{itemize}
-    \item \textbf{Mathematical model:} Arrivals follow a Markov-Modulated Poisson Process (MMPP) with a two-state continuous-time Markov chain:
+    \item \textbf{Mô hình toán học:} Tiến trình đến tuân theo mô hình \textbf{Markov-Modulated Poisson Process (MMPP)} với chuỗi Markov 2 trạng thái thời gian liên tục (2-state Continuous-Time Markov Chain):
     \begin{itemize}
-        \item \textbf{State 1 -- Normal:} Arrival rate $\lambda_1=\lambda_{\text{norm}}=5.0\text{ packets/s}$.
-        \item \textbf{State 2 -- Storm:} Burst arrival rate $\lambda_2=\lambda_{\text{storm}}=25.0\text{ packets/s}$ ($5\times\lambda_{\text{norm}}$).
+        \item \textbf{Trạng thái 1 -- Normal:} Tốc độ đến $\lambda_1=\lambda_{\text{norm}}=5.0\text{ gói/s}$.
+        \item \textbf{Trạng thái 2 -- Storm:} Tốc độ đến bùng nổ $\lambda_2=\lambda_{\text{storm}}=25.0\text{ gói/s}$ ($5\times\lambda_{\text{norm}}$).
     \end{itemize}
-    \item \textbf{Infinitesimal generator matrix $Q$:}
+    \item \textbf{Ma trận cường độ chuyển trạng thái (Infinitesimal Generator Matrix $Q$):}
     \begin{equation}
         Q=\begin{pmatrix}-\sigma_{12}&\sigma_{12}\\\sigma_{21}&-\sigma_{21}\end{pmatrix}=\begin{pmatrix}-0.05&0.05\\0.20&-0.20\end{pmatrix}\quad(\text{s}^{-1})
     \end{equation}
-    The mean durations are $1/\sigma_{12}=20\text{ s}$ for the normal state and $1/\sigma_{21}=5\text{ s}$ for a storm.
-    \item \textbf{Stationary distribution and overall expected arrival rate:} The Markov environment has stationary distribution $\boldsymbol{\pi}=(\pi_1,\pi_2)=\left(\frac{\sigma_{21}}{\sigma_{12}+\sigma_{21}},\frac{\sigma_{12}}{\sigma_{12}+\sigma_{21}}\right)=(0.80,0.20)$, yielding:
+    Thời gian duy trì trung bình của trạng thái bình thường là $1/\sigma_{12}=20\text{ s}$ và của trạng thái bão là $1/\sigma_{21}=5\text{ s}$.
+    \item \textbf{Phân phối dừng và tốc độ đến kỳ vọng:} Phân phối dừng của môi trường Markov là $\boldsymbol{\pi}=(\pi_1,\pi_2)=\left(\frac{\sigma_{21}}{\sigma_{12}+\sigma_{21}},\frac{\sigma_{12}}{\sigma_{12}+\sigma_{21}}\right)=(0.80,0.20)$, cho tốc độ đến kỳ vọng toàn phần:
     \begin{equation}
-        \bar{\lambda}=\pi_1\lambda_1+\pi_2\lambda_2=0.80\times5.0+0.20\times25.0=9.0\text{ packets/s}
+        \bar{\lambda}=\pi_1\lambda_1+\pi_2\lambda_2=0.80\times5.0+0.20\times25.0=9.0\text{ gói/s}
     \end{equation}
-    \item \textbf{Simultaneous variation in AI classification:} The $S_2$ branch probability vector depends closely on the environmental state:
+    \item \textbf{Biến đổi đồng thời của phân loại AI:} Vector xác suất rẽ nhánh tại $S_2$ phụ thuộc trực tiếp vào trạng thái môi trường:
     \begin{equation}
         \mathbf{p}_{\text{anomaly}}(t)=
         \begin{cases}
-        (p_{23}^{(1)}=0.85,\,p_{24}^{(1)}=0.05,\,p_{25}^{(1)}=0.10) & \text{in State 1 (Normal)} \\
-        (p_{23}^{(2)}=0.10,\,p_{24}^{(2)}=0.40,\,p_{25}^{(2)}=0.50) & \text{in State 2 (Storm)}
+        (p_{23}^{(1)}=0.85,\,p_{24}^{(1)}=0.05,\,p_{25}^{(1)}=0.10) & \text{khi ở Trạng thái 1 (Normal)} \\
+        (p_{23}^{(2)}=0.10,\,p_{24}^{(2)}=0.40,\,p_{25}^{(2)}=0.50) & \text{khi ở Trạng thái 2 (Storm)}
         \end{cases}
     \end{equation}
-    On entering State 2, total arrival rate $\lambda$ increases fivefold and emergency intervention ($p_{25}$) and alert ($p_{24}$) together account for $90\%$. This mechanism models sudden saturation pressure on valve queue $K_5$ and buzzer $S_4$, and widespread congestion at $S_3$.
+    Khi chuyển sang Trạng thái 2, tốc độ đến $\lambda$ tăng gấp 5 lần đồng thời tỷ lệ yêu cầu can thiệp khẩn cấp ($p_{25}$) và cảnh báo ($p_{24}$) chiếm tới $90\%$. Cơ chế này mô phỏng sát thực tế áp lực bão hòa đột ngột lên valve queue $K_5$, buzzer $S_4$ và hiện tượng nghẽn mạch tại trạm hội tụ $S_3$.
 \end{itemize}

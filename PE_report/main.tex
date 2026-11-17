@@ -5,6 +5,7 @@
 % Preamble Configurations
 % ========================================
 \usepackage{codespace}
+\setmainfont{Times New Roman}
 \usetikzlibrary{arrows.meta, calc, positioning, shapes}
 
 \setlist[itemize]{label={-}}
@@ -43,17 +44,18 @@ Nguyễn Thái Sơn, 2312968
 \hypersetup{pageanchor=true}
 \pagestyle{plain}
 
+\renewcommand{\abstractname}{Tóm tắt (Abstract)}
 \begin{abstract}
-This report specifies a discrete-event simulation approach for evaluating an orchard Edge AI Gateway that receives sensor data, detects anomalies, performs local alerts or irrigation actions, and synchronizes records with a Cloud server. Part I models the Gateway as a six-station queueing network with finite buffers, probabilistic routing and feedback, and defines workload scenarios, performance metrics and study factors. The evaluation considers local and end-to-end delays, workflow outcomes, throughput, goodput and resource utilization under nominal telemetry and anomaly-storm workloads. Part II describes a configurable simulator based on Source, Process and Sink logical processes, supporting the six required single-queue families and queueing networks. It specifies node states, event handling, routing policies, configuration, measurement, logging and reproducibility, together with deterministic and analytical checks. The document provides the system specification and evaluation plan for subsequent implementation and experiments.
+Báo cáo này trình bày đặc tả mô hình hóa và mô phỏng sự kiện rời rạc (Discrete-Event Simulation -- DES) nhằm đánh giá hiệu năng hệ thống Edge AI Gateway cho vườn sầu riêng. Phần I mô hình hóa Gateway thành mạng hàng đợi sáu trạm với hai nguồn phát tải độc lập (cảm biến vườn và lệnh điều khiển từ Cloud), buffer hữu hạn, định tuyến xác suất và vòng feedback, đồng thời xác định các kịch bản workload, chỉ số hiệu năng và yếu tố khảo sát. Các chỉ số đánh giá gồm độ trễ phản ứng cục bộ và End-to-End, phân phối kết quả xử lý, throughput, goodput và utilization dưới tải ổn định và tải bão sự kiện. Phần II đặc tả kiến trúc bộ mô phỏng khả cấu hình dựa trên ba Logical Process (Source, Process và Sink), hỗ trợ sáu họ hàng đợi đơn chuẩn và mạng hàng đợi tổng quát, cùng giao ước sự kiện, cấu hình JSON, đo lường, ghi log, tính tái lập và các bước verification/validation.
 \end{abstract}
 
 \clearpage
-\renewcommand{\contentsname}{Table of Contents}
+\renewcommand{\contentsname}{Mục lục}
 {\small\tableofcontents}
 \clearpage
 \pagenumbering{arabic}
 \pagestyle{fancy}
-\section*{Contents}
+\section*{Nội dung}
 
 \input{content/part1.tex}
 \input{content/part2.tex}

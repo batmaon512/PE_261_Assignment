@@ -277,7 +277,7 @@ For the Gateway case study, stations execute the state-dependent routing policy:
 \label{sec:configuration-validation}
 \label{sec:configuration}
 
-The simulator accepts a single UTF-8 JSON configuration. Every parameter maps directly to the entity specifications, queueing models, and operational constraints. Missing, out-of-range, or malformed fields reject execution immediately before simulation starts:
+The simulator accepts a JSON configuration. Every parameter maps directly to the entity specifications, queueing models, and operational constraints. Missing, out-of-range, or malformed fields reject execution immediately before simulation starts:
 \begin{itemize}
   \item \textbf{\code{source}:} Workload generator configuration:
     \begin{itemize}[beginpenalty=10000]

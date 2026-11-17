@@ -290,7 +290,7 @@ The team defines four quantitative groups of performance metrics:
 \begin{itemize}
     \item $\lambda$: Average arrival rate of data from orchard sensor nodes (packets/s).
     \item Anomaly probability vector $\mathbf{p}_{\text{anomaly}}=(p_{23},p_{24},p_{25})$: $p_{23}$ is the proportion of normal microclimate data, $p_{24}$ the proportion of abnormal temperature/humidity alerts, and $p_{25}$ the proportion of severe drought or salinity incidents requiring flushing irrigation.
-    \item \textbf{Storm state parameters:} The Markov transition-rate matrix of the MMPP describes the frequency and duration of traffic bursts during heat shock or saltwater flooding; it is specified in Step 7.
+    \item Storm state parameters: The Markov transition-rate matrix of the MMPP describes the frequency and duration of traffic bursts during heat shock or saltwater flooding; it is specified in the selected workload section.
 \end{itemize}
 \subsection{System Parameters}
 \begin{itemize}
@@ -367,7 +367,7 @@ Time deadlines & $D_{\text{react}}$ & $2.0\text{ s}$ & Local emergency intervent
 
 \section{Study Factors}
 The team selects three key factors to sweep. When one factor changes, all other parameters are held fixed at the baseline values in Table~\ref{tab:baseline_params}:
-\begin{enumerate}
+\begin{itemize}
     \item \textbf{Factor 1: Number of AI inference workers ($c_2$) -- investigating edge scalability:}
     \begin{itemize}
         \item \textbf{Purpose:} Investigate the trade-off between multicore processing capacity on the embedded processor, inference delay, and $K_2$ overflow.
@@ -403,7 +403,7 @@ The team selects three key factors to sweep. When one factor changes, all other 
             \item $T_{\text{loop}}$ is affected multiplicatively as the network degrades, due to accumulated RTT, $S_6$ queueing and $p_{66}$ retry cycles; it quickly exceeds the safety threshold, demonstrating the advantage of edge computing for emergency intervention.
         \end{itemize}
     \end{itemize}
-\end{enumerate}
+\end{itemize}
 
 \section{Evaluation Technique and Rationale}
 The evaluation combines modeling the Edge AI Gateway as a queueing network with discrete-event simulation (DES) of that model. DES represents finite queues, shared servers, feedback, ACKs, retransmissions and deadlines.

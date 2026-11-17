@@ -42,9 +42,9 @@ Inserting `luaotfload.aux.set_xheight' in `luaotfload.patch_font'.
 Inserting `luaotfload.rewrite_fontname' in `luaotfload.patch_font'.
 Inserting `tracingstacklevels' in `input_level_string'. (./hcmut_report.cls
 Document Class: hcmut_report 
-(e:/Texlive/texlive/2025/texmf-dist/tex/latex/base/article.cls
+(c:/texlive/2025/texmf-dist/tex/latex/base/article.cls
 Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
-(e:/Texlive/texlive/2025/texmf-dist/tex/latex/base/size12.clo
+(c:/texlive/2025/texmf-dist/tex/latex/base/size12.clo
 File: size12.clo 2025/01/22 v1.4n Standard LaTeX file (size option)
 luaotfload | db : Font names database loaded from E:/Texlive/texlive/2025/texmf-
 var/luatex-cache/generic/names/luaotfload-names.luc.gz)

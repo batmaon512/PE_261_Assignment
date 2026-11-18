@@ -319,11 +319,24 @@ def validate_config_dict(data: Dict[str, Any]) -> SimulationConfig:
     else:
         raise ConfigValidationError(f"run.seed must be in [0, 2^64-1] or null, got {seed_raw!r}")
 
+    save_samples_raw = raw_run.get("save_node_samples", True)
+    if not isinstance(save_samples_raw, bool):
+        raise ConfigValidationError(
+            f"'run.save_node_samples' must be a boolean, got {save_samples_raw!r}"
+        )
+    record_trace_raw = raw_run.get("record_trace", False)
+    if not isinstance(record_trace_raw, bool):
+        raise ConfigValidationError(
+            f"'run.record_trace' must be a boolean, got {record_trace_raw!r}"
+        )
+
     run_cfg = RunConfig(
         horizon=_req_float(raw_run.get("H"), "run.H", gt_zero=True),
         seed=seed,
         replication=_req_int(raw_run.get("replication", 0), "run.replication"),
         output_dir=str(raw_run.get("output_dir", "output")),
+        save_node_samples=save_samples_raw,
+        record_trace=record_trace_raw,
     )
 
     mode = _req_enum(data.get("mode", "gateway" if "gateway" in data else "matrix"), ("matrix", "gateway"), "mode")

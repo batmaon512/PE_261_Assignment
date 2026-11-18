@@ -72,12 +72,15 @@ def _build_link_map(config: SimulationConfig) -> Dict[int, Dict[int, float]]:
 def run_from_config(
     config: SimulationConfig,
     output_dir: Optional[Path] = None,
-    record_trace: bool = False,
+    record_trace: Optional[bool] = None,
     write_outputs: bool = True,
+    save_node_samples: Optional[bool] = None,
     scheduled_arrivals_by_source: Optional[Dict[int, List[Tuple[float, Optional[float]]]]] = None,
 ) -> Dict[str, Any]:
     """Execute a validated SimulationConfig on BkiTevSim."""
     out_path = Path(output_dir or config.run.output_dir)
+    keep_samples = config.run.save_node_samples if save_node_samples is None else save_node_samples
+    keep_trace = config.run.record_trace if record_trace is None else record_trace
     bucket_width = compute_safe_bucket_width(config.run.horizon)
     options = SimulationOptions(
         end_time=config.run.horizon,
@@ -86,7 +89,7 @@ def run_from_config(
     )
     sim = Simulation(options=options)
     rng = StreamManager(master_seed=config.run.seed, replication=config.run.replication)
-    tracker = SimulationTracker(record_trace=record_trace, record_jobs=True)
+    tracker = SimulationTracker(record_trace=keep_trace, record_jobs=True)
     link_map = _build_link_map(config)
 
     source_lps: List[AbstractSourceLP] = []
@@ -116,6 +119,7 @@ def run_from_config(
                 tracker=tracker,
                 routing_row=(config.routing or {}).get(node_cfg.id, {}),
                 link_delays=link_map.get(node_cfg.id, {}),
+                save_samples=keep_samples,
             )
             sim.lps[proc_lp.lp_id] = proc_lp
             process_lps.append(proc_lp)
@@ -163,12 +167,18 @@ def run_from_config(
         write_json_atomic(out_path / "summary.json", summary)
         write_jsonl_atomic(out_path / "jobs.jsonl", (_job_to_dict(j) for j in tracker.jobs))
         write_jsonl_atomic(out_path / "trace.jsonl", tracker.trace)
+        if keep_samples:
+            node_samples = {str(p.lp_id): p.get_samples_dict() for p in process_lps}
+            write_json_atomic(out_path / "node_samples.json", node_samples)
 
     return summary
 
 
 def run_config_file(
-    config_path: Path, output_dir: Optional[Path] = None, record_trace: bool = False
+    config_path: Path,
+    output_dir: Optional[Path] = None,
+    record_trace: Optional[bool] = None,
+    save_node_samples: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Load, validate, and run a JSON config file; write invalid summary on error."""
     try:
@@ -178,18 +188,33 @@ def run_config_file(
         summary = {"status": "invalid", "error": str(exc), "config_path": str(config_path)}
         write_json_atomic(out_path / "summary.json", summary)
         return summary
-    return run_from_config(config, output_dir=output_dir, record_trace=record_trace)
+    return run_from_config(
+        config,
+        output_dir=output_dir,
+        record_trace=record_trace,
+        save_node_samples=save_node_samples,
+    )
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    """CLI entrypoint: python -m edge_gateway.runner <config.json> [-o <out_dir>] [--trace]."""
+    """CLI entrypoint: python -m edge_gateway.runner <config.json> [-o <out_dir>] [--trace] [--no-node-samples]."""
     parser = argparse.ArgumentParser(description="Run Edge AI Gateway DES Simulation.")
     parser.add_argument("config", type=Path, help="Path to JSON config file.")
     parser.add_argument("-o", "--output-dir", type=Path, default=None, help="Output directory override.")
     parser.add_argument("--trace", action="store_true", help="Record full event trace into trace.jsonl.")
+    parser.add_argument(
+        "--no-node-samples",
+        action="store_true",
+        help="Disable per-job node sample lists (use O(1) RunningStats instead).",
+    )
     args = parser.parse_args(argv)
 
-    summary = run_config_file(args.config, output_dir=args.output_dir, record_trace=args.trace)
+    summary = run_config_file(
+        args.config,
+        output_dir=args.output_dir,
+        record_trace=True if args.trace else None,
+        save_node_samples=False if args.no_node_samples else None,
+    )
     if summary.get("status") != "ok":
         print(f"INVALID CONFIG: {summary.get('error')}", file=sys.stderr)
         return 1

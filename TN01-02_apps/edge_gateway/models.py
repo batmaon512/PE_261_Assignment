@@ -137,6 +137,8 @@ class RunConfig:
     seed: int
     replication: int = 0
     output_dir: str = "output"
+    save_node_samples: bool = True
+    record_trace: bool = False
 
 
 @dataclass

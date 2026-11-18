@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
-from dataclasses import asdict
+import statistics
 from typing import Any, Deque, Dict, List, Optional, Tuple
 
 from bkitevsim.core import BkSysCoLogicalProcess, Event
@@ -203,6 +203,7 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         tracker: SimulationTracker,
         routing_row: Optional[Dict[int, float]] = None,
         link_delays: Optional[Dict[int, float]] = None,
+        save_samples: bool = True,
     ) -> None:
         super().__init__(lp_id=config.id)
         self.config = config
@@ -210,12 +211,12 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         self.tracker = tracker
         self.routing_row = routing_row or {}
         self.link_delays = link_delays or {}
+        self.save_samples = save_samples
 
         self.n_srv: int = 0
         self.queue: Deque[Job] = deque()
         self.in_service: Dict[str, Job] = {}
         self._enter_node_times: Dict[int, float] = {}
-        self._start_service_times: Dict[str, float] = {}
 
         # Time-weighted area accumulators
         self.t_last: float = 0.0
@@ -228,9 +229,12 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         self.admitted_count: int = 0
         self.completed_services: int = 0
         self.dropped_count: int = 0
-        self.wait_stats = RunningStats()
-        self.service_stats = RunningStats()
-        self.response_stats = RunningStats()
+        self.wait_samples: List[float] = []
+        self.service_samples: List[float] = []
+        self.response_samples: List[float] = []
+        self.wait_stats: Optional[RunningStats] = None if save_samples else RunningStats()
+        self.service_stats: Optional[RunningStats] = None if save_samples else RunningStats()
+        self.response_stats: Optional[RunningStats] = None if save_samples else RunningStats()
 
     async def coroutine_run(self) -> None:
         if self._event_loop is not None:
@@ -256,13 +260,19 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         job.lifecycle_state = "SERVICE"
         service_id = f"{self.lp_id}-{job.job_id}-{job.visit_id}"
         self.in_service[service_id] = job
-        self._start_service_times[service_id] = t_now
 
         enter_t = self._enter_node_times.get(job.job_id, t_now)
-        self.wait_stats.add(t_now - enter_t)
+        wait_t = t_now - enter_t
+        if self.save_samples:
+            self.wait_samples.append(wait_t)
+        elif self.wait_stats is not None:
+            self.wait_stats.add(wait_t)
 
         dt_srv = self._sample_service_time(job)
-        self.service_stats.add(dt_srv)
+        if self.save_samples:
+            self.service_samples.append(dt_srv)
+        elif self.service_stats is not None:
+            self.service_stats.add(dt_srv)
         self.send_event(
             Event(
                 timestamp=t_now + dt_srv,
@@ -325,17 +335,20 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         self.n_srv -= 1
         service_id = event.payload["service_id"]
         completed_job = self.in_service.pop(service_id)
-        self._start_service_times.pop(service_id, None)
         enter_t = self._enter_node_times.pop(completed_job.job_id, t_now)
-        self.response_stats.add(t_now - enter_t)
+        resp_t = t_now - enter_t
+        if self.save_samples:
+            self.response_samples.append(resp_t)
+        elif self.response_stats is not None:
+            self.response_stats.add(resp_t)
         self.completed_services += 1
 
         # Promote next waiting job only when queue is non-empty
-        if self.queue:
+        if len(self.queue) > 0:
             next_job = self._pop_next_queued()
             self._start_service(next_job, t_now)
 
-        # Approach A: ALWAYS route and forward completed_job
+        # Route and forward completed_job
         next_lp_id = self.on_service_complete(completed_job, t_now)
         if next_lp_id is not None:
             completed_job.lifecycle_state = "TRANSIT"
@@ -378,6 +391,22 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         )
         loss_prob = self.dropped_count / self.arrivals_count if self.arrivals_count > 0 else 0.0
 
+        def _summary_pair(
+            samples: List[float], stats: Optional[RunningStats]
+        ) -> Tuple[float, float]:
+            if self.save_samples:
+                if not samples:
+                    return 0.0, 0.0
+                m = statistics.fmean(samples)
+                v = statistics.variance(samples) if len(samples) > 1 else 0.0
+                return m, v
+            assert stats is not None
+            return stats.mean, stats.variance
+
+        mean_wait, var_wait = _summary_pair(self.wait_samples, self.wait_stats)
+        mean_svc, var_svc = _summary_pair(self.service_samples, self.service_stats)
+        mean_resp, var_resp = _summary_pair(self.response_samples, self.response_stats)
+
         return {
             "lp_id": self.lp_id,
             "name": self.config.name,
@@ -392,11 +421,24 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
             "mean_occupancy": mean_l,
             "mean_busy_servers": mean_busy_servers,
             "utilization": utilization,
-            "mean_wait_time": self.wait_stats.mean,
-            "mean_service_time": self.service_stats.mean,
-            "mean_response_time": self.response_stats.mean,
+            "mean_wait_time": mean_wait,
+            "var_wait_time": var_wait,
+            "mean_service_time": mean_svc,
+            "var_service_time": var_svc,
+            "mean_response_time": mean_resp,
+            "var_response_time": var_resp,
             "in_queue_at_end": len(self.queue),
             "in_service_at_end": len(self.in_service),
+        }
+
+    def get_samples_dict(self) -> Dict[str, Any]:
+        """Return per-job timing sample lists recorded at this node."""
+        return {
+            "lp_id": self.lp_id,
+            "name": self.config.name,
+            "wait_times": self.wait_samples,
+            "service_times": self.service_samples,
+            "response_times": self.response_samples,
         }
 
 

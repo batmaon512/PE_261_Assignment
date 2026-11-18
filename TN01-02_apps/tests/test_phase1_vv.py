@@ -102,7 +102,9 @@ def _run_replications(raw_cfg: dict, num_reps: int = 5) -> List[dict]:
         cfg_dict = dict(raw_cfg)
         cfg_dict["run"] = {**raw_cfg["run"], "replication": rep}
         cfg = validate_config_dict(cfg_dict)
-        results.append(run_from_config(cfg, record_trace=False, write_outputs=False))
+        results.append(
+            run_from_config(cfg, record_trace=False, write_outputs=False, save_node_samples=False)
+        )
     return results
 
 
@@ -273,6 +275,40 @@ class TestPhase1VV(unittest.TestCase):
         summary_pop = run_from_config(cfg_pop, write_outputs=False)
         self.assertLessEqual(summary_pop["source_stats"][0]["active_jobs"], 2)
         self.assertTrue(summary_pop["verification"]["conservation_ok"])
+
+    def test_save_node_samples_and_visualize(self) -> None:
+        import json
+        import tempfile
+        from edge_gateway.visualize import plot_node_timings
+
+        raw = _make_single_queue_dict(lam=3.0, mu=5.0, servers=1, capacity="inf", horizon=50.0, seed=9)
+        cfg = validate_config_dict(raw)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dir_on = Path(tmp) / "on"
+            dir_off = Path(tmp) / "off"
+            res_on = run_from_config(cfg, output_dir=dir_on, write_outputs=True, save_node_samples=True)
+            res_off = run_from_config(cfg, output_dir=dir_off, write_outputs=True, save_node_samples=False)
+
+            self.assertTrue((dir_on / "node_samples.json").exists())
+            self.assertFalse((dir_off / "node_samples.json").exists())
+
+            # Both sample-list mode and RunningStats mode must produce identical mean & variance
+            s_on = res_on["node_stats"][1]
+            s_off = res_off["node_stats"][1]
+            self.assertAlmostEqual(s_on["mean_wait_time"], s_off["mean_wait_time"], places=9)
+            self.assertAlmostEqual(s_on["var_wait_time"], s_off["var_wait_time"], places=9)
+            self.assertAlmostEqual(s_on["mean_service_time"], s_off["mean_service_time"], places=9)
+            self.assertAlmostEqual(s_on["var_service_time"], s_off["var_service_time"], places=9)
+            self.assertAlmostEqual(s_on["mean_response_time"], s_off["mean_response_time"], places=9)
+            self.assertAlmostEqual(s_on["var_response_time"], s_off["var_response_time"], places=9)
+
+            samples = json.loads((dir_on / "node_samples.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(samples["1"]["response_times"]), s_on["completed_services"])
+
+            plots = plot_node_timings(dir_on, node_ids=[1], metric="all")
+            self.assertEqual(len(plots), 1)
+            self.assertTrue(plots[0].exists())
 
 
 if __name__ == "__main__":

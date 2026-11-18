@@ -36,3 +36,6 @@ PE_report/build/
 *.swp
 *.tmp
 *.log
+
+# Local docs
+tai_docs/

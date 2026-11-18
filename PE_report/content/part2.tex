@@ -317,7 +317,7 @@ Dựa trên hai lớp trừu tượng trên, các thực thể trong mạng Gate
   \item \textbf{\code{ValveControllerLP} ($S_5$, $M/M/1/K_5$, kế thừa \code{AbstractProcessLP}):}
     Nhận job \code{INTERVENTION} từ $S_2$, job retry từ chính $S_5$, và job \code{CMD} từ $S_6$. Nếu đầy $K_5$, \code{on\_admission\_fail} từ chối job (gán $O_2$ với \code{SENSOR}, \code{CMD\_REJECTED} với \code{CMD}). Khi \textrm{END\_SERVICE}, kiểm tra mốc \code{valve\_start\_time} và thực hiện rẽ nhánh theo $(p_{55}, p_{54}, p_{53})$:
     \begin{itemize}[beginpenalty=10000]
-      \item Nhánh $p_{55}$ (chưa có ACK): Tăng \code{job.valve\_retries += 1}. Nếu \code{valve\_retries > r\_v} hoặc \code{t\_now - valve\_start\_time > T\_v}, dừng tự lặp và chuyển sang escalate tới $S_4$ (với \code{SENSOR}) hoặc ghi log thất bại về $S_3$; ngược lại, tự gửi \textrm{ARRIVAL} về $S_5$.
+      \item Nhánh $p_{55}$ (chưa có ACK): Tăng \code{job.valve\_retries += 1}. Nếu \code{valve\_retries > r\_v} rồi \code{t\_now - valve\_start\_time > T\_v}, dừng tự lặp và chuyển sang escalate tới $S_4$ (với \code{SENSOR}) hoặc ghi log thất bại về $S_3$; ngược lại, tự gửi \textrm{ARRIVAL} về $S_5$.
       \item Nhánh $p_{54}$ (Escalate): Cập nhật \code{action\_status = ESCALATED} và gửi \textrm{ARRIVAL} sang $S_4$.
       \item Nhánh $p_{53}$ (Thành công): Ghi nhận \code{t\_react}, cập nhật \code{action\_status = INTERVENED}, đặt \code{flow\_class = LOG\_UPLINK} và gửi \textrm{ARRIVAL} về $S_3$.
     \end{itemize}

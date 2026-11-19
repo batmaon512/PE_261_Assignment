@@ -310,12 +310,12 @@ Hệ thống chỉ số hiệu năng được chia thành bốn nhóm định l�
         \item $\mu_5$ (Valve \& Pump Controller): Tốc độ truyền lệnh điều khiển và xác lập trạng thái đóng/mở van điện từ hoặc relay bơm.
         \item $\mu_6$ (Cloud Processing \& Network): Tốc độ đồng bộ bản tin MQTT/HTTP POST qua mạng diện rộng (4G/NB-IoT) và xử lý xác nhận tại Cloud.
     \end{itemize}
-    \item \textbf{Queue và buffer capacities ($K_i$):}
+    \item \textbf{Queue và buffer capacities ($B_i$):}
     \begin{itemize}
-        \item $K_1$ (Receive Ring Buffer): Bộ đệm vòng trên RAM Gateway giúp hạn chế drop gói khi cảm biến phát đồng thời.
-        \item $K_2$ (AI task queue): Giới hạn số khung dữ liệu chờ AI inference.
-        \item $K_3$ (Flash write buffer): Dung lượng queue lưu trữ bản ghi trạng thái trước khi đồng bộ lên Cloud.
-        \item $K_5$ (Actuator command queue): Giới hạn số lệnh điều khiển van/bơm chờ thực thi tuần tự.
+        \item $B_1$ (Receive Ring Buffer): Bộ đệm vòng trên RAM Gateway giúp hạn chế drop gói khi cảm biến phát đồng thời.
+        \item $B_2$ (AI task queue): Giới hạn số khung dữ liệu chờ AI inference.
+        \item $B_3$ (Flash write buffer): Dung lượng queue lưu trữ bản ghi trạng thái trước khi đồng bộ lên Cloud.
+        \item $B_5$ (Actuator command queue): Giới hạn số lệnh điều khiển van/bơm chờ thực thi tuần tự.
     \end{itemize}
     \item \textbf{Parallel service channels ($c_i$):} Cấu hình phần cứng tương ứng: $c_1=1$ (1 chip thu LoRa), $c_2$ (số worker inference đồng thời), $c_3=1$ (1 luồng Flash I/O), $c_4=1$ (1 bộ điều khiển cảnh báo), $c_5=1$ (1 bus điều khiển chấp hành), $c_6$ (số worker đồng bộ trên Cloud).
     \item \textbf{Tham số điều khiển, timeout, lỗi và deadline:}
@@ -349,10 +349,10 @@ Service rate & $\mu_1$ & $50.0\text{ s}^{-1}$ ($1/\mu_1=20\text{ ms}$) & Parse v
  & $\mu_4$ & $100.0\text{ s}^{-1}$ ($1/\mu_4=10\text{ ms}$) & Kích hoạt buzzer/đèn tại chỗ \\
  & $\mu_5$ & $2.0\text{ s}^{-1}$ ($1/\mu_5=500\text{ ms}$) & Trễ cơ học van điện từ và chờ relay \\
  & $\mu_6$ & $5.0\text{ s}^{-1}$ ($1/\mu_6=200\text{ ms}$) & RTT mạng 4G và xử lý xác nhận Cloud \\
-Buffer capacity & $K_1$ & 32 gói & Ring Buffer phần cứng LoRa \\
- & $K_2$ & 16 gói & AI inference waiting queue \\
- & $K_3$ & 64 bản ghi & Buffer Flash cục bộ trước khi đồng bộ Cloud \\
- & $K_5$ & 8 lệnh & Queue lệnh chấp hành tưới \\
+Buffer capacity & $B_1$ & 32 gói & Ring Buffer phần cứng LoRa \\
+ & $B_2$ & 16 gói & AI inference waiting queue \\
+ & $B_3$ & 64 bản ghi & Buffer Flash cục bộ trước khi đồng bộ Cloud \\
+ & $B_5$ & 8 lệnh & Queue lệnh chấp hành tưới \\
 Parallel channels & $c_2$ & 2 workers & Hai worker inference đồng thời tại Edge \\
  & $c_6$ & 4 workers & Năng lực xử lý đồng thời tại Cloud Server \\
 Routing prob. & $p_{\text{err}}$ & $0.05$ ($5\%$) & Tỷ lệ mất gói vô tuyến do suy hao kênh \\

@@ -98,7 +98,7 @@
     "seed": 123,
     "replication": 0,
     "output_dir": "output/gateway_nonblocking",
-    "save_node_samples": false,
-    "record_trace": false
+    "save_node_samples": true,
+    "record_trace": true
   }
 }

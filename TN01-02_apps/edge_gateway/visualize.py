@@ -95,10 +95,18 @@ def plot_node_timings(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    """CLI entrypoint: python -m edge_gateway.visualize <run_dir> [--nodes 1 2] [--metric all]."""
+    """CLI entrypoint: python -m edge_gateway.visualize <run_dir> [--nodes 1 2 | -all] [--metric all]."""
     parser = argparse.ArgumentParser(description="Visualize per-node job timings from node_samples.json.")
     parser.add_argument("run_dir", type=Path, help="Simulation output directory containing node_samples.json.")
     parser.add_argument("--nodes", type=int, nargs="*", default=None, help="Node IDs to plot (default: all).")
+    parser.add_argument(
+        "-a",
+        "--all",
+        "-all",
+        action="store_true",
+        dest="all_nodes",
+        help="Plot all nodes in node_samples.json.",
+    )
     parser.add_argument(
         "--metric",
         choices=["all", "wait", "service", "response"],
@@ -111,7 +119,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     paths = plot_node_timings(
         run_dir=args.run_dir,
-        node_ids=args.nodes,
+        node_ids=None if args.all_nodes else args.nodes,
         metric=args.metric,
         out_dir=args.out_dir,
         show=args.show,

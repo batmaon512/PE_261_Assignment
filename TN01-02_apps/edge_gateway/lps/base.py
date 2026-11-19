@@ -407,9 +407,20 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         mean_svc, var_svc = _summary_pair(self.service_samples, self.service_stats)
         mean_resp, var_resp = _summary_pair(self.response_samples, self.response_stats)
 
+        servers_val: Any = "inf" if math.isinf(self.config.servers) else int(self.config.servers)
+        capacity_val: Any = "inf" if math.isinf(self.config.capacity) else int(self.config.capacity)
+
         return {
             "lp_id": self.lp_id,
             "name": self.config.name,
+            "config": {
+                "mu": self.config.mu,
+                "service_dist": self.config.service_dist,
+                "servers": servers_val,
+                "capacity": capacity_val,
+                "discipline": self.config.discipline,
+                "overflow_policy": self.config.overflow_policy,
+            },
             "arrivals": self.arrivals_count,
             "admitted": self.admitted_count,
             "completed_services": self.completed_services,

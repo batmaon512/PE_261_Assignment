@@ -14,6 +14,17 @@ from bkitevsim.core import Simulation, SimulationOptions
 
 from .config_loader import ConfigValidationError, load_config
 from .lps.base import AbstractProcessLP, AbstractSourceLP, SimulationTracker, SinkLP
+from .lps.gateway import (
+    BuzzerLP,
+    CloudSyncLP,
+    CommandSourceLP,
+    EdgeAILP,
+    GatewaySinkLP,
+    LoRaReceiverLP,
+    SensorSourceLP,
+    StorageLP,
+    ValveControllerLP,
+)
 from .models import Job, SimulationConfig
 from .rng import StreamManager
 
@@ -127,7 +138,69 @@ def run_from_config(
         sink_lp = SinkLP(config=config.sink, tracker=tracker)
         sim.lps[sink_lp.lp_id] = sink_lp
     else:
-        raise NotImplementedError("Gateway mode LPs will be implemented in Phase 2")
+        gw = config.gateway
+        if gw is None:
+            raise ConfigValidationError("Gateway mode requires 'gateway' configuration")
+
+        inv_station = {lp_id: name for name, lp_id in gw.station_map.items()}
+        for req_name in ("S1", "S2", "S3", "S4", "S5", "S6"):
+            if req_name not in gw.station_map:
+                raise ConfigValidationError(f"gateway.station_map missing '{req_name}'")
+
+        for src_cfg in config.sources:
+            sched = (
+                scheduled_arrivals_by_source.get(src_cfg.id)
+                if scheduled_arrivals_by_source
+                else None
+            )
+            src_cls = CommandSourceLP if src_cfg.job_type == "CMD" else SensorSourceLP
+            src_lp = src_cls(
+                config=src_cfg,
+                horizon=config.run.horizon,
+                rng=rng,
+                tracker=tracker,
+                scheduled_arrivals=sched,
+            )
+            sim.lps[src_lp.lp_id] = src_lp
+            source_lps.append(src_lp)
+
+        station_cls_map = {
+            "S1": LoRaReceiverLP,
+            "S2": EdgeAILP,
+            "S3": StorageLP,
+            "S4": BuzzerLP,
+            "S5": ValveControllerLP,
+        }
+        for node_cfg in config.nodes:
+            station_name = inv_station.get(node_cfg.id)
+            if station_name == "S6":
+                proc_lp: AbstractProcessLP = CloudSyncLP(
+                    config=node_cfg,
+                    gw=gw,
+                    sink_id=config.sink.id,
+                    rng=rng,
+                    tracker=tracker,
+                    link_delays=link_map.get(node_cfg.id, {}),
+                    save_samples=keep_samples,
+                )
+            elif station_name in station_cls_map:
+                proc_lp = station_cls_map[station_name](
+                    config=node_cfg,
+                    gw=gw,
+                    rng=rng,
+                    tracker=tracker,
+                    link_delays=link_map.get(node_cfg.id, {}),
+                    save_samples=keep_samples,
+                )
+            else:
+                raise ConfigValidationError(
+                    f"Node {node_cfg.id} is not mapped to S1..S6 in gateway.station_map"
+                )
+            sim.lps[proc_lp.lp_id] = proc_lp
+            process_lps.append(proc_lp)
+
+        sink_lp = GatewaySinkLP(config=config.sink, gw=gw, tracker=tracker)
+        sim.lps[sink_lp.lp_id] = sink_lp
 
     sim_stats = sim.run()
 

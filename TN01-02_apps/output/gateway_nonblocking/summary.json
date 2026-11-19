@@ -1,0 +1,300 @@
+{
+  "status": "ok",
+  "mode": "gateway",
+  "run": {
+    "horizon": 2000.0,
+    "seed": 123,
+    "replication": 0,
+    "output_dir": "output/gateway_nonblocking",
+    "save_node_samples": false,
+    "record_trace": false
+  },
+  "bucket_width": 3,
+  "dispatcher_stats": {
+    "events_processed": 212422,
+    "coroutines_scheduled": 0,
+    "context_switches": 0,
+    "wall_time": 6.097171800007345
+  },
+  "source_stats": {
+    "10": {
+      "lp_id": 10,
+      "generated_count": 20143,
+      "active_jobs": 4
+    },
+    "11": {
+      "lp_id": 11,
+      "generated_count": 938,
+      "active_jobs": 1
+    }
+  },
+  "node_stats": {
+    "1": {
+      "lp_id": 1,
+      "name": "S1_LoRaReceiver",
+      "config": {
+        "mu": 50.0,
+        "service_dist": "exponential",
+        "servers": 1,
+        "capacity": "inf",
+        "discipline": "FIFO",
+        "overflow_policy": "DROP"
+      },
+      "arrivals": 20143,
+      "admitted": 20143,
+      "completed_services": 20143,
+      "dropped": 0,
+      "loss_probability": 0.0,
+      "area_q": 97.8558259100254,
+      "area_busy": 403.63805317813313,
+      "mean_queue_length": 0.0489279129550127,
+      "mean_occupancy": 0.2507469395440793,
+      "mean_busy_servers": 0.20181902658906656,
+      "utilization": 0.20181902658906656,
+      "mean_wait_time": 0.004858056193716154,
+      "var_wait_time": 0.00020838321824239041,
+      "mean_service_time": 0.020038626479578672,
+      "var_service_time": 0.0003969112960938041,
+      "mean_response_time": 0.024896682673293827,
+      "var_response_time": 0.0005984739833433525,
+      "in_queue_at_end": 0,
+      "in_service_at_end": 0
+    },
+    "2": {
+      "lp_id": 2,
+      "name": "S2_EdgeAI",
+      "config": {
+        "mu": 12.5,
+        "service_dist": "exponential",
+        "servers": 2,
+        "capacity": "inf",
+        "discipline": "FIFO",
+        "overflow_policy": "DROP"
+      },
+      "arrivals": 19109,
+      "admitted": 19109,
+      "completed_services": 19107,
+      "dropped": 0,
+      "loss_probability": 0.0,
+      "area_q": 239.44198178285973,
+      "area_busy": 1513.12935864953,
+      "mean_queue_length": 0.11972099089142986,
+      "mean_occupancy": 0.876285670216195,
+      "mean_busy_servers": 0.756564679324765,
+      "utilization": 0.3782823396623825,
+      "mean_wait_time": 0.012530325071058645,
+      "var_wait_time": 0.0014620744763638733,
+      "mean_service_time": 0.07919430979011355,
+      "var_service_time": 0.006240268499990386,
+      "mean_response_time": 0.09171297744009815,
+      "var_response_time": 0.00771192431747382,
+      "in_queue_at_end": 0,
+      "in_service_at_end": 2
+    },
+    "3": {
+      "lp_id": 3,
+      "name": "S3_Storage",
+      "config": {
+        "mu": 40.0,
+        "service_dist": "exponential",
+        "servers": 1,
+        "capacity": "inf",
+        "discipline": "FIFO",
+        "overflow_policy": "DROP"
+      },
+      "arrivals": 20044,
+      "admitted": 20044,
+      "completed_services": 20044,
+      "dropped": 0,
+      "loss_probability": 0.0,
+      "area_q": 164.89960351380353,
+      "area_busy": 496.0005099726751,
+      "mean_queue_length": 0.08244980175690177,
+      "mean_occupancy": 0.3304500567432393,
+      "mean_busy_servers": 0.24800025498633754,
+      "utilization": 0.24800025498633754,
+      "mean_wait_time": 0.008226881037407876,
+      "var_wait_time": 0.00046119718381370877,
+      "mean_service_time": 0.024745585211169253,
+      "var_service_time": 0.0006264331832178658,
+      "mean_response_time": 0.03297246624857681,
+      "var_response_time": 0.0010851987488895373,
+      "in_queue_at_end": 0,
+      "in_service_at_end": 0
+    },
+    "4": {
+      "lp_id": 4,
+      "name": "S4_Buzzer",
+      "config": {
+        "mu": 100.0,
+        "service_dist": "exponential",
+        "servers": 1,
+        "capacity": "inf",
+        "discipline": "FIFO",
+        "overflow_policy": "DROP"
+      },
+      "arrivals": 1200,
+      "admitted": 1200,
+      "completed_services": 1200,
+      "dropped": 0,
+      "loss_probability": 0.0,
+      "area_q": 0.03961924161967545,
+      "area_busy": 12.430062913936816,
+      "mean_queue_length": 1.9809620809837724e-05,
+      "mean_occupancy": 0.006234841077778245,
+      "mean_busy_servers": 0.006215031456968408,
+      "utilization": 0.006215031456968408,
+      "mean_wait_time": 3.301603468306287e-05,
+      "var_wait_time": 7.118709453379984e-07,
+      "mean_service_time": 0.010358385761612443,
+      "var_service_time": 0.00010229141959803527,
+      "mean_response_time": 0.010391401796297075,
+      "var_response_time": 0.00010295545553316382,
+      "in_queue_at_end": 0,
+      "in_service_at_end": 0
+    },
+    "5": {
+      "lp_id": 5,
+      "name": "S5_ValveController",
+      "config": {
+        "mu": 2.0,
+        "service_dist": "exponential",
+        "servers": 1,
+        "capacity": "inf",
+        "discipline": "FIFO",
+        "overflow_policy": "DROP"
+      },
+      "arrivals": 3001,
+      "admitted": 3001,
+      "completed_services": 3000,
+      "dropped": 0,
+      "loss_probability": 0.0,
+      "area_q": 4490.994705646284,
+      "area_busy": 1530.546818254097,
+      "mean_queue_length": 2.245497352823142,
+      "mean_occupancy": 3.010770761950191,
+      "mean_busy_servers": 0.7652734091270484,
+      "utilization": 0.7652734091270484,
+      "mean_wait_time": 1.4964994020813964,
+      "var_wait_time": 3.4452498385601333,
+      "mean_service_time": 0.5101371770590786,
+      "var_service_time": 0.25059403600106617,
+      "mean_response_time": 2.0071574730754884,
+      "var_response_time": 3.7196507314097618,
+      "in_queue_at_end": 0,
+      "in_service_at_end": 1,
+      "branch_stats": {
+        "total_completed_branches": 3000,
+        "counts": {
+          "retry_S5": 164,
+          "escalate_S4": 197,
+          "success_S3": 2639
+        },
+        "empirical_probs": {
+          "p55_empirical": 0.05466666666666667,
+          "p54_empirical": 0.06566666666666666,
+          "p53_empirical": 0.8796666666666667
+        }
+      }
+    },
+    "6": {
+      "lp_id": 6,
+      "name": "S6_CloudSync",
+      "config": {
+        "mu": 5.0,
+        "service_dist": "exponential",
+        "servers": 4,
+        "capacity": "inf",
+        "discipline": "FIFO",
+        "overflow_policy": "DROP"
+      },
+      "arrivals": 22155,
+      "admitted": 22155,
+      "completed_services": 22153,
+      "dropped": 0,
+      "loss_probability": 0.0,
+      "area_q": 572.1382028239666,
+      "area_busy": 4412.9520736586,
+      "mean_queue_length": 0.2860691014119833,
+      "mean_occupancy": 2.4925451382412835,
+      "mean_busy_servers": 2.2064760368293,
+      "utilization": 0.551619009207325,
+      "mean_wait_time": 0.02582433774876868,
+      "var_wait_time": 0.0049715505445090055,
+      "mean_service_time": 0.1991994840620214,
+      "var_service_time": 0.039526781491942796,
+      "mean_response_time": 0.22500538991418195,
+      "var_response_time": 0.04433656281493121,
+      "in_queue_at_end": 0,
+      "in_service_at_end": 2
+    }
+  },
+  "sink_stats": {
+    "lp_id": 99,
+    "completed_count": 20042,
+    "throughput": 10.021,
+    "mean_sojourn_time": 0.6937686731078794,
+    "var_sojourn_time": 1.1663038447050558,
+    "sensor_total": 20143,
+    "sensor_completed": 19105,
+    "sensor_unfinished": 4,
+    "outcomes": {
+      "O1": 1034,
+      "O2": 0,
+      "O3": 121,
+      "O4": 0,
+      "O5": 0,
+      "O6": 695,
+      "O7": 18289
+    },
+    "outcome_probs": {
+      "O1": 0.051332969269721494,
+      "O2": 0.0,
+      "O3": 0.00600704959539294,
+      "O4": 0.0,
+      "O5": 0.0,
+      "O6": 0.03450330139502557,
+      "O7": 0.9079580995879462
+    },
+    "goodput": 9.1445,
+    "T_react": {
+      "count": 2902,
+      "mean": 1.4971991092933825,
+      "variance": 3.4587832974563417,
+      "p95": 5.640288588131745,
+      "p99": 8.12563681243887
+    },
+    "T_total": {
+      "count": 19105,
+      "mean": 0.5967096036847471,
+      "variance": 0.8282620445631954,
+      "p95": 1.9435121543199099,
+      "p99": 5.340520881507205
+    },
+    "T_loop": {
+      "count": 937,
+      "mean": 2.4011901826066193,
+      "variance": 3.8813161830171787,
+      "p95": 6.389164111463696,
+      "p99": 8.686048359374881
+    },
+    "cmd_stats": {
+      "total": 938,
+      "completed": 937,
+      "rejected": 0,
+      "cancelled": 0,
+      "log_dropped": 0,
+      "unfinished": 1,
+      "success_rate": 0.9989339019189766
+    }
+  },
+  "verification": {
+    "causality_ok": true,
+    "conservation_ok": true,
+    "n_generated": 21081,
+    "n_terminal": 21076,
+    "n_waiting": 0,
+    "n_in_service": 5,
+    "n_in_transit": 0
+  }
+}

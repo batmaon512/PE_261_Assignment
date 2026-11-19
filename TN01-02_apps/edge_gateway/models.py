@@ -18,6 +18,7 @@ class Job:
 
     # Workload regime at creation (used by MMPP-2)
     markov_state: int = 0
+    branch_profile: Optional[Tuple[float, float, float]] = None
 
     # Journey state across Gateway stations
     ai_decision: str = "NONE"  # "NONE", "NORMAL", "ALERT", "INTERVENTION"

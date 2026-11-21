@@ -344,7 +344,7 @@ Hệ thống chỉ số hiệu năng được chia thành bốn nhóm định l�
 Arrival rate & $\lambda$ & $5.0\text{ gói/s}$ & Tải giám sát định kỳ toàn vườn (Source 1) \\
  & $\lambda_{\text{cmd}}$ & $0.5\text{ lệnh/s}$ & Tải lệnh điều khiển từ xa (Source 2) \\
 Service rate & $\mu_1$ & $50.0\text{ s}^{-1}$ ($1/\mu_1=20\text{ ms}$) & Parse và giải mã gói LoRaWAN \\
- & $\mu_2$ & $12.5\text{ s}^{-1}$ ($1/\mu_2=80\text{ ms}$) & Anomaly AI inference trên 1 worker \\
+ & $\mu_2$ & $12.5\text{ s}^{-1}$ mỗi worker ($1/\mu_2=80\text{ ms}$) & Anomaly AI inference; baseline dùng $c_2=2$ trên phần cứng có tổng năng lực $C_{\text{AI}}=c_2\mu_2=25.0\text{ s}^{-1}$ \\
  & $\mu_3$ & $40.0\text{ s}^{-1}$ ($1/\mu_3=25\text{ ms}$) & Ghi Flash cục bộ qua SPI \\
  & $\mu_4$ & $100.0\text{ s}^{-1}$ ($1/\mu_4=10\text{ ms}$) & Kích hoạt buzzer/đèn tại chỗ \\
  & $\mu_5$ & $2.0\text{ s}^{-1}$ ($1/\mu_5=500\text{ ms}$) & Trễ cơ học van điện từ và chờ relay \\
@@ -353,7 +353,7 @@ Buffer capacity & $B_1$ & 32 gói & Ring Buffer phần cứng LoRa \\
  & $B_2$ & 16 gói & AI inference waiting queue \\
  & $B_3$ & 64 bản ghi & Buffer Flash cục bộ trước khi đồng bộ Cloud \\
  & $B_5$ & 8 lệnh & Queue lệnh chấp hành tưới \\
-Parallel channels & $c_2$ & 2 workers & Hai worker inference đồng thời tại Edge \\
+Parallel channels & $c_2$ & 2 workers & Hai worker inference đồng thời tại Edge (chia sẻ $C_{\text{AI}}=25.0\text{ s}^{-1}$); thay đổi $c_2$ phải đi kèm $\mu_2$ \\
  & $c_6$ & 4 workers & Năng lực xử lý đồng thời tại Cloud Server \\
 Routing prob. & $p_{\text{err}}$ & $0.05$ ($5\%$) & Tỷ lệ mất gói vô tuyến do suy hao kênh \\
  & $p_{23},p_{24},p_{25}$ & $0.85,0.05,0.10$ & $85\%$ bình thường, $5\%$ cảnh báo, $10\%$ tưới \\
@@ -368,13 +368,19 @@ Deadlines & $D_{\text{react}}$ & $2.0\text{ s}$ & Ngưỡng trễ can thiệp kh
 % ============================================================
 \section{Các Yếu tố Khảo sát (Study Factors)}
 % ============================================================
-Ba yếu tố chính được lựa chọn để quét giá trị. Khi thay đổi một yếu tố, các tham số còn lại được giữ cố định theo Bảng~\ref{tab:baseline_params}:
+Ba yếu tố chính được lựa chọn để quét giá trị. Khi thay đổi một yếu tố, các tham số còn lại được giữ cố định theo Bảng~\ref{tab:baseline_params}, ngoại trừ $\mu_2$ được điều chỉnh theo $\mu_2(c_2)=C_{\text{AI}}/c_2$ khi quét Yếu tố~1; riêng yếu tố 1 là một cặp tham số bị ràng buộc bởi phần cứng:
 \begin{itemize}
-    \item \textbf{Yếu tố 1: Số lượng AI inference workers ($c_2$) -- khảo sát khả năng mở rộng tại Edge:}
+    \item \textbf{Yếu tố 1: Chiến lược phân bổ worker AI trên phần cứng cố định $(c_2,\mu_2(c_2))$:}
     \begin{itemize}
-        \item \textbf{Mục đích:} Đánh giá trade-off giữa năng lực xử lý đa nhân trên vi xử lý nhúng, độ trễ inference và tỷ lệ tràn $K_2$.
-        \item \textbf{Các mức giá trị:} $c_2\in\{1,2,4\}$ parallel workers.
-        \item \textbf{Giả thuyết:} Với $c_2=1$, $S_2$ trở thành bottleneck lớn nhất và $\rho_2$ tăng mạnh khi tải cao, làm tăng $T_{\text{react}}$ và gây drop gói tại $K_2$. Tăng $c_2$ lên 2 hoặc 4 giúp giải tỏa $K_2$ nhanh chóng, chuyển áp lực chính về trạm hội tụ $S_3$.
+        \item \textbf{Giả định phần cứng:} AI Node có tổng năng lực xử lý cố định $C_{\text{AI}}=25.0\text{ s}^{-1}$. Do đó, tốc độ của mỗi worker được tính theo
+        \[
+            \mu_2(c_2)=\frac{C_{\text{AI}}}{c_2},
+            \qquad c_2\mu_2(c_2)=C_{\text{AI}}.
+        \]
+        Mô hình hiện tại không mô phỏng context switching hoặc tranh chấp bộ nhớ, nên không tự ý thêm hệ số suy giảm $\eta(c_2)$.
+        \item \textbf{Các mức giá trị:} $(c_2,\mu_2)\in\{(1,25.0),(2,12.5),(4,6.25)\}$, trong đó $\mu_2$ có đơn vị $\text{s}^{-1}$ mỗi worker.
+        \item \textbf{Mục đích:} Đánh giá cách chia sẻ cùng một năng lực phần cứng giữa các mức song song khác nhau, thông qua $T_{\text{react}}$, $\overline{L}_{q,2}$, $\rho_2$, $P_{\text{loss},2}$ và $X_{\text{good}}$, thay vì giả định tăng worker đồng nghĩa có thêm phần cứng.
+        \item \textbf{Giả thuyết:} $c_2=1$ có service time mỗi job thấp hơn nhưng chỉ có một server; $c_2=4$ có nhiều server hơn nhưng service time mỗi worker dài hơn. Vì tổng năng lực được giữ cố định, không được kết luận trước rằng $c_2=4$ luôn tốt nhất; cấu hình tối ưu phải được xác định từ các response đo được.
     \end{itemize}
     \item \textbf{Yếu tố 2: Kích thước buffer chấp hành ($K_5$) -- trade-off giữa $P(O_2)$ và $T_{\text{react}}$:}
     \begin{itemize}

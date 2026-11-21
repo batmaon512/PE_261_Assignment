@@ -113,7 +113,7 @@ Mỗi loại node mô phỏng đóng gói cấu hình tham số, không gian tr�
   \item \textbf{Process Node ($A/S/c/B$):}
     \begin{itemize}[beginpenalty=10000]
       \item \textbf{Tham số cấu hình:}\\
-        Tốc độ phục vụ $\mu$, phân phối service time (\code{service\_dist}: $\sim\text{Exp}(\mu)$), số kênh phục vụ song song $c \ge 1$ (hoặc $c = \infty$), tổng dung lượng node $B \ge c$ (hoặc $B = \infty$, xác định kích thước hàng chờ $B - c$), kỷ luật hàng đợi (\code{discipline}: FIFO), và chính sách tràn buffer (\code{overflow\_policy}: \code{DROP} hoặc \code{OVERWRITE}).
+        Tốc độ phục vụ mỗi kênh $\mu$, phân phối service time (\code{service\_dist}: $\sim\text{Exp}(\mu)$), số kênh phục vụ song song $c \ge 1$ (hoặc $c = \infty$), tổng dung lượng node $B \ge c$ (hoặc $B = \infty$, xác định kích thước hàng chờ $B - c$), kỷ luật hàng đợi (\code{discipline}: FIFO), và chính sách tràn buffer (\code{overflow\_policy}: \code{DROP} hoặc \code{OVERWRITE}). Với các study factor mô hình hóa phần cứng cố định, ràng buộc tài nguyên phải được biểu diễn ở cấp kịch bản, chẳng hạn $c\mu=C_{\text{hardware}}$; không suy ra rằng tăng $c$ làm tăng miễn phí năng lực phần cứng.
       \item \textbf{Trạng thái vận hành:} Node theo dõi số server đang bận $N_{srv}$ ($0 \le N_{srv} \le c$), số job đang chờ trong FIFO queue $N_q$ ($N_q \ge 0$), và tổng số job tại trạm $N_{tot} = N_{srv} + N_q \le B$.
       \item \textbf{Chỉ số hiệu năng:}\\
         Trung bình và phương sai của waiting time ($W_q$), service time ($S$) và response time ($W = W_q + S$); giá trị trung bình theo thời gian của số job tại trạm và số job đang chờ; cùng thống kê mất gói ($N_{loss}, P_{loss}$).

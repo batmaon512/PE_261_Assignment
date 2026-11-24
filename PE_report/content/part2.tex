@@ -423,11 +423,41 @@ Verification xác nhận phần mềm được cài đặt đúng với đặc t
 \end{enumerate}
 
 \subsection{Validation: ``Xây dựng đúng hệ thống cần thiết?''}
-Validation đối chiếu kết quả mô phỏng thực nghiệm với cơ sở lý thuyết giải tích:
+Validation đối chiếu trực tiếp các tham số lý thuyết hàng đợi với giá trị thực nghiệm xuất ra trong \code{summary.json} (\code{node\_stats}, \code{sink\_stats}) qua ba tầng kiểm chứng:
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{2.2cm} p{4.2cm} p{4.4cm} p{3.2cm}@{}}
+\toprule
+\textbf{Tham số} & \textbf{Công thức lý thuyết} & \textbf{Giá trị thực nghiệm } & \textbf{Điều kiện đối chiếu} \\
+\midrule
+$\lambda_i$, $\lambda_{\text{eff}}$ & Cân bằng lưu lượng mạng; $\lambda_{\text{eff}} = (1 - P_{B,i})\lambda_i$ & \code{arrivals / H}, \code{admitted / H} & Khớp hệ phương trình luồng ($< 5\%$) \\
+$\mu_i$ & Tham số đầu vào $\mu_i = 1/E[s_i]$ & \code{1 / mean\_service\_time} & Khớp phân phối $\text{Exp}(\mu_i)$ \\
+$\rho_i$ & $\rho_i = \lambda_{\text{eff}} / (c_i \mu_i)$ & \code{utilization} (\code{area\_busy / (c\_i H)}) & Khớp Erlang-B/C và $M/M/c$ \\
+$n_q$ ($\overline{L}_q$) & Công thức $\overline{L}_q$ của $M/M/c/K$ & \code{mean\_queue\_length} (\code{area\_q / H}) & Little's Law: $n_q = \lambda_{\text{eff}}\,w$ \\
+$n_s$ ($\overline{L}_s$) & $n_s = c_i \rho_i = \lambda_{\text{eff}} / \mu_i$ & \code{mean\_busy\_servers} & Khớp số server bận TB \\
+$n$ ($\overline{L}$) & $n = n_q + n_s$ & \code{mean\_occupancy} & Little's Law: $n = \lambda_{\text{eff}}\,r$ \\
+$w$ ($W_q$) & Thời gian chờ TB: $W_q = \overline{L}_q / \lambda_{\text{eff}}$ & \code{mean\_wait\_time} & Sai số $< 5\%$ ở trạng thái dừng \\
+$r$ ($W$) & Thời gian đáp ứng: $r = w + E[s_i]$ & \code{mean\_response\_time} & Đẳng thức cơ học $r = w + E[s]$ \\
+$P_{B,i}$ & Xác suất chặn Erlang-B / $M/M/c/K$ & \code{loss\_probability} (\code{dropped / arrivals}) & Khớp với buffer hữu hạn \\
+$X_{\text{sink}}$, $\hat{p}_{5j}$ & $(1-p_{\text{err}})\lambda + \lambda_{\text{cmd}}$; $\frac{p_{55}}{p_{55}+p_{53}}$ & \code{sink\_stats.throughput}, \code{branch\_stats} & Khớp ở Limiting Cases 1 \& 2 \\
+\bottomrule
+\end{tabular}
+\caption{Bảng các tham số đối chiếu giữa lý thuyết và thực nghiệm trong giai đoạn Validation.}
+\label{tab:validation-params}
+\end{table}
+
 \begin{enumerate}
-  \item \textbf{Công thức hàng đợi giải tích:} Hội tụ về các công thức trạng thái dừng ($M/M/1$, $M/M/1/K$, Erlang-B, Erlang-C) trong ngưỡng sai số tương đối $5\%$ với độ tin cậy $95\%$.
-  \item \textbf{Kiểm chứng Little's Law:} Xác nhận $L = \lambda_{eff} W$ và $L_q = \lambda_{eff} W_q$ tại các trạm ổn định.
-  \item \textbf{Cân bằng lưu lượng Jackson:} Tốc độ đến thực nghiệm hội tụ về nghiệm lưu lượng lý thuyết (ví dụ $\Lambda_2 \approx 2.0833\lambda$ trong mạng tham chiếu).
+  \item \textbf{Công thức hàng đợi giải tích (6 họ đơn \& Mạng Jackson):} Hội tụ về các công thức trạng thái dừng của $M/M/1$, $M/M/1/K$, $M/M/\infty$, $M/M/n/n$ (Erlang-B), $M/M/c$ (Erlang-C) và $M/M/c/K$ trong ngưỡng sai số tương đối $5\%$, đồng thời kiểm chứng lưu lượng mạng Jackson mở ($\Lambda_2 \approx 2.0833\lambda$).
+  \item \textbf{Đẳng thức cơ học \& Định luật Little (Little's Law):} Xác nhận $r = w + E[s]$, $n = n_q + n_s$, $L = \lambda_{\text{eff}} W$ và $L_q = \lambda_{\text{eff}} W_q$ với tốc độ tiếp nhận hiệu dụng $\lambda_{\text{eff}} = N_{\text{admitted}}/H$ tại mọi trạm ổn định, kể cả khi hệ thống có mất gói hoặc timeout.
+  \item \textbf{Xác thực mạng Gateway qua các Trường hợp Biên (Limiting Cases) \& Bất biến Thực tế:}
+  \begin{itemize}[beginpenalty=10000]
+    \item \emph{Limiting Case 1 (Tắt timeout/retry, $K_i = \infty$):} Đưa $S_5$ về lặp hình học thuần túy ($p_{54,\text{eff}} = 0$, $p_{55,\text{eff}} = \frac{p_{55}}{p_{55}+p_{53}}$) để đối chiếu $\lambda_1 \dots \lambda_6$ và $X_{\text{sink}}$ khớp hệ cân bằng lưu lượng dạng đóng.
+    \item \emph{Limiting Case 2 (Cắt ngay lần lỗi đầu, $r_v = 0$, $K_i = \infty$):} Ép $p_{55,\text{eff}} = 0$ và $p_{54,\text{eff}} = \frac{p_{55}}{p_{55}+p_{53}}$ cố định để kiểm chứng $\lambda_4 = p_{24}\lambda_2 + p_{54,\text{eff}}\lambda_5$ và bảo toàn từng gói vào $S_4$.
+    \item \emph{Kiểm chứng $M/M/c$ toàn mạng (Buffer vô hạn, $K_i = \infty$):} Đối chiếu $\rho$, $\overline{L}$, $W$ tại cả 6 trạm $S_1 \dots S_6$ với công thức $M/M/1$, $M/M/2$, $M/M/4$ và kiểm tra dạng phân phối mũ $\text{Exp}(\mu_i)$ của thời gian phục vụ và thời gian đáp ứng.
+    \item \emph{Bất biến thực tế ($r_v=3, T_v=1.5$, $K_i$ hữu hạn):} Khi xác suất leo thang $p_{54,\text{eff}}$ phụ thuộc động vào tải, kiểm chứng bảo toàn tổng xác suất nhánh $\hat{p}_{55} + \hat{p}_{54} \approx \frac{p_{55}}{p_{55}+p_{53}}$ và bảo toàn tuyệt đối số gói vào $S_4$ cũng như số gói từ chối tại $S_5$.
+  \end{itemize}
 \end{enumerate}
 
 %==================================================================

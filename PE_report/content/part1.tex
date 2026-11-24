@@ -105,7 +105,7 @@ Với thứ tự ưu tiên này, mỗi sự kiện cảm biến gốc thuộc đ
 \begin{equation}
     \sum_{k=1}^{7} P(O_k) = 1
 \end{equation}
-*(Ghi chú: Các lệnh điều khiển từ xa phát sinh từ Source 2 được thống kê tách biệt theo tỷ lệ truyền thành công tới $S_5$, tỷ lệ bị từ chối do tràn $B_5$, và thời gian đáp ứng $T_{\text{loop}}$).*
+\textit{(Ghi chú: Các lệnh điều khiển từ xa phát sinh từ Source 2 được thống kê tách biệt theo tỷ lệ truyền thành công tới $S_5$, tỷ lệ bị từ chối do tràn $B_5$, và thời gian đáp ứng $T_{\text{loop}}$).}
 % ============================================================
 \section{Mô hình Mạng Hàng đợi (Queueing Network Model)}
 % ============================================================
@@ -256,6 +256,7 @@ Công cụ mô phỏng dùng một lớp Server tổng quát; ánh xạ sang tha
 
 % ============================================================
 \section{Các Chỉ số Hiệu năng Lựa chọn (Selected Performance Metrics)}
+\label{sec:selected-metrics}
 % ============================================================
 Hệ thống chỉ số hiệu năng được chia thành bốn nhóm định lượng:
 \begin{itemize}
@@ -270,18 +271,18 @@ Hệ thống chỉ số hiệu năng được chia thành bốn nhóm định l�
           \end{itemize}
     \item[] \textbf{2. Reliability \& Outcome Distribution:} Dựa trên quy ước bảo toàn xác suất $\sum_{k=1}^7 P(O_k)=1$, các độ đo mất mát được phân rã như sau:
           \begin{itemize}
-              \item \textbf{Ingress loss rate ($P(O_1)$):} Tỷ lệ gói tin bị loại sớm tại tầng biên do lỗi giải mã vật lý ($p_{\text{err}}$), tràn Ring Buffer ($K_1$) hoặc tràn AI inference queue ($K_2$).
-              \item \textbf{Critical failure rate ($P(O_2)$):} Tỷ lệ sự kiện được AI phân loại cần can thiệp ($p_{25}$) nhưng bị từ chối do buffer lệnh van ($K_5$) đầy. Đây là chỉ số rủi ro nghiêm trọng nhất đối với an toàn nông nghiệp.
+              \item \textbf{Ingress loss rate ($P(O_1)$):} Tỷ lệ gói tin bị loại sớm tại tầng biên do lỗi giải mã vật lý ($p_{\text{err}}$), tràn Ring Buffer ($B_1$) hoặc tràn AI inference queue ($B_2$).
+              \item \textbf{Critical failure rate ($P(O_2)$):} Tỷ lệ sự kiện được AI phân loại cần can thiệp ($p_{25}$) nhưng bị từ chối do buffer lệnh van ($B_5$) đầy. Đây là chỉ số rủi ro nghiêm trọng nhất đối với an toàn nông nghiệp.
               \item \textbf{Escalation rate ($P(O_3)$):} Tỷ lệ lệnh van thất bại hoặc vượt giới hạn thử lại $r_v$ (hoặc hạn $T_v$), buộc phải kích hoạt buzzer/đèn tại chỗ ($S_4$) để thông báo người vận hành.
-              \item \textbf{Log loss rate ($P(O_4)$):} Tỷ lệ sự kiện can thiệp/cảnh báo thành công nhưng bị drop tại trạm lưu trữ $S_3$ do tràn đệm $K_3$.
+              \item \textbf{Log loss rate ($P(O_4)$):} Tỷ lệ sự kiện can thiệp/cảnh báo thành công nhưng bị drop tại trạm lưu trữ $S_3$ do tràn đệm $B_3$.
               \item \textbf{Cloud cancellation rate ($P(O_5)$):} Tỷ lệ bản ghi bị hủy do mạng diện rộng không ổn định sau khi vượt $r_c$ lần retransmit hoặc quá hạn $T_c$.
           \end{itemize}
     \item[] \textbf{3. Throughput \& Goodput:}
           \begin{itemize}
               \item \textbf{Throughput ($X_{\text{sink}}$):} Tốc độ tác vụ chạm tới Sink trên một đơn vị thời gian (sự kiện/s). Ở chế độ non-blocking lý tưởng, $X_{\text{sink}}=(1-p_{\text{err}})\lambda + \lambda_{\text{cmd}}$.
-              \item \textbf{Goodput / Effective throughput ($X_{\text{good}}$):} Tốc độ sự kiện cảm biến được xử lý hoàn tất đúng hạn (kết quả $O_7$):
+              \item \textbf{Goodput / Effective throughput ($X_{\text{good}}$):} Tốc độ sự kiện cảm biến được xử lý hoàn tất đúng hạn (kết quả $O_7$, tức không bị mất/hủy ở $O_1\dots O_5$ và thỏa $T_{\text{total}} \le D_{\text{total}}$, đồng thời $T_{\text{react}} \le D_{\text{react}}$ nếu có can thiệp hoặc cảnh báo):
                     \begin{equation}
-                        X_{\text{good}} = \lambda \cdot P(O_7) = \lambda \cdot P\left( (T_{\text{react}} \le D_{\text{react}}) \land (T_{\text{total}} \le D_{\text{total}}) \right)
+                        X_{\text{good}} = \lambda \cdot P(O_7)
                     \end{equation}
                     Goodput phản ánh giá trị hữu ích thực chất hơn raw throughput, vì các cảnh báo hoàn tất quá trễ ($O_6$) không còn tác dụng ngăn chặn thiệt hại.
           \end{itemize}
@@ -321,7 +322,7 @@ Hệ thống chỉ số hiệu năng được chia thành bốn nhóm định l�
               \item $B_3$ (Flash write buffer): Dung lượng queue lưu trữ bản ghi trạng thái trước khi đồng bộ lên Cloud.
               \item $B_5$ (Actuator command queue): Giới hạn số lệnh điều khiển van/bơm chờ thực thi tuần tự.
           \end{itemize}
-    \item \textbf{Parallel service channels ($c_i$):} Cấu hình phần cứng tương ứng: $c_1=1$ (1 chip thu LoRa), $c_2$ (số worker inference đồng thời), $c_3=1$ (1 luồng Flash I/O), $c_4=1$ (1 bộ điều khiển cảnh báo), $c_5=1$ (1 bus điều khiển chấp hành), $c_6$ (số worker đồng bộ trên Cloud).
+    \item \textbf{Parallel service channels ($c_i$):} Cấu hình phần cứng tương ứng: $c_1=1$ (1 chip thu LoRa), $c_2$ (số worker inference đồng thời với tổng năng lực phần cứng cố định $C_{\text{AI}}=c_2\mu_2$), $c_3=1$ (1 luồng Flash I/O), $c_4=1$ (1 bộ điều khiển cảnh báo), $c_5=1$ (1 bus điều khiển chấp hành), $c_6$ (số worker đồng bộ trên Cloud).
     \item \textbf{Tham số điều khiển, timeout, lỗi và deadline:}
           \begin{itemize}
               \item $p_{\text{err}}$: Xác suất lỗi khung truyền vô tuyến LoRaWAN do nhiễu môi trường và tán lá che khuất.
@@ -372,7 +373,7 @@ Hệ thống chỉ số hiệu năng được chia thành bốn nhóm định l�
 % ============================================================
 \section{Các Yếu tố Khảo sát (Study Factors)}
 % ============================================================
-Ba yếu tố chính được lựa chọn để quét giá trị. Khi thay đổi một yếu tố, các tham số còn lại được giữ cố định theo Bảng~\ref{tab:baseline_params}, ngoại trừ $\mu_2$ được điều chỉnh theo $\mu_2(c_2)=C_{\text{AI}}/c_2$ khi quét Yếu tố~1; riêng yếu tố 1 là một cặp tham số bị ràng buộc bởi phần cứng:
+Ba yếu tố chính được lựa chọn để quét giá trị. Khi thay đổi một yếu tố, các tham số còn lại được giữ cố định theo Bảng~\ref{tab:baseline_params}, ngoại trừ $\mu_2$ được điều chỉnh theo $\mu_2(c_2)=C_{\text{AI}}/c_2$ khi quét Yếu tố~1; riêng yếu tố 1 là một cặp tham số bị ràng buộc bởi phần cứng. Lưu ý rằng cách thiết kế một yếu tố tại một thời điểm (One-Factor-at-a-Time -- OFAT) nhằm cô lập tác động biên ở pha đầu; tương tác giữa các yếu tố (ví dụ giữa $c_2$, $B_5$ và tải bão MMPP) được kiểm chứng chéo khi thực nghiệm trên cả hai kịch bản tải:
 \begin{itemize}
     \item \textbf{Yếu tố 1: Chiến lược phân bổ worker AI trên phần cứng cố định $(c_2,\mu_2(c_2))$:}
           \begin{itemize}
@@ -383,14 +384,14 @@ Ba yếu tố chính được lựa chọn để quét giá trị. Khi thay đ�
                     \]
                     Mô hình hiện tại không mô phỏng context switching hoặc tranh chấp bộ nhớ, nên không tự ý thêm hệ số suy giảm $\eta(c_2)$.
               \item \textbf{Các mức giá trị:} $(c_2,\mu_2)\in\{(1,25.0),(2,12.5),(4,6.25)\}$, trong đó $\mu_2$ có đơn vị $\text{s}^{-1}$ mỗi worker.
-              \item \textbf{Mục đích:} Đánh giá cách chia sẻ cùng một năng lực phần cứng giữa các mức song song khác nhau, thông qua $T_{\text{react}}$, $\overline{L}_{q,2}$, $\rho_2$, $P_{\text{loss},2}$ và $X_{\text{good}}$, thay vì giả định tăng worker đồng nghĩa có thêm phần cứng.
+              \item \textbf{Mục đích:} Đánh giá cách chia sẻ cùng một năng lực phần cứng giữa các mức song song khác nhau, thông qua $T_{\text{react}}$, độ dài hàng đợi trung bình tại $S_2$ ($\overline{L}_{q,2}$), $\rho_2$, xác suất mất gói tại $S_2$ ($P_{\text{loss},2} \equiv P_{B,2}$) và $X_{\text{good}}$, thay vì giả định tăng worker đồng nghĩa có thêm phần cứng.
               \item \textbf{Giả thuyết:} $c_2=1$ có service time mỗi job thấp hơn nhưng chỉ có một server; $c_2=4$ có nhiều server hơn nhưng service time mỗi worker dài hơn. Vì tổng năng lực được giữ cố định, không được kết luận trước rằng $c_2=4$ luôn tốt nhất; cấu hình tối ưu phải được xác định từ các response đo được.
           \end{itemize}
-    \item \textbf{Yếu tố 2: Kích thước buffer chấp hành ($K_5$) -- trade-off giữa $P(O_2)$ và $T_{\text{react}}$:}
+    \item \textbf{Yếu tố 2: Kích thước buffer chấp hành ($B_5$) -- trade-off giữa $P(O_2)$ và $T_{\text{react}}$:}
           \begin{itemize}
               \item \textbf{Mục đích:} Xác định kích thước tối ưu cho queue lệnh van/bơm nhằm cân bằng giữa nguy cơ từ chối lệnh khẩn cấp và nguy cơ thực thi lệnh lỗi thời.
-              \item \textbf{Các mức giá trị:} $K_5\in\{2,4,8,16\}$ lệnh.
-              \item \textbf{Giả thuyết:} Với $K_5=2$, buffer quá nhỏ khiến tỷ lệ thất bại can thiệp nghiêm trọng $P(O_2)$ tăng khi lệnh đến thành cụm. Ngược lại, với $K_5=16$, tỷ lệ từ chối giảm về 0 nhưng hàng chờ dài làm $T_{\text{react}}$ tích lũy vượt $D_{\text{react}}=2.0\text{ s}$, khiến tác vụ chuyển sang hoàn tất muộn ($O_6$) và làm giảm goodput.
+              \item \textbf{Các mức giá trị:} $B_5\in\{2,4,8,16\}$ lệnh.
+              \item \textbf{Giả thuyết:} Với $B_5=2$, buffer quá nhỏ khiến tỷ lệ thất bại can thiệp nghiêm trọng $P(O_2)$ tăng khi lệnh đến thành cụm. Ngược lại, với $B_5=16$, tỷ lệ từ chối giảm về 0 nhưng hàng chờ dài làm $T_{\text{react}}$ tích lũy vượt $D_{\text{react}}=2.0\text{ s}$, khiến tác vụ chuyển sang hoàn tất muộn ($O_6$) và làm giảm goodput.
           \end{itemize}
     \item \textbf{Yếu tố 3: Chất lượng kết nối Cloud ($p_{66}$ và $\mu_6$) -- so sánh $T_{\text{react}}$ và $T_{\text{loop}}$:}
           \begin{itemize}
@@ -426,7 +427,7 @@ Phương pháp đánh giá kết hợp mô hình hóa Edge AI Gateway dưới d�
 \end{table}
 
 \subsection*{Thu thập Kết quả Hiệu năng}
-Trong quá trình chạy mô phỏng, hệ thống ghi nhận timestamp của từng job, bộ đếm kết quả, biến thiên độ dài queue và số server đang bận tại mỗi trạm để tính toán các metric ở Mục~4:
+Trong quá trình chạy mô phỏng, hệ thống ghi nhận timestamp của từng job, bộ đếm kết quả, biến thiên độ dài queue và số server đang bận tại mỗi trạm để tính toán các metric ở Mục~\ref{sec:selected-metrics}:
 \begin{itemize}
     \item \textbf{Response time:} Dùng các mốc thời gian vào $S_1$, hoàn tất hành động tại chỗ, rời Source 2, hoàn tất phục vụ tại $S_5$ và đến Sink để tính $T_{\text{react}}$, $T_{\text{loop}}$ và $T_{\text{total}}$; báo cáo giá trị trung bình và các phân vị đã chọn.
     \item \textbf{Outcomes:} Đếm số lượng $O_1$--$O_7$. Tính $P(O_2)$ bằng tỷ lệ số sự kiện $O_2$ trên tổng số sự kiện cảm biến do Source 1 tạo ra; các tác vụ chưa hoàn tất khi kết thúc mô phỏng được thống kê riêng.
@@ -460,8 +461,8 @@ Gateway là đối tượng được đánh giá; simulator chỉ là công cụ
 \begin{itemize}
     \item \textbf{Mô hình toán học:} Tiến trình đến tuân theo mô hình \textbf{Markov-Modulated Poisson Process (MMPP)} với chuỗi Markov 2 trạng thái thời gian liên tục (2-state Continuous-Time Markov Chain):
           \begin{itemize}
-              \item \textbf{Trạng thái 1 -- Normal:} Tốc độ đến $\lambda_1=\lambda_{\text{norm}}=5.0\text{ gói/s}$.
-              \item \textbf{Trạng thái 2 -- Storm:} Tốc độ đến bùng nổ $\lambda_2=\lambda_{\text{storm}}=25.0\text{ gói/s}$ ($5\times\lambda_{\text{norm}}$).
+              \item \textbf{Trạng thái 1 -- Normal:} Tốc độ đến $\lambda^{(1)}=\lambda_{\text{norm}}=5.0\text{ gói/s}$.
+              \item \textbf{Trạng thái 2 -- Storm:} Tốc độ đến bùng nổ $\lambda^{(2)}=\lambda_{\text{storm}}=25.0\text{ gói/s}$ ($5\times\lambda_{\text{norm}}$).
           \end{itemize}
     \item \textbf{Ma trận cường độ chuyển trạng thái (Infinitesimal Generator Matrix $Q$):}
           \begin{equation}
@@ -470,7 +471,7 @@ Gateway là đối tượng được đánh giá; simulator chỉ là công cụ
           Thời gian duy trì trung bình của trạng thái bình thường là $1/\sigma_{12}=20\text{ s}$ và của trạng thái bão là $1/\sigma_{21}=5\text{ s}$.
     \item \textbf{Phân phối dừng và tốc độ đến kỳ vọng:} Phân phối dừng của môi trường Markov là $\boldsymbol{\pi}=(\pi_1,\pi_2)=\left(\frac{\sigma_{21}}{\sigma_{12}+\sigma_{21}},\frac{\sigma_{12}}{\sigma_{12}+\sigma_{21}}\right)=(0.80,0.20)$, cho tốc độ đến kỳ vọng toàn phần:
           \begin{equation}
-              \bar{\lambda}=\pi_1\lambda_1+\pi_2\lambda_2=0.80\times5.0+0.20\times25.0=9.0\text{ gói/s}
+              \bar{\lambda}=\pi_1\lambda^{(1)}+\pi_2\lambda^{(2)}=0.80\times5.0+0.20\times25.0=9.0\text{ gói/s}
           \end{equation}
     \item \textbf{Biến đổi đồng thời của phân loại AI:} Vector xác suất rẽ nhánh tại $S_2$ phụ thuộc trực tiếp vào trạng thái môi trường:
           \begin{equation}
@@ -480,5 +481,5 @@ Gateway là đối tượng được đánh giá; simulator chỉ là công cụ
                   (p_{23}^{(2)}=0.10,\,p_{24}^{(2)}=0.40,\,p_{25}^{(2)}=0.50) & \text{khi ở Trạng thái 2 (Storm)}
               \end{cases}
           \end{equation}
-          Khi chuyển sang Trạng thái 2, tốc độ đến $\lambda$ tăng gấp 5 lần đồng thời tỷ lệ yêu cầu can thiệp khẩn cấp ($p_{25}$) và cảnh báo ($p_{24}$) chiếm tới $90\%$. Cơ chế này mô phỏng sát thực tế áp lực bão hòa đột ngột lên valve queue $K_5$, buzzer $S_4$ và hiện tượng nghẽn mạch tại trạm hội tụ $S_3$.
+          Khi chuyển sang Trạng thái 2, tốc độ đến $\lambda$ tăng gấp 5 lần đồng thời tỷ lệ yêu cầu can thiệp khẩn cấp ($p_{25}$) và cảnh báo ($p_{24}$) chiếm tới $90\%$. Cơ chế này mô phỏng sát thực tế áp lực bão hòa đột ngột lên valve queue $B_5$, buzzer $S_4$ và hiện tượng nghẽn mạch tại trạm hội tụ $S_3$.
 \end{itemize}

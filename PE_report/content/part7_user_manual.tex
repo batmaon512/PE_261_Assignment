@@ -5,44 +5,229 @@
 
 \section{Yêu cầu Môi trường}
 \label{sec:environment-requirements}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Simulator là ứng dụng Python chạy trực tiếp từ source, không yêu cầu database hoặc dịch vụ bên ngoài. Môi trường đã dùng để tạo kết quả báo cáo gồm Python~3.10.12 và Matplotlib~3.10.9 trên Linux. Các module DES, JSON, statistics, asyncio và unittest nằm trong source hoặc Python standard library; Matplotlib là dependency bên ngoài duy nhất của chức năng vẽ biểu đồ.
+
+Để build báo cáo cần LuaLaTeX, \code{latexmk}, font Times New Roman và các package được liệt kê trong \code{hcmut\_report.cls}. Bản PDF hiện tại được build bằng Latexmk~4.76 và LuaHBTeX~1.14.0.
 
 \section{Cài đặt Chương trình}
 \label{sec:installation-guide}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Từ workspace root, chuyển vào thư mục ứng dụng:
+
+\begin{commandbox}
+cd TN01-02_apps
+python --version
+\end{commandbox}
+
+Nếu môi trường chưa có Matplotlib, cài vào virtual environment đang sử dụng:
+
+\begin{commandbox}
+python -m pip install matplotlib
+\end{commandbox}
+
+Source chưa cung cấp package installer hoặc requirements lockfile; vì vậy các lệnh trong hướng dẫn dùng module mode và phải chạy tại \code{TN01-02\_apps}. Có thể kiểm tra cài đặt bằng:
+
+\begin{commandbox}
+python -c "import matplotlib, edge_gateway, bkitevsim"
+\end{commandbox}
 
 \section{Cấu trúc Thư mục và Tệp Cấu hình}
 \label{sec:user-project-structure}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{L{5.0cm} L{8.0cm}}
+        \toprule
+        Đường dẫn & Vai trò \\
+        \midrule
+        \code{edge\_gateway/} & Model, config loader, LP Gateway, runner, experiment và visualization. \\
+        \code{bkitevsim/} & DES framework, coroutine event loop, dispatcher và event queues. \\
+        \code{configs/} & Baseline, storm, matrix sample và các config V\&V. \\
+        \code{tests/} & 20 component/integration/validation tests. \\
+        \code{output/<run>/} & Output của một lượt mô phỏng. \\
+        \code{output/experiments/} & JSON/CSV tổng hợp và plot của batch experiment. \\
+        \code{../PE\_report/} & LaTeX source và PDF báo cáo. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Các thư mục người dùng cần biết.}
+    \label{tab:user-directory-structure}
+\end{table}
+
+Hai config chính là \code{configs/gateway\_baseline.json} và \code{configs/gateway\_storm\_mmpp2.json}. Không nên sửa trực tiếp output để thay đổi mô hình; mọi tham số đầu vào phải nằm trong config.
 
 \section{Cấu hình Một Lượt Mô phỏng}
 \label{sec:configuration-guide}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Một config có các nhóm trường sau:
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{L{3.0cm} L{4.9cm} L{5.2cm}}
+        \toprule
+        Nhóm & Trường quan trọng & Chức năng \\
+        \midrule
+        \code{mode} & \code{matrix} hoặc \code{gateway} & Chọn mạng tổng quát hay IoT Gateway. \\
+        \code{sources} & id, distribution, rate, entry node, job/flow class & Khai báo Poisson/MMPP-2 source và điểm vào. \\
+        \code{nodes} & id, $\mu$, servers, capacity, discipline, overflow policy & Khai báo hàng đợi và service station. \\
+        \code{links} & from, to, delay & Delay định tuyến tùy chọn. \\
+        \code{routing} & Xác suất theo node & Chỉ dùng cho matrix mode. \\
+        \code{gateway} & $p_{err}$, $p_{23:25}$, $p_{55}$, $p_{53}$, $p_{66}$, retry/timeout/deadline & Semantics riêng của sáu trạm. \\
+        \code{run} & $H$, seed, replication, output dir, trace/sample flags & Điều khiển lượt chạy và output. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Cấu trúc config JSON.}
+    \label{tab:config-user-guide}
+\end{table}
+
+Giá trị \code{"inf"} được dùng cho server/capacity vô hạn. Validator yêu cầu ID không trùng, tham số dương, probability thuộc $[0,1]$, routing hợp lệ và $p_{23}+p_{24}+p_{25}=1$. Riêng $p_{54}$ vẫn phải thỏa tổng schema với $p_{55},p_{53}$ nhưng implementation hiện không lấy mẫu nhánh này trực tiếp; escalation $S_5\to S_4$ do retry/timeout limit.
+
+Để tạo case mới, nên sao chép một config gần nhất, đổi \code{run.output\_dir} sang thư mục mới rồi chỉ sửa factor cần khảo sát. Không dùng cùng output directory cho hai run cần lưu riêng, vì runner ghi thay các tệp có cùng tên bằng atomic replace.
 
 \section{Chạy Mô phỏng}
 \label{sec:run-guide}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Từ \code{TN01-02\_apps}, chạy baseline:
+
+\begin{commandbox}
+python -m edge_gateway.runner configs/gateway_baseline.json
+\end{commandbox}
+
+Ghi output sang thư mục khác và bật trace đầy đủ:
+
+\begin{commandbox}
+python -m edge_gateway.runner configs/gateway_baseline.json \
+  -o output/my_baseline --trace
+\end{commandbox}
+
+Nếu không cần các sample theo job, dùng \code{--no-node-samples} để giảm bộ nhớ và kích thước output:
+
+\begin{commandbox}
+python -m edge_gateway.runner configs/gateway_baseline.json \
+  -o output/my_fast_run --no-node-samples
+\end{commandbox}
+
+Khi thành công, CLI in \code{status=ok} và mode. Khi config không hợp lệ, exit code là 1 và \code{summary.json} chứa \code{status=invalid} cùng thông báo lỗi.
 
 \section{Trực quan hóa Kết quả}
 \label{sec:visualization-guide}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Visualization yêu cầu \code{node\_samples.json}; vì vậy không dùng \code{--no-node-samples} ở lượt cần vẽ. Vẽ cả wait/service/response time cho mọi node:
+
+\begin{commandbox}
+python -m edge_gateway.visualize output/gateway_baseline \
+  --all --metric all
+\end{commandbox}
+
+Chỉ vẽ response time của $S_2$ và $S_5$:
+
+\begin{commandbox}
+python -m edge_gateway.visualize output/gateway_baseline \
+  --nodes 2 5 --metric response
+\end{commandbox}
+
+PNG mặc định được lưu ở \code{<run\_dir>/plots/}. Có thể chỉ định \code{--out-dir}; \code{--show} chỉ phù hợp khi môi trường có GUI.
 
 \section{Chạy Batch Experiments}
 \label{sec:experiment-run-guide}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Chạy toàn bộ 12 case, mỗi case 5 replication:
+
+\begin{commandbox}
+python -m edge_gateway.experiments \
+  --replications 5 --seed 42 \
+  --output-dir output/experiments
+\end{commandbox}
+
+Chỉ chạy một số scenario và override horizon:
+
+\begin{commandbox}
+python -m edge_gateway.experiments \
+  --replications 10 --horizon 2000 --seed 42 \
+  --scenarios baseline factor2_k5 storm_mmpp2 \
+  --output-dir output/experiments_h2000_r10
+\end{commandbox}
+
+Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{factor2\_k5}, \code{factor3\_cloud} và \code{storm\_mmpp2}. Runner tự kiểm tra causality/conservation trước khi aggregate. Không trộn hai batch khác seed, horizon hoặc replication count trong cùng một kết luận nếu chưa chuẩn hóa thiết kế.
 
 \section{Đọc và Diễn giải Các Tệp Output}
 \label{sec:output-guide}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{L{4.0cm} L{9.0cm}}
+        \toprule
+        Tệp & Nội dung/cách dùng \\
+        \midrule
+        \code{summary.json} & Run config, source/node/sink statistics, dispatcher stats và verification. Đây là tệp đầu tiên cần kiểm tra. \\
+        \code{jobs.jsonl} & Một JSON record cho mỗi job: loại luồng, timestamp, retry, lifecycle và outcome. \\
+        \code{trace.jsonl} & Thứ tự event khi bật trace; dùng audit causality và walkthrough. \\
+        \code{node\_samples.json} & Danh sách wait/service/response time theo node; đầu vào của visualization. \\
+        \code{experiments\_summary.json} & Mean, standard deviation và CI half-width của mọi case/metric. \\
+        \code{experiments\_summary.csv} & Cùng kết quả aggregate ở dạng bảng để nhập spreadsheet. \\
+        \code{plots/*.png} & Biểu đồ factor và workload comparison. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Ý nghĩa các tệp output.}
+    \label{tab:output-user-guide}
+\end{table}
+
+Quy trình đọc an toàn là: kiểm tra \code{status}; tiếp theo kiểm tra hai cờ verification; sau đó đọc throughput/goodput cùng loss, unfinished và outcome; cuối cùng mới diễn giải latency/utilization. Không kết luận từ throughput đơn độc hoặc từ một replication. Với percentile, batch JSON chứa mean/CI của percentile đã tính riêng trong mỗi replication, không phải percentile của dữ liệu đã pool.
 
 \section{Kiểm thử Chương trình}
 \label{sec:test-guide}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Chạy toàn bộ test:
+
+\begin{commandbox}
+python -m unittest discover -s tests -v
+\end{commandbox}
+
+Chạy riêng test Gateway:
+
+\begin{commandbox}
+python -m unittest tests.test_phase2_gateway -v
+\end{commandbox}
+
+Một thay đổi code chỉ nên được dùng tạo kết quả báo cáo sau khi 20 test đều đạt. Test giải tích chạy nhiều replication nên có thể mất hơn hai phút; đây không phải treo chương trình.
 
 \section{Xử lý Lỗi Thường gặp}
 \label{sec:troubleshooting}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+\begin{itemize}
+    \item \textbf{\code{No module named edge\_gateway}:} chạy lệnh từ \code{TN01-02\_apps}, không chạy từ workspace root.
+    \item \textbf{\code{INVALID CONFIG}:} đọc trường \code{error} trong \code{summary.json}; kiểm tra probability sum, ID, capacity/server và routing target.
+    \item \textbf{Thiếu \code{node\_samples.json}:} chạy lại vào output directory mới và bật lưu node samples.
+    \item \textbf{Matplotlib không ghi được cache}: đặt biến \nolinkurl{MPLCONFIGDIR=/tmp/pe261-mpl-cache}, rồi chạy lại lệnh plot/test.
+    \item \textbf{Output cũ bị thay}: runner dùng tên tệp cố định; luôn chọn \code{-o} hoặc \code{run.output\_dir} mới trước khi chạy case audit.
+    \item \textbf{Kết quả khác báo cáo}: xác nhận đúng config, seed 42, replication index, $H=1000$ và version source. Named streams không bù được khác biệt config/code.
+    \item \textbf{LaTeX không tìm thấy font}: cài Times New Roman hoặc đổi font có chủ đích; không build bằng pdfLaTeX vì report dùng \code{fontspec}.
+\end{itemize}
+
+Build báo cáo từ \code{PE\_report}:
+
+\begin{commandbox}
+env TEXMFVAR=/tmp/pe261-texmf-var \
+    TEXMFCACHE=/tmp/pe261-texmf-cache \
+    latexmk -lualatex -shell-escape main.tex
+\end{commandbox}
+
+PDF được tạo ở \code{PE\_report/build/main.pdf}.
 
 \section{Cấu trúc Gói Nộp}
 \label{sec:submission-package}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Gói \code{Spe-Ass-final-<GroupName>.zip} cần giữ cấu trúc đủ để tái lập:
+
+\begin{enumerate}
+    \item Phase~1 submission gốc.
+    \item PDF cuối và LaTeX source của \code{PE\_report}; các ảnh architecture/class diagram.
+    \item Toàn bộ \code{TN01-02\_apps/edge\_gateway}, \code{bkitevsim}, \code{configs} và \code{tests}.
+    \item \code{output/experiments/experiments\_summary.json}, CSV và bốn plot dùng trong Part~VI.
+    \item Một tệp hướng dẫn lệnh chạy hoặc trỏ rõ tới Part~VII của báo cáo.
+\end{enumerate}
+
+Trước khi đóng gói, giải nén thử vào thư mục khác, chạy test và build PDF. Không cần đưa Python cache, LaTeX auxiliary files hoặc output đơn lẻ dung lượng lớn nếu chúng không phải bằng chứng được trích dẫn; không loại bỏ các summary/plot dùng để tái lập kết luận.

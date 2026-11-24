@@ -5,12 +5,40 @@
 
 \section{Tổng kết}
 \label{sec:phase2-summary}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Đồ án đã hiện thực một discrete-event simulator có hai chế độ: mạng hàng đợi tổng quát cấu hình bằng routing matrix và mô hình IoT Edge AI Gateway chuyên biệt gồm hai source, sáu station cùng Sink. Implementation hỗ trợ coroutine/Future để phối hợp LP nhưng tách virtual time khỏi wall-clock; event calendar quyết định toàn bộ timestamp. Config validator, named PRNG streams, atomic output và các thống kê area/job giúp một lượt chạy có thể kiểm tra và tái lập.
+
+Verification/validation cung cấp bốn lớp bằng chứng: trace tính tay, bất biến causality/conservation, đối chiếu sáu họ queue và Jackson network với lý thuyết, cùng limiting cases cho Gateway. Bộ kiểm thử hiện có 20 test và tất cả đều đạt. Batch study chạy 12 case, mỗi case 5 replication ở $H=1000$, báo cáo mean và CI 95\% thay vì suy luận từ một lượt đơn.
+
+Ở nominal baseline, throughput đạt $5.267\pm0.089$ job/s, goodput $4.633\pm0.130$ job/s và $P(O_7)=92.17\pm0.78$\%. Trong các trạm được batch runner tổng hợp, $S_5$ có utilization cao nhất ($52.91\pm2.58$\%), không phải $S_3$ ($13.08\pm0.27$\%); giả thuyết bottleneck ban đầu vì vậy bị dữ liệu bác bỏ. Cấu hình $c_2=2,K_5=8$ đủ tốt cho nominal workload: tăng worker hoặc buffer vượt các mức này không mang lại cải thiện rõ trong CI.
+
+Chất lượng Cloud yếu làm $\rho_6$ tăng lên $87.87\pm2.42$\%, $E[T_{loop}]$ tăng từ $1.234$ lên $2.068$~s và CMD success giảm còn khoảng 83\%. Anomaly storm nghiêm trọng hơn: loss tại $S_5$ đạt $57.57\pm2.45$\%, $P(O_7)$ giảm còn $65.77\pm2.16$\% và p95 $T_{total}$ gần gấp ba. Các kết quả cho thấy throughput tuyệt đối tăng dưới storm không đồng nghĩa hệ thống tốt hơn; loss, outcome, tail latency và command success phải được đọc cùng nhau.
 
 \section{Các Hạn chế Hiện tại}
 \label{sec:current-limitations}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+\begin{itemize}
+    \item Factor~1 hiện giữ $\mu_2=12.5$ và thay $c_2$, nên đo capacity scaling chứ chưa kiểm tra thiết kế fixed-capacity $c_2\mu_2=25$ của Phase~1.
+    \item Trường $p_{54}$ vẫn tồn tại trong config/schema nhưng không được $S_5$ lấy mẫu trực tiếp; escalation do retry/timeout limit. Sự khác nhau này đã được báo cáo nhưng làm interface dễ bị hiểu sai.
+    \item Batch chỉ có 5 replication, finite horizon 1000~s, khởi tạo rỗng và không loại warm-up. CI của tail metric còn rộng và chưa đại diện chắc chắn cho steady state.
+    \item Batch runner chưa lưu summary của từng replication và chỉ aggregate một subset node metrics. Việc audit sâu hoặc tính paired-difference CI phải chạy lại đúng seed/index.
+    \item Queue discipline \code{priority} được validator chấp nhận nhưng base LP chưa có priority key/dequeue; các case báo cáo đều dùng FIFO.
+    \item Workload/service distribution là giả định cấu hình, chưa hiệu chỉnh từ telemetry, network trace hay service measurements của Gateway thật.
+\end{itemize}
 
 \section{Hướng Phát triển}
 \label{sec:future-work}
-% TODO: Nội dung sẽ được bổ sung sau.
+
+Các bước tiếp theo được ưu tiên như sau:
+
+\begin{enumerate}
+    \item \textbf{Khép kín thiết kế experiment}: thêm một factor riêng giữ $c_2\mu_2=25$, tăng replication/horizon, lưu per-replication summary và tính paired CI khi dùng common random numbers.
+    \item \textbf{Giải quyết bottleneck $S_5$}: quét $c_5$, $\mu_5$, admission control và priority giữa emergency SENSOR/CMD; so sánh capacity expansion với tăng buffer dưới storm.
+    \item \textbf{Làm rõ semantics}: bỏ $p_{54}$ khỏi schema hoặc thực thi đúng một thiết kế xác suất được phê duyệt; bổ sung test migration để tránh thay đổi ngầm kết quả.
+    \item \textbf{Hoàn thiện queue discipline}: hiện thực priority queue với tie-break xác định và thêm validation cho starvation/fairness.
+    \item \textbf{Nâng chất lượng thống kê}: warm-up detection, batch means/steady-state run, nhiều replication hơn và sensitivity analysis cho MMPP/service distributions.
+    \item \textbf{Hiệu chỉnh bằng dữ liệu thật}: fit arrival burst, inference time, valve ACK và WAN retry từ trace thiết bị; sau đó thực hiện face validation với chuyên gia vận hành.
+    \item \textbf{Tăng khả năng audit}: ghi manifest gồm commit/config hash, environment version và per-run seed; cung cấp script tái tạo toàn bộ bảng/hình của báo cáo từ summary JSON.
+\end{enumerate}
+
+Tóm lại, simulator đã đạt mục tiêu implementation và cung cấp một pipeline đánh giá có kiểm chứng. Kết luận quan trọng nhất cho cấu hình hiện tại là tải nominal còn đủ headroom tại Edge AI và Storage, trong khi Valve Controller là điểm nhạy chính dưới burst; Cloud Sync trở thành điểm nghẽn riêng khi chất lượng 4G suy giảm. Các kết luận này được giới hạn đúng trong phạm vi workload và experiment đã chạy, tạo nền tảng rõ ràng cho vòng thiết kế tiếp theo.

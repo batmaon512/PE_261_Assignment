@@ -6,6 +6,7 @@
 % ========================================
 \usepackage{codespace}
 \setmainfont{Times New Roman}
+\hypersetup{hypertexnames=false}
 \usetikzlibrary{arrows.meta, calc, positioning, shapes}
 
 \setlist[itemize]{label={-}}
@@ -24,17 +25,21 @@
 \coursename{Performance Evaluation of Computer Systems (CO3007)}
 \title{Queuing Network Simulator Application within Discrete-Event Simulation (DES) Architecture}
 \classname{Faculty of Computer Science and Engineering}
-\advisor{Assoc. Prof. Dr. Trần Văn Hoài
-M.Sc. Nguyễn Phương Duy}
-\student{
-Nguyễn Chí Thanh, 2313078
-Nguyễn Việt Hoàng, 2311066
-Lê Đức Tài, 2312995
-Mai Xuân Nhựt, 2312549
-Nguyễn Thanh Toàn, 2313492
-Nguyễn Văn Hùng, 2311301
-Nguyễn Thái Sơn, 2312968
+\ExplSyntaxOn
+\tl_set:Nn \l__hcmut_advisor_tl {
+  & Assoc.~Prof.~Dr.~Trần~Văn~Hoài & \\
+  & M.Sc.~Nguyễn~Phương~Duy & \\[0.35em]
 }
+\tl_set:Nn \l__hcmut_student_tl {
+  & Nguyễn~Chí~Thanh & 2313078 \\
+  & Nguyễn~Việt~Hoàng & 2311066 \\
+  & Lê~Đức~Tài & 2312995 \\
+  & Mai~Xuân~Nhựt & 2312549 \\
+  & Nguyễn~Thanh~Toàn & 2313492 \\
+  & Nguyễn~Văn~Hùng & 2311301 \\
+  & Nguyễn~Thái~Sơn & 2312968 \\
+}
+\ExplSyntaxOff
 \footerinfo{CO3007 - System Design Specification}
 
 \begin{document}
@@ -51,14 +56,44 @@ Báo cáo này trình bày đặc tả mô hình hóa và mô phỏng sự kiệ
 
 \clearpage
 \renewcommand{\contentsname}{Mục lục}
-{\small\tableofcontents}
+{\small
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+\tableofcontents
+}
 \clearpage
 \pagenumbering{arabic}
 \pagestyle{fancy}
-\section*{Nội dung}
 
 \input{content/part1.tex}
 \input{content/part2.tex}
+
+% Các file Phase 2 hiện mới là khung tiêu đề. Đoạn cục bộ này tạo một
+% paragraph rỗng trước mỗi heading, cho phép LaTeX ngắt trang bình thường
+% mà không phải thêm nội dung giả vào báo cáo.
+\begingroup
+\let\scaffoldpart\part
+\let\scaffoldsection\section
+\let\scaffoldsubsection\subsection
+\def\part{\leavevmode\par\scaffoldpart}
+\def\section{\leavevmode\par\scaffoldsection}
+\def\subsection{\leavevmode\par\scaffoldsubsection}
+
+\clearpage
+\input{content/part3_implementation.tex}\leavevmode\par
+\clearpage
+\input{content/part4_workload_experiments.tex}\leavevmode\par
+\clearpage
+\input{content/part5_verification_validation.tex}\leavevmode\par
+\clearpage
+\input{content/part6_results_evaluation.tex}\leavevmode\par
+\clearpage
+\input{content/part7_user_manual.tex}\leavevmode\par
+\clearpage
+\input{content/part8_conclusion.tex}\leavevmode\par
+\endgroup
+
 \input{content/references.tex}
 
 \end{document}

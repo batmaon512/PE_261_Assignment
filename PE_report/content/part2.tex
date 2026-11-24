@@ -429,7 +429,7 @@ Verification xác nhận phần mềm được cài đặt đúng với đặc t
 Validation đối chiếu trực tiếp các tham số lý thuyết hàng đợi với giá trị thực nghiệm xuất ra trong \code{summary.json} (\code{node\_stats}, \code{sink\_stats}) qua ba tầng kiểm chứng. Khi đối chiếu trạng thái dừng với mạng Jackson chuẩn, độ trễ liên kết được đặt bằng 0 (\code{links.delay = 0}), các phép đo thực hiện trên đường chạy dài đủ để loại bỏ ảnh hưởng của giai đoạn quá độ (transient removal) và kiểm tra độ ổn định qua nhiều lượt lặp độc lập (\code{replication}) kèm khoảng tin cậy.
 
 \subsubsection*{Phân tích lưu lượng mạng cho đầy đủ các trạm và công thức tổng quát}
-Trước khi đối chiếu với Bảng~\ref{tab:validation-params}, ta xác định đầy đủ các thành phần cố định đầu vào, xác suất rẽ nhánh (xác định và hiệu dụng) tại từng trạm $S_1 \dots S_6$ (ký hiệu đích `0` là điểm rời mạng tại Sink hoặc hủy/loại bỏ), rồi suy ra lưu lượng $\lambda_i$ và các tham số hiệu năng tổng quát:
+Trước khi đối chiếu với Bảng~\ref{tab:validation-params}, ta xác định đầy đủ các thành phần cố định đầu vào, xác suất rẽ nhánh (xác định và hiệu dụng) tại từng trạm $S_1 \dots S_6$ (ký hiệu đích \code{0} là điểm rời mạng tại Sink hoặc hủy/loại bỏ), rồi suy ra lưu lượng $\lambda_i$ và các tham số hiệu năng tổng quát:
 \begin{enumerate}
   \item \textbf{Thành phần cố định và xác suất rẽ nhánh tại từng node ($S_1 \dots S_6$):}
   \begin{itemize}[beginpenalty=10000]
@@ -447,9 +447,25 @@ Trước khi đối chiếu với Bảng~\ref{tab:validation-params}, ta xác đ
     \item \textit{$S_6$ ($M/M/c_6$, $B_6 = \infty$ -- định tuyến 2 lớp):} Có xác suất lỗi mạng cơ sở $p_{66}$ ($1 - p_{66}$ thành công) cùng ngưỡng $(r_c, T_c)$. Gọi $P_{\text{to},6}, q_{r,6} \in [0, 1]$ là xác suất chạm timeout $T_c$ và xác suất vượt $r_c$ lần truyền lại ($P_{\text{to},6} = q_{r,6} = 0$ khi $r_c, T_c \to \infty$):
       \begin{itemize}
         \item \emph{Trên lớp \code{CMD\_DOWNLINK} (từ Source~2):} tự lặp $p_{66,\text{eff}} = (1 - P_{\text{to},6})(1 - q_{r,6})\,p_{66}$, truyền thành công xuống $S_5$ với $p_{65,\text{eff}} = (1 - P_{\text{to},6})(1 - p_{66})$, và hủy lệnh do quá hạn với $p_{60,\text{cancel}} = P_{\text{to},6} + (1 - P_{\text{to},6})\,q_{r,6}\,p_{66}$ ($p_{66,\text{eff}} + p_{65,\text{eff}} + p_{60,\text{cancel}} = 1$).
-        \item \emph{Trên lớp \code{LOG\_UPLINK} (từ $S_3$):} tự lặp $p_{66,\text{eff}} = (1 - P_{\text{to},6})(1 - q_{r,6})\,p_{66}$, đồng bộ thành công tới Sink (`0`) với $p_{60,\text{eff}} = (1 - P_{\text{to},6})(1 - p_{66})$, và hủy bản ghi ($O_5$) với $p_{60,\text{cancel}} = P_{\text{to},6} + (1 - P_{\text{to},6})\,q_{r,6}\,p_{66}$ ($p_{66,\text{eff}} + p_{60,\text{eff}} + p_{60,\text{cancel}} = 1$).
+        \item \emph{Trên lớp \code{LOG\_UPLINK} (từ $S_3$):} tự lặp $p_{66,\text{eff}} = (1 - P_{\text{to},6})(1 - q_{r,6})\,p_{66}$, đồng bộ thành công tới Sink (\code{0}) với $p_{60,\text{eff}} = (1 - P_{\text{to},6})(1 - p_{66})$, và hủy bản ghi ($O_5$) với $p_{60,\text{cancel}} = P_{\text{to},6} + (1 - P_{\text{to},6})\,q_{r,6}\,p_{66}$ ($p_{66,\text{eff}} + p_{60,\text{eff}} + p_{60,\text{cancel}} = 1$).
+        \item \emph{Xác suất rẽ nhánh gộp tại $S_6$ theo phân phối 2 lớp:} Gọi $\alpha_{\text{cmd}} = \dfrac{\lambda_{6,\text{cmd}}}{\lambda_6}$ và $\alpha_{\text{log}} = \dfrac{\lambda_{6,\text{log}}}{\lambda_6} = 1 - \alpha_{\text{cmd}}$ là tỷ lệ lưu lượng của hai lớp \code{CMD\_DOWNLINK} và \code{LOG\_UPLINK} tại $S_6$. Khi gộp 2 lớp, xác suất rẽ nhánh tổng hợp tại $S_6$ là:
+        \begin{equation}
+          p_{66,\text{total}} = p_{66,\text{eff}}, \qquad
+          p_{65,\text{total}} = \alpha_{\text{cmd}}\,p_{65,\text{eff}}, \qquad
+          p_{60,\text{total}} = \alpha_{\text{log}}\,p_{60,\text{eff}} + p_{60,\text{cancel}},
+        \end{equation}
+        thỏa $p_{66,\text{total}} + p_{65,\text{total}} + p_{60,\text{total}} = 1$. Riêng ở chế độ không mất gói và tắt giới hạn ($P_{B,i} = 0$, $r_v, T_v, r_c, T_c \to \infty$), ta có $p_{66,\text{eff}} = p_{66}$, $p_{65,\text{eff}} = p_{60,\text{eff}} = 1 - p_{66}$, $p_{60,\text{cancel}} = 0$, cùng tỷ lệ hai lớp cố định theo nguồn $\lambda$ (Source~1) và $\lambda_{\text{cmd}}$ (Source~2):
+        \begin{equation}
+          \alpha_{\text{cmd}} = \frac{\lambda_{\text{cmd}}}{(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}}, \qquad
+          \alpha_{\text{log}} = \frac{(1 - p_{\text{err}})\lambda + \lambda_{\text{cmd}}}{(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}},
+        \end{equation}
+        suy ra xác suất rẽ nhánh gộp tường minh tại $S_6$ là:
+        \begin{align}
+          p_{66,\text{total}} &= p_{66}, \qquad
+          p_{65,\text{total}} = \frac{\lambda_{\text{cmd}}(1 - p_{66})}{(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}}, \\
+          p_{60,\text{total}} &= \frac{\big[(1 - p_{\text{err}})\lambda + \lambda_{\text{cmd}}\big](1 - p_{66})}{(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}}.
+        \end{align}
       \end{itemize}
-    Khi tắt giới hạn ($r_c, T_c \to \infty$), ta có $p_{66,\text{eff}} = p_{66}$, $p_{65,\text{eff}} = p_{60,\text{eff}} = 1 - p_{66}$ và $p_{60,\text{cancel}} = 0$.
     \item \textit{Lưu ý về tính cố định của xác suất rẽ nhánh, ý nghĩa và cách tính $q_r$:} Các xác suất rẽ nhánh hiệu dụng tại $S_5, S_6$ chỉ \textbf{cố định độc lập với tải} khi \textbf{không có timeout} ($T_v, T_c \to \infty \implies P_{\text{to}} = P_{\text{to},6} = 0$). Khi đó, ngay cả khi vẫn giữ giới hạn số lần thử lại $r_v, r_c$, bộ đếm retry chỉ là thuộc tính nội tại gắn trên từng job chứ trạm phục vụ không ghi nhớ lịch sử hàng đợi, nên đặc tính phục vụ $M/M$ và định tuyến cố định vẫn được bảo toàn. Cụ thể, $q_r$ là \emph{xác suất có điều kiện (trung bình trên mỗi lượt ghé $S_5$ rơi vào nhánh cần thử lại) rằng lần thử lại đó làm bộ đếm vượt quá $r_v$ và phải escalate sang $S_4$}. Vì mỗi tác vụ vào $S_5$ được thử tối đa $r_v + 1$ lượt (với tổng số lượt ghé trung bình $N_{\text{visit},5} = \sum_{k=0}^{r_v} p_{\text{retry}}^k = \frac{1 - p_{\text{retry}}^{r_v+1}}{1 - p_{\text{retry}}}$), nên trong $p_{\text{retry}} N_{\text{visit},5}$ lần gặp nhánh retry chỉ có trường hợp lỗi liên tiếp cả $r_v + 1$ lần (xác suất $p_{\text{retry}}^{r_v+1}$ trên mỗi tác vụ) bị vượt ngưỡng; từ đó suy ra:
     \begin{equation}
       q_r = \frac{p_{\text{retry}}^{r_v+1}}{p_{\text{retry}}\,N_{\text{visit},5}} = \frac{(1 - p_{\text{retry}})\,p_{\text{retry}}^{r_v}}{1 - p_{\text{retry}}^{r_v+1}},

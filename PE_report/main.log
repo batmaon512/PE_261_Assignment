@@ -1,4 +1,4 @@
-This is LuaHBTeX, Version 1.22.0 (TeX Live 2025)  (format=lualatex 2025.8.2)  24 NOV 2026 19:04
+This is LuaHBTeX, Version 1.22.0 (TeX Live 2025)  (format=lualatex 2025.8.2)  24 NOV 2026 23:44
  restricted system commands enabled.
 **main.tex
 (./main.tex
@@ -2032,12 +2032,12 @@ Package luatex.def Info: images/hcmut.png  used on input line 317.
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 371.
+Package luatex.def Info: images/hcmut.png  used on input line 372.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [13]
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 371.
+Package luatex.def Info: images/hcmut.png  used on input line 372.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
  [14]
 
@@ -2049,19 +2049,19 @@ Package luatex.def Info: images/hcmut.png  used on input line 388.
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 413.
+Package luatex.def Info: images/hcmut.png  used on input line 414.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [16]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 436.
+Package luatex.def Info: images/hcmut.png  used on input line 437.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [17]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 466.
+Package luatex.def Info: images/hcmut.png  used on input line 467.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [18]) (./content/part2.tex
 <images/simulator-architecture.png, id=462, 4376.35pt x 1830.84pt>
@@ -2215,71 +2215,71 @@ Package luatex.def Info: images/hcmut.png  used on input line 439.
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 454.
+Package luatex.def Info: images/hcmut.png  used on input line 461.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [37]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 484.
+Package luatex.def Info: images/hcmut.png  used on input line 485.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [38]
-Underfull \hbox (badness 10000) in paragraph at lines 504--505
+Underfull \hbox (badness 10000) in paragraph at lines 520--521
 []|\TU/TimesNewRoman(0)/m/n/10.95 Khớp hệ phương
  []
 
 
-Underfull \hbox (badness 1314) in paragraph at lines 505--505
+Underfull \hbox (badness 1314) in paragraph at lines 521--521
 []|\TU/TimesNewRoman(0)/m/n/10.95 Tham số đầu vào $\OML/cmm/m/it/10.95 [
 ] \OT1/cmr/m/n/10.95 =
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 505--506
+Underfull \hbox (badness 10000) in paragraph at lines 521--522
 []|\TU/TimesNewRoman(0)/m/n/10.95 Khớp phân phối
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 507--507
+Underfull \hbox (badness 10000) in paragraph at lines 523--523
 []|\TU/TimesNewRoman(0)/m/n/10.95 Công thức $\OML/cmm/m/it/10.95 E\OT1/cmr/m
 /n/10.95 [\OML/cmm/m/it/10.95 n[]\OT1/cmr/m/n/10.95 ]$ \TU/TimesNewRoman(0)/m/n
 /10.95 của
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 507--508
+Underfull \hbox (badness 10000) in paragraph at lines 523--524
 []|\TU/TimesNewRoman(0)/m/n/10.95 Lit-tle’s Law:
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 507--508
+Underfull \hbox (badness 10000) in paragraph at lines 523--524
 \OML/cmm/m/it/10.95 E\OT1/cmr/m/n/10.95 [\OML/cmm/m/it/10.95 n[]\OT1/cmr/m/n/10
 .95 ] =
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 509--510
+Underfull \hbox (badness 10000) in paragraph at lines 525--526
 []|\TU/TimesNewRoman(0)/m/n/10.95 Lit-tle’s Law:
  []
 
 
-Underfull \hbox (badness 1389) in paragraph at lines 512--512
+Underfull \hbox (badness 1389) in paragraph at lines 528--528
 []|\TU/TimesNewRoman(0)/m/n/10.95 loss_-prob-a-bil-ity (dropped /
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 513--513
+Underfull \hbox (badness 10000) in paragraph at lines 529--529
 []|$\OML/cmm/m/it/10.95 p[] []$\TU/TimesNewRoman(0)/m/n/10.95 ; $\OML/cmm/m/it
 /10.95 p[]$ \TU/TimesNewRoman(0)/m/n/10.95 (với
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 513--513
+Underfull \hbox (badness 10000) in paragraph at lines 529--529
 []|\TU/TimesNewRoman(0)/m/n/10.95 sink_-stats.through-put,
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 513--514
+Underfull \hbox (badness 10000) in paragraph at lines 529--530
 []|\TU/TimesNewRoman(0)/m/n/10.95 Khớp ở Lim-it-ing
  []
 
@@ -2287,13 +2287,13 @@ Underfull \hbox (badness 10000) in paragraph at lines 513--514
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 519.
+Package luatex.def Info: images/hcmut.png  used on input line 535.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [39]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 528.
+Package luatex.def Info: images/hcmut.png  used on input line 544.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [40]) (./content/references.tex
 
@@ -2311,7 +2311,7 @@ Package luatex.def Info: images/hcmut.png  used on input line 65.
 
 ] 
 enddocument/afterlastpage (AED): lastpage setting LastPage.
-runsystem(latexminted cleantemp  --timestamp 20261124190428 FAD58DE7366495DB4650
+runsystem(latexminted cleantemp  --timestamp 20261124234438 FAD58DE7366495DB4650
 CFEFAC2FCD61)...executed.
 (./main.aux)
  ***********
@@ -2323,16 +2323,16 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 )
 
 Here is how much of LuaTeX's memory you used:
- 47953 strings out of 470118
+ 47957 strings out of 470118
  100000,1977958 words of node,token memory allocated
- 885 words of node memory still in use:
-   7 hlist, 2 vlist, 2 rule, 2 glue, 4 kern, 1 glyph, 83 attribute, 83 glue_spec
-, 43 attribute_list, 2 write, 1 pdf_action nodes
-   avail lists: 1:5,2:2586,3:768,4:198,5:384,6:202,7:6904,8:90,9:1596,10:28,11:2
+ 933 words of node memory still in use:
+   7 hlist, 2 vlist, 2 rule, 2 glue, 4 kern, 1 glyph, 99 attribute, 83 glue_spec
+, 51 attribute_list, 2 write, 1 pdf_action nodes
+   avail lists: 1:5,2:2652,3:768,4:198,5:430,6:210,7:7065,8:90,9:1747,10:28,11:2
 64
  74901 multiletter control sequences out of 65536+600000
  124 fonts using 29699375 bytes
- 140i,18n,128p,1475b,1418s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 140i,18n,128p,1475b,1514s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <c:/texlive/2025/texmf-dist/fonts/opentype/public/lm/lmmono10-italic.otf><c:/tex
 live/2025/texmf-dist/fonts/opentype/public/lm/lmmono12-regular.otf><c:/texlive/2
 025/texmf-dist/fonts/opentype/public/lm/lmmono10-regular.otf><c:/Windows/Fonts/t
@@ -2349,10 +2349,10 @@ texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr12.pfb><c:/texlive/202
 /public/amsfonts/cm/cmr8.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsf
 onts/cm/cmsy10.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cm
 sy8.pfb>
-Output written on main.pdf (46 pages, 1686523 bytes).
+Output written on main.pdf (46 pages, 1690064 bytes).
 
-PDF statistics: 777 PDF objects out of 1000 (max. 8388607)
- 677 compressed objects within 7 object streams
- 198 named destinations out of 1000 (max. 131072)
+PDF statistics: 781 PDF objects out of 1000 (max. 8388607)
+ 681 compressed objects within 7 object streams
+ 202 named destinations out of 1000 (max. 131072)
  416 words of extra memory for PDF output out of 10000 (max. 100000000)
 

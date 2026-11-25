@@ -115,6 +115,27 @@ class TestPhase2Gateway(unittest.TestCase):
             bstats = s5_stats["branch_stats"]
             self.assertEqual(bstats["total_completed_branches"], s5_stats["completed_services"])
             self.assertAlmostEqual(sum(bstats["empirical_probs"].values()), 1.0, places=9)
+            self.assertIn("limit_triggers", bstats)
+            lt5 = bstats["limit_triggers"]
+            self.assertEqual(
+                bstats["counts"]["escalate_S4"],
+                lt5["timeout_exceeded"] + lt5["retry_exceeded"] - lt5["both_exceeded"],
+            )
+
+            # Verify S6 branch_stats (upstream/downstream + limit_triggers)
+            s6_stats = s1["node_stats"][6]
+            b6 = s6_stats["branch_stats"]
+            self.assertEqual(b6["total_completed_branches"], s6_stats["completed_services"])
+            self.assertAlmostEqual(sum(b6["empirical_probs"].values()), 1.0, places=9)
+            self.assertEqual(
+                b6["by_flow_class"]["upstream"]["total"] + b6["by_flow_class"]["downstream"]["total"],
+                b6["total_completed_branches"],
+            )
+            lt6 = b6["limit_triggers"]
+            self.assertEqual(
+                b6["counts"]["cancelled"],
+                lt6["timeout_exceeded"] + lt6["retry_exceeded"] - lt6["both_exceeded"],
+            )
 
             # Verify causality in trace.jsonl directly
             timestamps = [

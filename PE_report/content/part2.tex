@@ -19,10 +19,10 @@
 Bộ mô phỏng được thiết kế để mô hình hóa và đánh giá các hệ thống hàng đợi mở (open queuing systems) theo kiến trúc mô phỏng sự kiện rời rạc (Discrete-Event Simulation -- DES). Phạm vi hỗ trợ gồm:
 
 \begin{itemize}
-  \item \textbf{Mô hình Hàng đợi Hỗ trợ:} Hàng đợi đơn với kỷ luật phục vụ First-Come-First-Served (FIFO) và service time phân phối mũ ($\sim\text{Exp}(\mu)$). Hỗ trợ đầy đủ sáu họ hàng đợi đơn chuẩn: $M/M/1$, $M/M/1/K$, $M/M/\infty$, $M/M/n/n$, $M/M/c$ và $M/M/c/K$.
+  \item \textbf{Mô hình Hàng đợi Hỗ trợ:} Hàng đợi đơn với kỷ luật phục vụ First-Come-First-Served (FIFO) và service time phân phối mũ ($\sim\text{Exp}(\mu)$). Hỗ trợ đầy đủ sáu họ hàng đợi đơn chuẩn theo ký hiệu Kendall $A/S/c/B/K/SD$ ($B$: dung lượng trạm, $K$: quy mô nguồn gọi): $M/M/1$, $M/M/1/B$, $M/M/\infty$, $M/M/n/n$, $M/M/c$ và $M/M/c/B$.
   \item \textbf{Cấu trúc Mạng và Định tuyến:} Mạng hàng đợi có hướng với ma trận xác suất chuyển tiếp Markov ($P = [p_{ij}]$) và các vòng feedback.
   \item \textbf{Lưu lượng Tải (Workload Traffic):} Dòng đến mở sinh bởi tiến trình Poisson (tốc độ ổn định $\lambda$) hoặc Markov-Modulated Poisson Process 2 trạng thái (MMPP-2, mô hình hóa các đợt cảnh báo môi trường dạng burst).
-  \item \textbf{Đo lường, Thống kê và Trực quan hóa:} Hỗ trợ đo lường runtime và đánh giá thống kê các chỉ số hiệu năng gồm sojourn time $W$, throughput $X$, queue occupancy $L_q$, server utilization $\rho$ và packet loss probability $P_{loss}$ tại từng node cũng như toàn mạng, kèm theo ghi log dữ liệu tự động và vẽ đồ thị.
+  \item \textbf{Đo lường, Thống kê và Trực quan hóa:} Hỗ trợ đo lường runtime và đánh giá thống kê các chỉ số hiệu năng gồm thời gian đáp ứng/sojourn time $r$, throughput $X$, số tác vụ chờ $n_q$, server utilization $\rho$ và packet loss probability $P_{\text{loss}}$ tại từng node cũng như toàn mạng, kèm theo ghi log dữ liệu tự động và vẽ đồ thị.
 \end{itemize}
 
 %==================================================================
@@ -59,7 +59,7 @@ Khi di chuyển qua mạng hàng đợi, vòng đời của mỗi Job được t
     \end{itemize}
 \end{itemize}
 
-Để đảm bảo khả năng truy vết End-to-End qua các vòng feedback, mỗi lần truy cập trạm sinh ra một token đơn điệu \code{visit-k} mà không nhân bản Job ID gốc (\code{job-k}).
+Để đảm bảo khả năng truy vết End-to-End qua các vòng feedback, mỗi lần truy cập trạm sinh ra một bộ đếm tăng dần \code{visit-k} mà không nhân bản Job ID gốc (\code{job-k}).
 
 \textbf{Mô hình Dữ liệu Job và Thuộc tính Workload/Trạng thái}\par\nopagebreak
 
@@ -116,13 +116,13 @@ Mỗi loại node mô phỏng đóng gói cấu hình tham số, không gian tr�
         Tốc độ phục vụ mỗi kênh $\mu$, phân phối service time (\code{service\_dist}: $\sim\text{Exp}(\mu)$), số kênh phục vụ song song $c \ge 1$ (hoặc $c = \infty$), tổng dung lượng node $B \ge c$ (hoặc $B = \infty$, xác định kích thước hàng chờ $B - c$), kỷ luật hàng đợi (\code{discipline}: FIFO), và chính sách tràn buffer (\code{overflow\_policy}: \code{DROP} hoặc \code{OVERWRITE}). Với các study factor mô hình hóa phần cứng cố định, ràng buộc tài nguyên phải được biểu diễn ở cấp kịch bản, chẳng hạn $c\mu=C_{\text{hardware}}$; không suy ra rằng tăng $c$ làm tăng miễn phí năng lực phần cứng.
       \item \textbf{Trạng thái vận hành:} Node theo dõi số server đang bận $N_{srv}$ ($0 \le N_{srv} \le c$), số job đang chờ trong FIFO queue $N_q$ ($N_q \ge 0$), và tổng số job tại trạm $N_{tot} = N_{srv} + N_q \le B$.
       \item \textbf{Chỉ số hiệu năng:}\\
-        Trung bình và phương sai của waiting time ($W_q$), service time ($S$) và response time ($W = W_q + S$); giá trị trung bình theo thời gian của số job tại trạm và số job đang chờ; cùng thống kê mất gói ($N_{loss}, P_{loss}$).
+        Trung bình và phương sai của waiting time ($w$), service time ($s$) và response time ($r = w + s$); giá trị trung bình theo thời gian của số job tại trạm ($n$) và số job đang chờ ($n_q$); cùng thống kê mất gói ($N_{\text{loss}}, P_{\text{loss}}$).
     \end{itemize}
   \item \textbf{Sink Node:}
     \begin{itemize}[beginpenalty=10000]
       \item \textbf{Tham số cấu hình:}\\
         Định danh trạm thoát và bộ lọc xuất trace.
-      \item \textbf{Trạng thái \& Chỉ số:} Tổng số hoàn tất $N_{completed}$, độ trễ End-to-End $W = t_{out} - t_{in}$ ($\mathbb{E}[W]$ và $\mathbb{V}[W]$), và throughput tức thời toàn mạng $X = N_{completed} / t_{now}$.
+      \item \textbf{Trạng thái \& Chỉ số:} Tổng số hoàn tất $N_{\text{completed}}$, độ trễ End-to-End $r = t_{out} - t_{in}$ ($E[r]$ và $\text{Var}[r]$), và throughput tức thời toàn mạng $X = N_{\text{completed}} / t_{now}$.
     \end{itemize}
 \end{itemize}
 
@@ -144,7 +144,7 @@ Mỗi loại node mô phỏng đóng gói cấu hình tham số, không gian tr�
 \caption{Các sự kiện mô hình được lập lịch và cấu trúc thông điệp.}
 \label{tab:scheduled-model-events}
 \end{table}
-Mọi thao tác khác (\code{DROP}, \code{BEGIN\_SERVICE}, \code{RETRY}, \code{COMPLETE}) đều là hành động cập nhật trạng thái tức thời hoặc bản ghi kiểm toán quan sát, không phải sự kiện lập lịch riêng trên calendar.
+Mọi thao tác khác (\code{DROP}, \code{BEGIN\_SERVICE}, \code{RETRY}, \code{COMPLETE}) đều là hành động cập nhật trạng thái tức thời hoặc nhật ký quan sát sự kiện, không phải sự kiện lập lịch riêng trên calendar.
 
 \subsection{Hành vi của Source Node}
 Source Node sinh workload đầu vào và đưa job vào mạng hàng đợi theo tham số cấu hình (tốc độ $\lambda$, phân phối interarrival, calling population $K$ và giới hạn tải tối đa), như minh họa trong Hình~\ref{fig:flowchart-source}.
@@ -227,7 +227,7 @@ Sink Node là điểm thoát của mạng, tiếp nhận các job hoàn tất v�
 Các khối chức năng (Hình~\ref{fig:entities-overview}) gồm:
 \begin{itemize}
   \item \textbf{Bộ xử lý \textrm{ARRIVAL}:} Tiếp nhận job hoàn tất và ghi nhận departure timestamp $t_{out}$.
-  \item \textbf{Thống kê Hiệu năng:} Tính response time ($W = t_{out} - t_{in}$), trung bình/phương sai chạy ($\mathbb{E}[W], \mathbb{V}[W]$) và throughput toàn mạng ($X = N_{completed} / t_{now}$).
+  \item \textbf{Thống kê Hiệu năng:} Tính response time ($r = t_{out} - t_{in}$), trung bình/phương sai chạy ($E[r], \text{Var}[r]$) và throughput toàn mạng ($X = N_{\text{completed}} / t_{now}$).
   \item \textbf{Data Logger:} Lưu thông tin độ trễ từng job vào log đầu ra phục vụ vẽ đồ thị và phân tích.
 \end{itemize}
 
@@ -241,8 +241,8 @@ Các khối chức năng (Hình~\ref{fig:entities-overview}) gồm:
 Khi nhận sự kiện \textrm{ARRIVAL} mang job hoàn tất tại virtual time $t$:
 \begin{enumerate}
   \item \textbf{Ghi nhận thời điểm rời mạng:} Lấy $t_{out} \leftarrow e.timestamp$ và truy xuất $t_{in}$ từ job.
-  \item \textbf{Tính Response Time:} Tính End-to-End sojourn time $W = t_{out} - t_{in}$.
-  \item \textbf{Cập nhật Thống kê:} Tăng $N_{completed} \mathrel{+}= 1$, cập nhật $\mathbb{E}[W]$, $\mathbb{V}[W]$ và tính lại throughput $X = N_{completed} / t_{now}$.
+  \item \textbf{Tính Response Time:} Tính End-to-End sojourn time $r = t_{out} - t_{in}$.
+  \item \textbf{Cập nhật Thống kê:} Tăng $N_{\text{completed}} \mathrel{+}= 1$, cập nhật $E[r]$, $\text{Var}[r]$ và tính lại throughput $X = N_{\text{completed}} / t_{now}$.
   \item \textbf{Ghi Log Job:} Xuất trace của job hoàn tất ra log mô phỏng để kiểm chứng và trực quan hóa.
 \end{enumerate}
 
@@ -276,7 +276,7 @@ Mạng hàng đợi nhiều trạm được hình thức hóa thành đồ thị
 
 Từ ma trận xác suất chuyển tiếp $P = [p_{ij}]$ và các phương trình cân bằng lưu lượng Jackson thu được:
 \begin{equation}
-  \Lambda_1 = \lambda, \quad \Lambda_2 = \frac{\lambda}{1 - 0.4 - 0.2(0.6)} = \frac{\lambda}{0.48} \approx 2.0833 \lambda.
+  \lambda_1 = \lambda, \quad \lambda_2 = \frac{\lambda}{1 - 0.4 - 0.2(0.6)} = \frac{\lambda}{0.48} \approx 2.0833 \lambda.
 \end{equation}
 
 %==================================================================
@@ -306,20 +306,23 @@ Dựa trên hai lớp trừu tượng trên, các thực thể trong mạng Gate
       \item \code{SensorSourceLP} (Source 1): Áp dụng \code{scenario\_config} với Markov pattern để chọn loại sự kiện và \code{branch\_profile}, sinh \textrm{Job} với \code{job\_type = SENSOR}, \code{flow\_class = LOG\_UPLINK}, gửi tới $S_1$.
       \item \code{CommandSourceLP} (Source 2): Sinh \textrm{Job} với \code{job\_type = CMD}, \code{flow\_class = CMD\_DOWNLINK} theo tốc độ $\lambda_{\text{cmd}}$ từ \code{scenario\_config}, gửi tới $S_6$.
     \end{itemize}
-  \item \textbf{\code{LoRaReceiverLP} ($S_1$, $M/M/1/K_1$, kế thừa \code{AbstractProcessLP}):}
-    Tiếp nhận \code{SENSOR} từ Source 1. Nếu đầy $K_1$, \code{on\_admission\_fail} đánh dấu \code{DROPPED} và gán \code{outcome = O1}. Khi \textrm{END\_SERVICE}, kiểm tra lỗi giải mã vật lý với xác suất $p_{\text{err}}$: nếu lỗi thì loại bỏ ($O_1$), ngược lại chuyển tiếp tới $S_2$.
-  \item \textbf{\code{EdgeAILP} ($S_2$, $M/M/c_2/K_2$, kế thừa \code{AbstractProcessLP}):}
-    Nếu đầy $K_2$, loại bỏ và gán $O_1$. Khi \textrm{END\_SERVICE}, đọc \code{job.branch\_profile} $(p_{23}, p_{24}, p_{25})$ để phân loại và gán \code{job.ai\_decision}: \code{NORMAL} chuyển tới $S_3$; \code{ALERT} chuyển tới $S_4$; \code{INTERVENTION} chuyển tới $S_5$.
-  \item \textbf{\code{StorageLP} ($S_3$, $M/M/1/K_3$, kế thừa \code{AbstractProcessLP}):}
-    Điểm hội tụ nhận job từ $S_2, S_4, S_5$. Nếu đầy $K_3$, \code{on\_admission\_fail} đánh dấu \code{DROPPED} (với \code{SENSOR} gán $O_4$). Khi \textrm{END\_SERVICE}, đặt \code{job.flow\_class = LOG\_UPLINK} và chuyển tới $S_6$.
+  \item \textbf{\code{LoRaReceiverLP} ($S_1$, $M/M/1/B_1$, kế thừa \code{AbstractProcessLP}):}
+    Tiếp nhận \code{SENSOR} từ Source 1. Nếu đầy $B_1$, \code{on\_admission\_fail} đánh dấu \code{DROPPED} và gán \code{outcome = O1}. Khi \textrm{END\_SERVICE}, kiểm tra lỗi giải mã vật lý với xác suất $p_{\text{err}}$: nếu lỗi thì loại bỏ ($O_1$), ngược lại chuyển tiếp tới $S_2$.
+  \item \textbf{\code{EdgeAILP} ($S_2$, $M/M/c_2/B_2$, kế thừa \code{AbstractProcessLP}):}
+    Nếu đầy $B_2$, loại bỏ và gán $O_1$. Khi \textrm{END\_SERVICE}, đọc \code{job.branch\_profile} $(p_{23}, p_{24}, p_{25})$ để phân loại và gán \code{job.ai\_decision}: \code{NORMAL} chuyển tới $S_3$; \code{ALERT} chuyển tới $S_4$; \code{INTERVENTION} chuyển tới $S_5$.
+  \item \textbf{\code{StorageLP} ($S_3$, $M/M/1/B_3$, kế thừa \code{AbstractProcessLP}):}
+    Điểm hội tụ nhận job từ $S_2, S_4, S_5$. Nếu đầy $B_3$, \code{on\_admission\_fail} đánh dấu \code{DROPPED} (với \code{SENSOR} gán $O_4$). Khi \textrm{END\_SERVICE}, đặt \code{job.flow\_class = LOG\_UPLINK} và chuyển tới $S_6$.
   \item \textbf{\code{BuzzerLP} ($S_4$, $M/M/1$, kế thừa \code{AbstractProcessLP}):}
     Nhận job \code{ALERT} từ $S_2$ hoặc \code{ESCALATED} từ $S_5$. Khi \textrm{END\_SERVICE}, ghi nhận \code{t\_react} (nếu chưa có), cập nhật \code{action\_status} (\code{ALERTED} hoặc \code{ESCALATED}) và chuyển về $S_3$.
-  \item \textbf{\code{ValveControllerLP} ($S_5$, $M/M/1/K_5$, kế thừa \code{AbstractProcessLP}):}
-    Nhận job \code{INTERVENTION} từ $S_2$, job retry từ chính $S_5$, và job \code{CMD} từ $S_6$. Nếu đầy $K_5$, \code{on\_admission\_fail} từ chối job (gán $O_2$ với \code{SENSOR}, \code{CMD\_REJECTED} với \code{CMD}). Khi \textrm{END\_SERVICE}, kiểm tra mốc \code{valve\_start\_time} và thực hiện rẽ nhánh theo $(p_{55}, p_{54}, p_{53})$:
+  \item \textbf{\code{ValveControllerLP} ($S_5$, $M/M/1/B_5$, kế thừa \code{AbstractProcessLP}):}
+    Nhận job \code{INTERVENTION} từ $S_2$, job retry từ chính $S_5$, và job \code{CMD} từ $S_6$. Nếu đầy $B_5$, \code{on\_admission\_fail} từ chối job (gán $O_2$ với \code{SENSOR}, \code{CMD\_REJECTED} với \code{CMD}). Khi \textrm{END\_SERVICE}, xử lý theo hai bước dựa trên xác suất cần thử lại $p_{\text{retry}}$ và xác suất thành công $p_{\text{success}} = 1 - p_{\text{retry}}$ (từ $p_{\text{retry}}$ cùng ngưỡng $r_v, T_v$ sẽ hình thành các xác suất rẽ nhánh hiệu dụng $p_{55,\text{eff}}, p_{54,\text{eff}}, p_{53,\text{eff}}$):
     \begin{itemize}[beginpenalty=10000]
-      \item Nhánh $p_{55}$ (chưa có ACK): Tăng \code{job.valve\_retries += 1}. Nếu \code{valve\_retries > r\_v} rồi \code{t\_now - valve\_start\_time > T\_v}, dừng tự lặp và chuyển sang escalate tới $S_4$ (với \code{SENSOR}) hoặc ghi log thất bại về $S_3$; ngược lại, tự gửi \textrm{ARRIVAL} về $S_5$.
-      \item Nhánh $p_{54}$ (Escalate): Cập nhật \code{action\_status = ESCALATED} và gửi \textrm{ARRIVAL} sang $S_4$.
-      \item Nhánh $p_{53}$ (Thành công): Ghi nhận \code{t\_react}, cập nhật \code{action\_status = INTERVENED}, đặt \code{flow\_class = LOG\_UPLINK} và gửi \textrm{ARRIVAL} về $S_3$.
+      \item \textit{Bước 1 -- Kiểm tra timeout và giới hạn retry:} Nếu \code{t\_now - valve\_start\_time > T\_v} hoặc \code{valve\_retries > r\_v}, dừng tự lặp và chuyển sang escalate tới $S_4$ (\code{action\_status = ESCALATED}, gán $O_3$ cho \code{SENSOR}).
+      \item \textit{Bước 2 -- Rẽ nhánh xác suất giữa Retry ($S_5$) và Thành công ($S_3$):} Nếu chưa vượt ngưỡng, chọn nhánh theo $(p_{\text{retry}},\, p_{\text{success}})$ với $p_{\text{retry}} + p_{\text{success}} = 1$:
+        \begin{itemize}
+          \item Nhánh Retry (xác suất $p_{\text{retry}}$, chưa có ACK): Tăng \code{job.valve\_retries += 1}. Nếu \code{valve\_retries > r\_v}, escalate ngay sang $S_4$; ngược lại, tự gửi \textrm{ARRIVAL} về $S_5$.
+          \item Nhánh Thành công (xác suất $p_{\text{success}}$): Ghi nhận \code{t\_react}, cập nhật \code{action\_status = INTERVENED}, đặt \code{flow\_class = LOG\_UPLINK} và gửi \textrm{ARRIVAL} về $S_3$.
+        \end{itemize}
     \end{itemize}
   \item \textbf{\code{CloudSyncLP} ($S_6$, $M/M/c_6$, kế thừa \code{AbstractProcessLP}):}
     Phục vụ hai luồng \code{LOG\_UPLINK} (từ $S_3$) và \code{CMD\_DOWNLINK} (từ Source 2). Khi \textrm{END\_SERVICE}, kiểm tra lỗi mạng theo $p_{66}$:
@@ -373,8 +376,8 @@ Bộ mô phỏng nhận đầu vào dạng JSON. Mọi tham số ánh xạ trự
 
 Trong mô phỏng sự kiện rời rạc, số job đang chờ $N_q$ và số server bận $N_{srv}$ chỉ thay đổi khi có sự kiện xảy ra. Để tránh sai lệch nếu chỉ lấy mẫu tại thời điểm sự kiện, bộ mô phỏng cộng dồn giá trị của $N_q$ và $N_{srv}$ nhân với khoảng thời gian duy trì $\Delta t$ giữa hai sự kiện liên tiếp trên toàn khoảng mô phỏng $[0, H]$, sau đó chia cho $H$:
 \begin{itemize}
-  \item \textbf{Mean Queue Length ($\overline{L}_q$):} Số job chờ trung bình trong hàng đợi trên toàn khoảng $H$.
-  \item \textbf{Mean Station Occupancy ($\overline{L}$):} Tổng số job trung bình tại trạm (gồm cả đang chờ và đang phục vụ).
+  \item \textbf{Mean Queue Length ($E[n_q]$):} Số job chờ trung bình trong hàng đợi trên toàn khoảng $H$.
+  \item \textbf{Mean Station Occupancy ($E[n]$):} Tổng số job trung bình tại trạm (gồm cả đang chờ và đang phục vụ).
   \item \textbf{Server Utilization ($\rho$):} Tỷ lệ thời gian trung bình server đang bận, tính bằng tổng thời gian bận chia cho $c \cdot H$ (với $c$ hữu hạn).
 \end{itemize}
 
@@ -406,11 +409,11 @@ Tên luồng gồm \code{source-arrival}, \code{source-phase}, \code{service-ID}
 \end{itemize}
 
 %==================================================================
-\section{Kiểm chứng, Xác thực và Nghiệm thu Cài đặt (Verification, Validation \& Acceptance)}
+\section{Kiểm chứng, Xác thực và Nghiệm thu Cài đặt}
 \label{sec:vv-acceptance}
 %==================================================================
 
-\subsection{Verification: ``Xây dựng hệ thống đúng thiết kế?''}
+\subsection{Verification}
 Verification xác nhận phần mềm được cài đặt đúng với đặc tả thiết kế:
 \begin{enumerate}
   \item \textbf{Kiểm tra nhân quả (Causality Check):} Đảm bảo $t_{k+1} \ge t_k$ trên mọi lượt điều phối sự kiện.
@@ -422,12 +425,126 @@ Verification xác nhận phần mềm được cài đặt đúng với đặc t
   \item \textbf{Kiểm tra vết xác định (Deterministic Trace Walkthrough):} Bài kiểm tra một server ($H=5$, job 1 đến tại $t=1$ với service time cố định 2, job 2 đến tại $t=2$ với service time 1) đối chiếu khớp hoàn toàn với kết quả tính tay (trung bình độ dài hàng chờ $0.2$, tổng thời gian bận $3$, $\rho = 0.6$).
 \end{enumerate}
 
-\subsection{Validation: ``Xây dựng đúng hệ thống cần thiết?''}
-Validation đối chiếu kết quả mô phỏng thực nghiệm với cơ sở lý thuyết giải tích:
+\subsection{Validation}
+Validation đối chiếu trực tiếp các tham số lý thuyết hàng đợi với giá trị thực nghiệm xuất ra trong \code{summary.json} (\code{node\_stats}, \code{sink\_stats}) qua ba tầng kiểm chứng. Khi đối chiếu trạng thái dừng với mạng Jackson chuẩn, độ trễ liên kết được đặt bằng 0 (\code{links.delay = 0}), các phép đo thực hiện trên đường chạy dài đủ để loại bỏ ảnh hưởng của giai đoạn quá độ (transient removal) và kiểm tra độ ổn định qua nhiều lượt lặp độc lập (\code{replication}) kèm khoảng tin cậy.
+
+\subsubsection*{Phân tích lưu lượng mạng cho đầy đủ các trạm và công thức tổng quát}
+Trước khi đối chiếu với Bảng~\ref{tab:validation-params}, ta xác định đầy đủ các thành phần cố định đầu vào, xác suất rẽ nhánh (xác định và hiệu dụng) tại từng trạm $S_1 \dots S_6$ (ký hiệu đích \code{0} là điểm rời mạng tại Sink hoặc hủy/loại bỏ), rồi suy ra lưu lượng $\lambda_i$ và các tham số hiệu năng tổng quát:
 \begin{enumerate}
-  \item \textbf{Công thức hàng đợi giải tích:} Hội tụ về các công thức trạng thái dừng ($M/M/1$, $M/M/1/K$, Erlang-B, Erlang-C) trong ngưỡng sai số tương đối $5\%$ với độ tin cậy $95\%$.
-  \item \textbf{Kiểm chứng Little's Law:} Xác nhận $L = \lambda_{eff} W$ và $L_q = \lambda_{eff} W_q$ tại các trạm ổn định.
-  \item \textbf{Cân bằng lưu lượng Jackson:} Tốc độ đến thực nghiệm hội tụ về nghiệm lưu lượng lý thuyết (ví dụ $\Lambda_2 \approx 2.0833\lambda$ trong mạng tham chiếu).
+  \item \textbf{Thành phần cố định và xác suất rẽ nhánh tại từng node ($S_1 \dots S_6$):}
+  \begin{itemize}[beginpenalty=10000]
+    \item \textit{Nguồn phát tải:} $\lambda$ (Source~1 vào $S_1$, loại \code{SENSOR}) và $\lambda_{\text{cmd}}$ (Source~2 vào $S_6$, loại \code{CMD}, lớp \code{CMD\_DOWNLINK}).
+    \item \textit{$S_1$ ($M/M/1/B_1$):} Tỷ lệ lỗi giải mã cố định $p_{\text{err}}$. Xác suất rẽ nhánh sau phục vụ là $p_{12} = 1 - p_{\text{err}}$ (sang $S_2$) và $p_{10} = p_{\text{err}}$ (loại bỏ do lỗi giải mã, kết quả $O_1$), thỏa $p_{12} + p_{10} = 1$.
+    \item \textit{$S_2$ ($M/M/c_2/B_2$):} Rẽ nhánh cố định theo phân loại Edge AI gồm $p_{23}$ (sang $S_3$), $p_{24}$ (sang $S_4$) và $p_{25}$ (sang $S_5$), thỏa $p_{23} + p_{24} + p_{25} = 1$.
+    \item \textit{$S_3$ ($M/M/1/B_3$):} Hội tụ các luồng từ $S_2, S_4, S_5$; rẽ nhánh xác định $p_{36} = 1$ sang $S_6$ (lớp \code{LOG\_UPLINK}).
+    \item \textit{$S_4$ ($M/M/1$, $B_4 = \infty$):} Nhận từ $S_2$ và nhánh leo thang từ $S_5$; rẽ nhánh xác định $p_{43} = 1$ về $S_3$.
+    \item \textit{$S_5$ ($M/M/1/B_5$):} Xác suất thử lại cơ sở $p_{\text{retry}}$ ($p_{\text{success}} = 1 - p_{\text{retry}}$) cùng ngưỡng $(r_v, T_v)$. Gọi $P_{\text{to}} \in [0, 1]$ là xác suất chạm timeout $T_v$ tại Bước~1 (escalate thẳng sang $S_4$), và $q_r \in [0, 1]$ là xác suất có điều kiện tại Bước~2 rằng một lần cần retry vượt quá $r_v$ (khi $T_v \to \infty$ thì $P_{\text{to}} = 0$ và $q_r = \frac{(1 - p_{\text{retry}})\,p_{\text{retry}}^{r_v}}{1 - p_{\text{retry}}^{r_v+1}}$; riêng $r_v \to \infty$ cho $q_r = 0$, $r_v = 0$ cho $q_r = 1$). Bộ xác suất rẽ nhánh hiệu dụng tại $S_5$ là:
+    \begin{align}
+      p_{55,\text{eff}} &= (1 - P_{\text{to}})(1 - q_r)\,p_{\text{retry}}, \qquad
+      p_{54,\text{eff}} = P_{\text{to}} + (1 - P_{\text{to}})\,q_r\,p_{\text{retry}}, \\
+      p_{53,\text{eff}} &= (1 - P_{\text{to}})(1 - p_{\text{retry}}) = 1 - p_{55,\text{eff}} - p_{54,\text{eff}}.
+    \end{align}
+    \item \textit{$S_6$ ($M/M/c_6$, $B_6 = \infty$ -- định tuyến 2 lớp):} Có xác suất lỗi mạng cơ sở $p_{66}$ ($1 - p_{66}$ thành công) cùng ngưỡng $(r_c, T_c)$. Gọi $P_{\text{to},6}, q_{r,6} \in [0, 1]$ là xác suất chạm timeout $T_c$ và xác suất vượt $r_c$ lần truyền lại ($P_{\text{to},6} = q_{r,6} = 0$ khi $r_c, T_c \to \infty$):
+      \begin{itemize}
+        \item \emph{Trên lớp \code{CMD\_DOWNLINK} (từ Source~2):} tự lặp $p_{66,\text{eff}} = (1 - P_{\text{to},6})(1 - q_{r,6})\,p_{66}$, truyền thành công xuống $S_5$ với $p_{65,\text{eff}} = (1 - P_{\text{to},6})(1 - p_{66})$, và hủy lệnh do quá hạn với $p_{60,\text{cancel}} = P_{\text{to},6} + (1 - P_{\text{to},6})\,q_{r,6}\,p_{66}$ ($p_{66,\text{eff}} + p_{65,\text{eff}} + p_{60,\text{cancel}} = 1$).
+        \item \emph{Trên lớp \code{LOG\_UPLINK} (từ $S_3$):} tự lặp $p_{66,\text{eff}} = (1 - P_{\text{to},6})(1 - q_{r,6})\,p_{66}$, đồng bộ thành công tới Sink (\code{0}) với $p_{60,\text{eff}} = (1 - P_{\text{to},6})(1 - p_{66})$, và hủy bản ghi ($O_5$) với $p_{60,\text{cancel}} = P_{\text{to},6} + (1 - P_{\text{to},6})\,q_{r,6}\,p_{66}$ ($p_{66,\text{eff}} + p_{60,\text{eff}} + p_{60,\text{cancel}} = 1$).
+        \item \emph{Xác suất rẽ nhánh gộp tại $S_6$ theo phân phối 2 lớp:} Gọi $\alpha_{\text{cmd}} = \dfrac{\lambda_{6,\text{cmd}}}{\lambda_6}$ và $\alpha_{\text{log}} = \dfrac{\lambda_{6,\text{log}}}{\lambda_6} = 1 - \alpha_{\text{cmd}}$ là tỷ lệ lưu lượng của hai lớp \code{CMD\_DOWNLINK} và \code{LOG\_UPLINK} tại $S_6$. Khi gộp 2 lớp, xác suất rẽ nhánh tổng hợp tại $S_6$ là:
+        \begin{equation}
+          p_{66,\text{total}} = p_{66,\text{eff}}, \qquad
+          p_{65,\text{total}} = \alpha_{\text{cmd}}\,p_{65,\text{eff}}, \qquad
+          p_{60,\text{total}} = \alpha_{\text{log}}\,p_{60,\text{eff}} + p_{60,\text{cancel}},
+        \end{equation}
+        thỏa $p_{66,\text{total}} + p_{65,\text{total}} + p_{60,\text{total}} = 1$. Riêng ở chế độ không mất gói và tắt giới hạn ($P_{B,i} = 0$, $r_v, T_v, r_c, T_c \to \infty$), ta có $p_{66,\text{eff}} = p_{66}$, $p_{65,\text{eff}} = p_{60,\text{eff}} = 1 - p_{66}$, $p_{60,\text{cancel}} = 0$, cùng tỷ lệ hai lớp cố định theo nguồn $\lambda$ (Source~1) và $\lambda_{\text{cmd}}$ (Source~2):
+        \begin{equation}
+          \alpha_{\text{cmd}} = \frac{\lambda_{\text{cmd}}}{(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}}, \qquad
+          \alpha_{\text{log}} = \frac{(1 - p_{\text{err}})\lambda + \lambda_{\text{cmd}}}{(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}},
+        \end{equation}
+        suy ra xác suất rẽ nhánh gộp tường minh tại $S_6$ là:
+        \begin{align}
+          p_{66,\text{total}} &= p_{66}, \qquad
+          p_{65,\text{total}} = \frac{\lambda_{\text{cmd}}(1 - p_{66})}{(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}}, \\
+          p_{60,\text{total}} &= \frac{\big[(1 - p_{\text{err}})\lambda + \lambda_{\text{cmd}}\big](1 - p_{66})}{(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}}.
+        \end{align}
+      \end{itemize}
+    \item \textit{Lưu ý về tính cố định của xác suất rẽ nhánh, ý nghĩa và cách tính $q_r$:} Các xác suất rẽ nhánh hiệu dụng tại $S_5, S_6$ chỉ \textbf{cố định độc lập với tải} khi \textbf{không có timeout} ($T_v, T_c \to \infty \implies P_{\text{to}} = P_{\text{to},6} = 0$). Khi đó, ngay cả khi vẫn giữ giới hạn số lần thử lại $r_v, r_c$, bộ đếm retry chỉ là thuộc tính nội tại gắn trên từng job chứ trạm phục vụ không ghi nhớ lịch sử hàng đợi, nên đặc tính phục vụ $M/M$ và định tuyến cố định vẫn được bảo toàn. Cụ thể, $q_r$ là \emph{xác suất có điều kiện (trung bình trên mỗi lượt ghé $S_5$ rơi vào nhánh cần thử lại) rằng lần thử lại đó làm bộ đếm vượt quá $r_v$ và phải escalate sang $S_4$}. Vì mỗi tác vụ vào $S_5$ được thử tối đa $r_v + 1$ lượt (với tổng số lượt ghé trung bình $N_{\text{visit},5} = \sum_{k=0}^{r_v} p_{\text{retry}}^k = \frac{1 - p_{\text{retry}}^{r_v+1}}{1 - p_{\text{retry}}}$), nên trong $p_{\text{retry}} N_{\text{visit},5}$ lần gặp nhánh retry chỉ có trường hợp lỗi liên tiếp cả $r_v + 1$ lần (xác suất $p_{\text{retry}}^{r_v+1}$ trên mỗi tác vụ) bị vượt ngưỡng; từ đó suy ra:
+    \begin{equation}
+      q_r = \frac{p_{\text{retry}}^{r_v+1}}{p_{\text{retry}}\,N_{\text{visit},5}} = \frac{(1 - p_{\text{retry}})\,p_{\text{retry}}^{r_v}}{1 - p_{\text{retry}}^{r_v+1}},
+      \qquad
+      q_{r,6} = \frac{(1 - p_{66})\,p_{66}^{r_c}}{1 - p_{66}^{r_c+1}}
+    \end{equation}
+    hoàn toàn cố định theo tham số đầu vào. Ngược lại, khi bật timeout ($T_v, T_c < \infty$), $P_{\text{to}}$ và $P_{\text{to},6}$ phụ thuộc vào thời gian chờ tích lũy (tức phụ thuộc động vào tải), khiến xác suất rẽ nhánh không còn cố định.
+    \item \textit{Ngưỡng của $\mu$ và $\lambda$ để không chạm timeout trong trường hợp xấu nhất:}
+      \begin{itemize}
+        \item \emph{Tại $S_5$ (ngưỡng $T_v$, tối đa $r_v + 1$ lượt):} Trong trường hợp xấu nhất khi hàng đợi $S_5$ đầy ($B_5$ tác vụ), thời gian lưu lại kỳ vọng qua tối đa $r_v + 1$ lượt là $\frac{(r_v + 1)\,B_5}{\mu_5}$; để kỳ vọng không vượt $T_v$ cần $\mu_5 > \frac{(r_v + 1)\,B_5}{T_v}$. Ở chế độ $M/M/1$ không chặn ($\lambda_5 < \mu_5$), điều kiện kỳ vọng $(r_v + 1)E[r_5] = \frac{r_v + 1}{\mu_5 - \lambda_5} < T_v$ đòi hỏi $\lambda_5 < \mu_5 - \frac{r_v + 1}{T_v}$.
+        \item \emph{Tại $S_6$ (ngưỡng $T_c$, tối đa $r_c + 1$ lượt) khi $S_3$ đẩy luồng ồ ạt:} Trường hợp xấu nhất $S_3$ hoạt động hết công suất ($\lambda_{\text{eff},3} \to \mu_3$) kết hợp luồng $\lambda_{\text{cmd}}$ từ Source~2 tạo lưu lượng $\lambda_6 = \frac{\mu_3 + \lambda_{\text{cmd}}}{1 - p_{66}}$ vào $S_6$. Để $S_6$ ($M/M/c_6$) ổn định và kỳ vọng $(r_c + 1)E[r_6] < T_c$, cần $c_6\,\mu_6 > \frac{\mu_3 + \lambda_{\text{cmd}}}{1 - p_{66}}$ (riêng với $c_6 = 1$, cần $\mu_6 > \frac{\mu_3 + \lambda_{\text{cmd}}}{1 - p_{66}} + \frac{r_c + 1}{T_c}$, tương đương giới hạn tải nguồn $(1 - p_{\text{err}})\lambda + 2\lambda_{\text{cmd}} < (1 - p_{66})\big(\mu_6 - \frac{r_c + 1}{T_c}\big)$).
+      \end{itemize}
+  \end{itemize}
+
+  \item \textbf{Lưu lượng $\lambda_i$ và $\lambda_{\text{eff},i}$ cho đầy đủ 6 trạm ($S_1 \dots S_6$):}
+  Với $P_{B,i}$ là xác suất chặn do đầy buffer tại trạm $i$ (riêng $P_{B,4} = P_{B,6} = 0$ do $B_4 = B_6 = \infty$), phương trình cân bằng lưu lượng của từng trạm trong mạng là:
+  \begin{align}
+    \lambda_1 &= \lambda, & \lambda_{\text{eff},1} &= (1 - P_{B,1})\,\lambda_1, \\
+    \lambda_2 &= p_{12}\,\lambda_{\text{eff},1}, & \lambda_{\text{eff},2} &= (1 - P_{B,2})\,\lambda_2, \\
+    \lambda_{6,\text{cmd}} &= \frac{\lambda_{\text{cmd}}}{1 - p_{66,\text{eff}}}, & \lambda_{\text{cmd}\to 5} &= p_{65,\text{eff}}\,\lambda_{6,\text{cmd}}, \\
+    \lambda_5 &= \frac{p_{25}\lambda_{\text{eff},2} + \lambda_{\text{cmd}\to 5}}{1 - p_{55,\text{eff}}(1 - P_{B,5})}, & \lambda_{\text{eff},5} &= (1 - P_{B,5})\,\lambda_5, \\
+    \lambda_4 &= p_{24}\lambda_{\text{eff},2} + p_{54,\text{eff}}\,\lambda_{\text{eff},5}, & \lambda_{\text{eff},4} &= \lambda_4, \\
+    \lambda_3 &= p_{23}\lambda_{\text{eff},2} + p_{43}\lambda_{\text{eff},4} + p_{53,\text{eff}}\,\lambda_{\text{eff},5}, & \lambda_{\text{eff},3} &= (1 - P_{B,3})\,\lambda_3, \\
+    \lambda_{6,\text{log}} &= \frac{p_{36}\lambda_{\text{eff},3}}{1 - p_{66,\text{eff}}}, & \lambda_6 &= \lambda_{\text{eff},6} = \lambda_{6,\text{log}} + \lambda_{6,\text{cmd}}.
+  \end{align}
+  Khi ở chế độ không chặn và tắt giới hạn ($P_{B,i}=0$, $P_{\text{to}}=P_{\text{to},6}=0$, $q_r=q_{r,6}=0$), hệ rút gọn về nghiệm dạng đóng: $\lambda_3 = (1-p_{\text{err}})\lambda + \lambda_{\text{cmd}}$, $\lambda_6 = \frac{(1-p_{\text{err}})\lambda + 2\lambda_{\text{cmd}}}{1-p_{66}}$, và thông lượng tại Sink là $X_{\text{sink}} = p_{60,\text{eff}}\,\lambda_{6,\text{log}} = (1-p_{\text{err}})\lambda + \lambda_{\text{cmd}}$.
+
+  \item \textbf{Suy ra công thức tổng quát cho các tham số ở Bảng~\ref{tab:validation-params}:}
+  Từ $\lambda_{\text{eff},i}$ của từng trạm $i \in \{1,\dots,6\}$:
+  \begin{itemize}[beginpenalty=10000]
+    \item \textit{Mức sử dụng và số server bận:} $\rho_i = \dfrac{\lambda_{\text{eff},i}}{c_i \mu_i}$ và $E[n_{s,i}] = c_i \rho_i = \dfrac{\lambda_{\text{eff},i}}{\mu_i}$.
+    \item \textit{Độ dài hàng đợi $E[n_{q,i}]$ theo mô hình từng trạm:}
+      \begin{itemize}
+        \item Trạm $S_4$ ($M/M/1$): $P_{B,4} = 0$, $E[n_{q,4}] = \dfrac{\rho_4^2}{1 - \rho_4}$.
+        \item Trạm $S_6$ ($M/M/c_6$): $P_{B,6} = 0$, $E[n_{q,6}] = \dfrac{\rho_6}{1 - \rho_6}\,C(c_6, \lambda_6/\mu_6)$ (công thức Erlang-C).
+        \item Các trạm hữu hạn $S_1, S_3, S_5$ ($M/M/1/B_i$) và $S_2$ ($M/M/c_2/B_2$): $P_{B,i}$ và $E[n_{q,i}]$ tính từ phân phối dừng của $M/M/c_i/B_i$ theo $(\lambda_i, \mu_i, c_i, B_i)$.
+      \end{itemize}
+    \item \textit{Số tác vụ và độ trễ (Little's Law):} $E[n_i] = E[n_{q,i}] + E[n_{s,i}]$, $E[w_i] = \dfrac{E[n_{q,i}]}{\lambda_{\text{eff},i}}$, và $E[r_i] = E[w_i] + \dfrac{1}{\mu_i} = \dfrac{E[n_i]}{\lambda_{\text{eff},i}}$.
+    \item \textit{Thông lượng Sink tổng quát:} $X_{\text{sink}} = p_{60,\text{eff}}\,\lambda_{6,\text{log}}$.
+  \end{itemize}
+\end{enumerate}
+
+Bảng~\ref{tab:validation-params} tổng hợp các đại lượng đối chiếu giữa mô hình giải tích và giá trị đo được từ bộ mô phỏng tại từng trạm $S_i$ ($i \in \{1, \dots, 6\}$).
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{2.2cm} p{4.2cm} p{4.4cm} p{3.2cm}@{}}
+\toprule
+\textbf{Tham số} & \textbf{Công thức lý thuyết} & \textbf{Giá trị thực nghiệm } & \textbf{Điều kiện đối chiếu} \\
+\midrule
+$\lambda_i$, $\lambda_{\text{eff},i}$ & Cân bằng lưu lượng mạng; $\lambda_{\text{eff},i} = (1 - P_{B,i})\lambda_i$ & \code{arrivals / H}, \code{admitted / H} & Khớp hệ phương trình luồng ($< 5\%$) \\
+$\mu_i$ & Tham số đầu vào $\mu_i = 1/E[s_i]$ & \code{1 / mean\_service\_time} & Khớp phân phối $\text{Exp}(\mu_i)$ \\
+$\rho_i$ & $\rho_i = \lambda_{\text{eff},i} / (c_i \mu_i)$ & \code{utilization} (\code{area\_busy / (c\_i H)}) & Khớp Erlang-B/C và $M/M/c$ \\
+$E[n_{q,i}]$ & Công thức $E[n_{q,i}]$ của $M/M/c_i/B_i$ & \code{mean\_queue\_length} (\code{area\_q / H}) & Little's Law: $E[n_{q,i}] = \lambda_{\text{eff},i}\,E[w_i]$ \\
+$E[n_{s,i}]$ & $E[n_{s,i}] = c_i \rho_i = \lambda_{\text{eff},i} / \mu_i$ & \code{mean\_busy\_servers} & Khớp số server bận TB \\
+$E[n_i]$ & $E[n_i] = E[n_{q,i}] + E[n_{s,i}]$ & \code{mean\_occupancy} & Little's Law: $E[n_i] = \lambda_{\text{eff},i}\,E[r_i]$ \\
+$E[w_i]$ & Thời gian chờ TB: $E[w_i] = E[n_{q,i}] / \lambda_{\text{eff},i}$ & \code{mean\_wait\_time} & Sai số $< 5\%$ ở trạng thái dừng \\
+$E[r_i]$ & Thời gian đáp ứng: $E[r_i] = E[w_i] + E[s_i]$ & \code{mean\_response\_time} & Đẳng thức $E[r_i] = E[w_i] + E[s_i]$ \\
+$P_{B,i}$ & Xác suất chặn Erlang-B / $M/M/c_i/B_i$ & \code{loss\_probability} (\code{dropped / arrivals}) & Khớp với buffer hữu hạn \\
+$X_{\text{sink}}$, $\hat{p}_{5j}$ & $p_{60,\text{eff}}\,\lambda_{6,\text{log}}$; $p_{5j,\text{eff}}$ (với $P_{\text{to}}=0$ khi $T_v \to \infty$) & \code{sink\_stats.throughput}, \code{branch\_stats} & Khớp ở Limiting Cases 1 \& 2 \\
+\bottomrule
+\end{tabular}
+\caption{Bảng các tham số đối chiếu giữa lý thuyết và thực nghiệm trong giai đoạn Validation.}
+\label{tab:validation-params}
+\end{table}
+
+Dựa trên bảng đối chiếu trên, quy trình xác thực thực nghiệm được tiến hành theo ba tầng kiểm chứng sau:
+
+\begin{enumerate}
+  \item \textbf{Công thức hàng đợi giải tích (6 họ đơn \& Mạng Jackson):} Hội tụ về các công thức trạng thái dừng của $M/M/1$, $M/M/1/B$, $M/M/\infty$, $M/M/n/n$ (Erlang-B), $M/M/c$ (Erlang-C) và $M/M/c/B$ trong ngưỡng sai số tương đối $5\%$, đồng thời kiểm chứng lưu lượng mạng Jackson mở ($\lambda_2 \approx 2.0833\lambda$).
+  \item \textbf{Đẳng thức cơ học \& Định luật Little (Little's Law):} Xác nhận $E[r_i] = E[w_i] + E[s_i]$, $E[n_i] = E[n_{q,i}] + E[n_{s,i}]$, $E[n_i] = \lambda_{\text{eff},i} E[r_i]$ và $E[n_{q,i}] = \lambda_{\text{eff},i} E[w_i]$ với tốc độ tiếp nhận hiệu dụng $\lambda_{\text{eff},i} = N_{\text{admitted},i}/H$ tại mọi trạm $S_i$ ổn định, kể cả khi hệ thống có mất gói hoặc timeout.
+  \item \textbf{Xác thực mạng Gateway qua các Trường hợp Biên (Limiting Cases) \& Bất biến Thực tế:}
+  \begin{itemize}[beginpenalty=10000]
+    \item \emph{Limiting Case 1 (Tắt giới hạn timeout/retry, $r_v, T_v \to \infty$, $B_i = \infty$):} Đưa $S_5$ về lặp hình học thuần túy ($P_{\text{to}} = q_r = 0$, nên $p_{54,\text{eff}} = 0$, $p_{55,\text{eff}} = p_{\text{retry}}$ và $p_{53,\text{eff}} = 1 - p_{\text{retry}}$) để đối chiếu $\lambda_1 \dots \lambda_6$ và $X_{\text{sink}}$ khớp hệ cân bằng lưu lượng dạng đóng.
+    \item \emph{Limiting Case 2 (Cắt ngay lần lỗi đầu, $r_v = 0$, $T_v \to \infty$, $B_i = \infty$):} Ép $P_{\text{to}} = 0$ và $q_r = 1$, dẫn tới $p_{55,\text{eff}} = 0$, $p_{54,\text{eff}} = p_{\text{retry}}$ và $p_{53,\text{eff}} = 1 - p_{\text{retry}}$ cố định để kiểm chứng $\lambda_4 = p_{24}\lambda_2 + p_{54,\text{eff}}\lambda_5$ và bảo toàn từng gói vào $S_4$.
+    \item \emph{Kiểm chứng $M/M/c$ toàn mạng (Buffer vô hạn, $B_i = \infty$):} Đối chiếu $\rho_i$, $E[n_i]$, $E[r_i]$ tại cả 6 trạm $S_1 \dots S_6$ với công thức $M/M/1$, $M/M/2$, $M/M/4$ và kiểm tra dạng phân phối mũ $\text{Exp}(\mu_i)$ của thời gian phục vụ cũng như phân phối $\text{Exp}(\mu_i(1-\rho_i))$ của thời gian đáp ứng tại các trạm $M/M/1$.
+    \item \emph{Bất biến thực tế ($r_v=3, T_v=1.5$, $B_i$ hữu hạn):} Khi xác suất leo thang $p_{54,\text{eff}}$ phụ thuộc động vào tải qua $P_{\text{to}}$, kiểm chứng bảo toàn $\hat{p}_{55} + \hat{p}_{54} + \hat{p}_{53} = 1$, $\hat{p}_{55} + \hat{p}_{54} = P_{\text{to}} + (1 - P_{\text{to}})p_{\text{retry}} \ge p_{\text{retry}}$, và bảo toàn tuyệt đối số gói vào $S_4$ cũng như số gói từ chối tại $S_5$.
+  \end{itemize}
 \end{enumerate}
 
 %==================================================================

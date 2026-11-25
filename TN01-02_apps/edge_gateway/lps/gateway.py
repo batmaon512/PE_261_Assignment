@@ -313,6 +313,9 @@ class ValveControllerLP(_GatewayBaseProcessLP):
         self.branch_retry_count: int = 0
         self.branch_escalate_count: int = 0
         self.branch_success_count: int = 0
+        self.timeout_exceeded_count: int = 0
+        self.retry_exceeded_count: int = 0
+        self.both_exceeded_count: int = 0
 
     def on_admission(self, job: Job, t_now: float) -> None:
         if job.valve_start_time is None:
@@ -328,52 +331,53 @@ class ValveControllerLP(_GatewayBaseProcessLP):
             job.outcome = "CMD_REJECTED"
             job.outcome_reason = "S5_buffer_full"
 
+    def _escalate(self, completed_job: Job, t_now: float, reason: str) -> int:
+        completed_job.action_status = "ESCALATED"
+        completed_job.flow_class = "LOG_UPLINK"
+        if completed_job.job_type == "SENSOR":
+            completed_job.outcome = "O3"
+            completed_job.outcome_reason = reason
+        elif completed_job.t_cmd_done_s5 is None:
+            completed_job.t_cmd_done_s5 = t_now
+        self.branch_escalate_count += 1
+        return self.station_map["S4"]
+
     def on_service_complete(self, completed_job: Job, t_now: float) -> Optional[int]:
+        # Step 1: Check timeout (T_v) and retry limit (r_v) BEFORE branching
+        start_t = (
+            completed_job.valve_start_time
+            if completed_job.valve_start_time is not None
+            else t_now
+        )
+        timeout_over = (t_now - start_t) > self.gw.T_v
+        retry_over = (completed_job.valve_retries or 0) > self.gw.r_v
+        if timeout_over or retry_over:
+            if timeout_over:
+                self.timeout_exceeded_count += 1
+            if retry_over:
+                self.retry_exceeded_count += 1
+            if timeout_over and retry_over:
+                self.both_exceeded_count += 1
+            return self._escalate(completed_job, t_now, "S5_retry_or_timeout_escalated")
+
+        # Step 2: Branch between RETRY and SUCCESS
         denom = self.gw.p55 + self.gw.p53
         if denom <= 0.0:
-            branch = "ESCALATE"
-        else:
-            branch = self.rng.choose_weighted(
-                f"s5-branch-{self.lp_id}",
-                ("RETRY", "SUCCESS"),
-                (self.gw.p55 / denom, self.gw.p53 / denom),
-            )
+            return self._escalate(completed_job, t_now, "S5_no_retry_success_path")
+
+        branch = self.rng.choose_weighted(
+            f"s5-branch-{self.lp_id}",
+            ("RETRY", "SUCCESS"),
+            (self.gw.p55 / denom, self.gw.p53 / denom),
+        )
 
         if branch == "RETRY":
             completed_job.valve_retries = (completed_job.valve_retries or 0) + 1
-            start_t = (
-                completed_job.valve_start_time
-                if completed_job.valve_start_time is not None
-                else t_now
-            )
-            if (
-                completed_job.valve_retries <= self.gw.r_v
-                and (t_now - start_t) <= self.gw.T_v
-            ):
-                self.branch_retry_count += 1
-                return self.station_map["S5"]
-
-            # Retry limit or timeout exceeded -> escalate to S4
-            completed_job.action_status = "ESCALATED"
-            completed_job.flow_class = "LOG_UPLINK"
-            if completed_job.job_type == "SENSOR":
-                completed_job.outcome = "O3"
-                completed_job.outcome_reason = "S5_retry_or_timeout_escalated"
-            elif completed_job.t_cmd_done_s5 is None:
-                completed_job.t_cmd_done_s5 = t_now
-            self.branch_escalate_count += 1
-            return self.station_map["S4"]
-
-        if branch == "ESCALATE":
-            completed_job.action_status = "ESCALATED"
-            completed_job.flow_class = "LOG_UPLINK"
-            if completed_job.job_type == "SENSOR":
-                completed_job.outcome = "O3"
-                completed_job.outcome_reason = "S5_no_retry_success_path"
-            elif completed_job.t_cmd_done_s5 is None:
-                completed_job.t_cmd_done_s5 = t_now
-            self.branch_escalate_count += 1
-            return self.station_map["S4"]
+            if completed_job.valve_retries > self.gw.r_v:
+                self.retry_exceeded_count += 1
+                return self._escalate(completed_job, t_now, "S5_retry_exceeded_escalated")
+            self.branch_retry_count += 1
+            return self.station_map["S5"]
 
         # SUCCESS (p53)
         completed_job.action_status = "INTERVENED"
@@ -399,6 +403,11 @@ class ValveControllerLP(_GatewayBaseProcessLP):
                 "p55_empirical": self.branch_retry_count / total if total > 0 else 0.0,
                 "p54_empirical": self.branch_escalate_count / total if total > 0 else 0.0,
                 "p53_empirical": self.branch_success_count / total if total > 0 else 0.0,
+            },
+            "limit_triggers": {
+                "timeout_exceeded": self.timeout_exceeded_count,
+                "retry_exceeded": self.retry_exceeded_count,
+                "both_exceeded": self.both_exceeded_count,
             },
         }
         return stats
@@ -426,6 +435,19 @@ class CloudSyncLP(_GatewayBaseProcessLP):
             save_samples=save_samples,
         )
         self.sink_id = sink_id
+        self.up_retry_count: int = 0
+        self.up_cancelled_count: int = 0
+        self.up_success_count: int = 0
+        self.up_timeout_count: int = 0
+        self.up_retry_exceeded_count: int = 0
+        self.up_both_exceeded_count: int = 0
+
+        self.down_retry_count: int = 0
+        self.down_cancelled_count: int = 0
+        self.down_success_count: int = 0
+        self.down_timeout_count: int = 0
+        self.down_retry_exceeded_count: int = 0
+        self.down_both_exceeded_count: int = 0
 
     def on_admission(self, job: Job, t_now: float) -> None:
         if job.cloud_start_time is None:
@@ -442,37 +464,121 @@ class CloudSyncLP(_GatewayBaseProcessLP):
             job.outcome = "CMD_CANCELLED"
             job.outcome_reason = "S6_buffer_full"
 
-    def on_service_complete(self, completed_job: Job, t_now: float) -> Optional[int]:
-        if self.gw.p66 > 0.0 and self.rng.random(f"s6-net-{self.lp_id}") < self.gw.p66:
-            completed_job.cloud_retries = (completed_job.cloud_retries or 0) + 1
-            start_t = (
-                completed_job.cloud_start_time
-                if completed_job.cloud_start_time is not None
-                else t_now
-            )
-            if (
-                completed_job.cloud_retries <= self.gw.r_c
-                and (t_now - start_t) <= self.gw.T_c
-            ):
-                return self.station_map["S6"]
+    def _cancel(
+        self, completed_job: Job, is_down: bool, timeout_over: bool, retry_over: bool
+    ) -> None:
+        if is_down:
+            self.down_cancelled_count += 1
+            if timeout_over:
+                self.down_timeout_count += 1
+            if retry_over:
+                self.down_retry_exceeded_count += 1
+            if timeout_over and retry_over:
+                self.down_both_exceeded_count += 1
+        else:
+            self.up_cancelled_count += 1
+            if timeout_over:
+                self.up_timeout_count += 1
+            if retry_over:
+                self.up_retry_exceeded_count += 1
+            if timeout_over and retry_over:
+                self.up_both_exceeded_count += 1
 
-            completed_job.action_status = "CANCELLED"
-            if completed_job.job_type == "SENSOR":
-                if completed_job.outcome != "O3":
-                    completed_job.outcome = "O5"
-                    completed_job.outcome_reason = "S6_retry_or_timeout_cancelled"
-            else:
-                completed_job.outcome = "CMD_CANCELLED"
+        completed_job.action_status = "CANCELLED"
+        if completed_job.job_type == "SENSOR":
+            if completed_job.outcome != "O3":
+                completed_job.outcome = "O5"
                 completed_job.outcome_reason = "S6_retry_or_timeout_cancelled"
+        else:
+            completed_job.outcome = "CMD_CANCELLED"
+            completed_job.outcome_reason = "S6_retry_or_timeout_cancelled"
+
+    def on_service_complete(self, completed_job: Job, t_now: float) -> Optional[int]:
+        is_down = completed_job.flow_class == "CMD_DOWNLINK"
+
+        # Step 1: Check timeout (T_c) and retry limit (r_c) BEFORE branching
+        start_t = (
+            completed_job.cloud_start_time
+            if completed_job.cloud_start_time is not None
+            else t_now
+        )
+        timeout_over = (t_now - start_t) > self.gw.T_c
+        retry_over = (completed_job.cloud_retries or 0) > self.gw.r_c
+        if timeout_over or retry_over:
+            self._cancel(completed_job, is_down, timeout_over, retry_over)
             return None
 
-        if completed_job.flow_class == "CMD_DOWNLINK":
+        # Step 2: Branch on network error (p66)
+        if self.gw.p66 > 0.0 and self.rng.random(f"s6-net-{self.lp_id}") < self.gw.p66:
+            completed_job.cloud_retries = (completed_job.cloud_retries or 0) + 1
+            if completed_job.cloud_retries > self.gw.r_c:
+                self._cancel(completed_job, is_down, False, True)
+                return None
+            if is_down:
+                self.down_retry_count += 1
+            else:
+                self.up_retry_count += 1
+            return self.station_map["S6"]
+
+        if is_down:
+            self.down_success_count += 1
             # Reset cloud retry state before descending to S5 so uplink visit starts clean (U-03)
             completed_job.cloud_retries = None
             completed_job.cloud_start_time = None
             return self.station_map["S5"]
 
+        self.up_success_count += 1
         return self.sink_id
+
+    def finalize(self, end_time: float) -> Dict[str, Any]:
+        stats = super().finalize(end_time)
+        up_total = self.up_retry_count + self.up_cancelled_count + self.up_success_count
+        down_total = self.down_retry_count + self.down_cancelled_count + self.down_success_count
+        total = up_total + down_total
+        total_retry = self.up_retry_count + self.down_retry_count
+        total_cancelled = self.up_cancelled_count + self.down_cancelled_count
+
+        stats["branch_stats"] = {
+            "total_completed_branches": total,
+            "counts": {
+                "retry_S6": total_retry,
+                "cancelled": total_cancelled,
+                "success_to_sink": self.up_success_count,
+                "success_to_S5": self.down_success_count,
+            },
+            "empirical_probs": {
+                "p66_retry": total_retry / total if total > 0 else 0.0,
+                "p6_cancelled": total_cancelled / total if total > 0 else 0.0,
+                "p6_to_sink": self.up_success_count / total if total > 0 else 0.0,
+                "p6_to_S5": self.down_success_count / total if total > 0 else 0.0,
+            },
+            "limit_triggers": {
+                "timeout_exceeded": self.up_timeout_count + self.down_timeout_count,
+                "retry_exceeded": self.up_retry_exceeded_count + self.down_retry_exceeded_count,
+                "both_exceeded": self.up_both_exceeded_count + self.down_both_exceeded_count,
+            },
+            "by_flow_class": {
+                "upstream": {
+                    "total": up_total,
+                    "retry_S6": self.up_retry_count,
+                    "cancelled": self.up_cancelled_count,
+                    "success_to_sink": self.up_success_count,
+                    "timeout_exceeded": self.up_timeout_count,
+                    "retry_exceeded": self.up_retry_exceeded_count,
+                    "both_exceeded": self.up_both_exceeded_count,
+                },
+                "downstream": {
+                    "total": down_total,
+                    "retry_S6": self.down_retry_count,
+                    "cancelled": self.down_cancelled_count,
+                    "success_to_S5": self.down_success_count,
+                    "timeout_exceeded": self.down_timeout_count,
+                    "retry_exceeded": self.down_retry_exceeded_count,
+                    "both_exceeded": self.down_both_exceeded_count,
+                },
+            },
+        }
+        return stats
 
 
 class GatewaySinkLP(SinkLP):

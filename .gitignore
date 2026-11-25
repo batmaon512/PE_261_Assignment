@@ -42,3 +42,11 @@ tai_docs/
 
 # Simulation output artifacts
 TN01-02_apps/output/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Report build PDF
+PE_report/main.pdf
+

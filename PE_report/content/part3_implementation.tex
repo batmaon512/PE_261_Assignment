@@ -3,30 +3,18 @@
 \label{part:implementation}
 % ============================================================
 
-\section{Tổng quan Cài đặt và Liên kết với Đặc tả Phase 1}
+\section{Tổng quan Cài đặt và Liên kết với Đặc tả Phần~II}
 \label{sec:implementation-overview}
 
-Phase~1 đã đặc tả hai đối tượng có liên quan nhưng tách biệt: (i) hệ thống IoT Edge AI
-Gateway gồm hai nguồn, sáu trạm $S_1$--$S_6$ và một Sink; và (ii) bộ mô phỏng mạng
-hàng đợi dựa trên Discrete-Event Simulation (DES). Phase~2 hiện thực cả hai lớp này
-trên mã nguồn \code{TN01-02\_apps}. Lõi \code{bkitevsim} cung cấp event, Logical
-Process (LP), coroutine event loop và future-event calendar; package
-\code{edge\_gateway} hiện thực mô hình hàng đợi, chính sách Gateway, cấu hình, thống
-kê và chương trình chạy thực nghiệm.
+Nếu Phần~I thiết lập mô hình toán học của hệ thống IoT Edge AI Gateway và Phần~\ref{part:simulator-spec} đặc tả kiến trúc logic của bộ mô phỏng sự kiện rời rạc (DES), thì phần này trình bày chi tiết cách hiện thực hóa toàn bộ đặc tả đó thành mã nguồn hoàn chỉnh trong thư mục \code{TN01-02\_apps}. Lõi \code{bkitevsim} cung cấp event, Logical Process (LP), coroutine event loop và future-event calendar; gói \code{edge\_gateway} hiện thực các LP hàng đợi, chính sách Gateway, bộ kiểm tra cấu hình, thống kê runtime và bộ sinh kịch bản thực nghiệm.
 
-Cài đặt hỗ trợ hai chế độ:
+Hệ thống phần mềm hỗ trợ hai chế độ thực thi trên cùng một nền tảng lõi:
 \begin{itemize}
-  \item \textbf{Matrix mode:} mô phỏng mạng hàng đợi tổng quát. Mỗi hàng của ma trận
-        định tuyến quyết định LP đích sau khi một job hoàn tất phục vụ.
-  \item \textbf{Gateway mode:} ánh xạ trực tiếp hai nguồn tải, sáu trạm chuyên biệt
-        và Sink của hệ thống vườn cây. Chính sách định tuyến được quyết định bởi lớp
-        công việc, kết quả Edge AI, trạng thái retry và timeout của từng job.
+  \item \textbf{Matrix mode:} mô phỏng mạng hàng đợi tổng quát theo ma trận xác suất chuyển tiếp $P=[p_{ij}]$ (Mục~\ref{sec:arch-scope}).
+  \item \textbf{Gateway mode:} ánh xạ trực tiếp hai nguồn phát tải, sáu trạm chuyên biệt ($S_1$--$S_6$) và Sink theo các lớp LP kế thừa ở Mục~\ref{sec:gateway-policies}.
 \end{itemize}
 
-Hai chế độ sử dụng chung cơ chế tiếp nhận, queue, server, service completion, metric và
-kiểm tra bảo toàn. Khác biệt nằm ở các hook định tuyến và phân loại kết quả sau phục vụ.
-Do đó, các kiểm tra hàng đợi đơn và mạng Jackson ở matrix mode cũng kiểm chứng trực tiếp
-phần nền mà gateway mode kế thừa.
+Hai chế độ dùng chung toàn bộ cơ chế tiếp nhận, quản lý hàng đợi, cấp phát server, tính toán tích phân thời gian và kiểm tra bảo toàn; phần khác biệt chỉ nằm ở các hook định tuyến và phân loại kết quả sau phục vụ. Nhờ vậy, mọi bài kiểm thử đơn trạm và mạng Jackson ở matrix mode cũng đồng thời xác nhận tính đúng đắn của lớp nền mà gateway mode kế thừa.
 
 \section{Cấu trúc Mã nguồn và Trách nhiệm Các Module}
 \label{sec:source-structure}
@@ -67,60 +55,14 @@ mạng Jackson và mạng Gateway. \\
 \label{tab:phase2-source-structure}
 \end{table}
 
-\section{Kiến trúc Cài đặt của Hệ thống}
+\section{Kiến trúc Cài đặt, Thiết kế Lớp và Luồng Thực thi Runtime}
 \label{sec:implemented-architecture}
 
-\subsection{Architecture Diagram}
+\subsection{Ranh giới Layer và Thiết kế Lớp (Class Diagram)}
 \label{subsec:architecture-diagram}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\linewidth]{images/simulator-architecture.png}
-  \caption{Kiến trúc implementation của bộ mô phỏng mạng hàng đợi trên lõi DES.}
-  \label{fig:phase2-implemented-architecture}
-\end{figure}
-
-Hình~\ref{fig:phase2-implemented-architecture} thể hiện ranh giới giữa application
-layer và framework. Application layer định nghĩa Source/Process/Sink LP và chính sách
-Gateway. Lõi DES duy trì future-event calendar, chọn event có timestamp nhỏ nhất và
-chuyển event đến LP đích. Queue job của mỗi station là trạng thái mô hình; nó hoàn toàn
-khác với priority queue chứa event của scheduler. Tách biệt này cho phép một job chờ
-server trong station mà không chặn việc xử lý event của các LP khác.
-
-\subsection{Luồng Thực thi Runtime}
-\label{subsec:runtime-flow}
-
-Một lượt chạy từ \code{python -m edge\_gateway.runner <config.json>} diễn ra theo thứ
-tự sau:
-\begin{enumerate}
-  \item \code{load\_config()} đọc và kiểm tra JSON. Cấu hình sai trả về
-        \code{status=invalid}; cấu hình hợp lệ được chuyển thành \code{SimulationConfig}.
-  \item \code{run\_from\_config()} tạo \code{SimulationOptions} với horizon $H$,
-        coroutine dispatcher và bucket width đủ bao phủ horizon, sau đó tạo
-        \code{Simulation}, \code{StreamManager} và \code{SimulationTracker}.
-  \item Dựa trên \code{mode}, runner tạo các LP tổng quát hoặc các LP chuyên biệt của
-        Gateway, rồi đăng ký chúng theo \code{lp\_id}. Link delay được lưu thành ánh xạ
-        từ node nguồn đến node đích.
-  \item \code{Simulation.run()} phát hiện các LP kế thừa
-        \code{BkSysCoLogicalProcess}, tạo \code{BkSysCoEventLoop}, đăng ký coroutine
-        của mỗi LP và bắt đầu event loop.
-  \item Source tự lập lịch event \textrm{CREATE}. Khi event xảy ra, Source tạo đúng một
-        \code{Job}, phát \textrm{ARRIVAL} đến entry node và lập lịch lần đến kế tiếp.
-  \item Process LP xử lý \textrm{ARRIVAL}: drop/overwrite nếu đầy, bắt đầu phục vụ nếu
-        còn server, hoặc đưa job vào queue. Bắt đầu phục vụ được biểu diễn bằng việc
-        lập lịch \textrm{END\_SERVICE} tại $t+S$, với $S$ là service time đã lấy mẫu.
-  \item Tại \textrm{END\_SERVICE}, node giải phóng server, đẩy job đang chờ tiếp theo
-        vào phục vụ, cập nhật metric và phát \textrm{ARRIVAL} đến LP kế tiếp. Một lần
-        retry quay về station bằng event \textrm{ARRIVAL} mới; không tạo thêm loại
-        event riêng.
-  \item Khi không còn event trước $H$, runner gọi \code{finalize()} cho source, process
-        và sink; kiểm tra causality và phương trình bảo toàn; sau đó ghi
-        \code{summary.json}, \code{jobs.jsonl}, \code{trace.jsonl} và, nếu được bật,
-        \code{node\_samples.json}.
-\end{enumerate}
-
-\section{Thiết kế Lớp và Class Diagram}
 \label{sec:class-design}
+
+Theo kiến trúc phân tầng đã minh họa ở Hình~\ref{fig:simulator-architecture} (Phần~\ref{part:simulator-spec}), tầng lõi \code{bkitevsim} chỉ đảm nhiệm duy trì future-event calendar, chọn event có timestamp nhỏ nhất và điều phối tới LP đích; trong khi tầng ứng dụng \code{edge\_gateway} quản lý hàng đợi công việc của từng trạm như một trạng thái mô hình nội tại. Việc tách biệt hàng đợi tác vụ tại mỗi trạm khỏi hàng đợi ưu tiên của bộ lập lịch đảm bảo một job đang chờ server hoàn toàn không chặn việc xử lý sự kiện của các LP khác.
 
 \begin{figure}[H]
   \centering
@@ -129,74 +71,49 @@ tự sau:
   \label{fig:gateway-class-diagram}
 \end{figure}
 
-Class diagram ở Hình~\ref{fig:gateway-class-diagram} được chia thành bốn nhóm. Nhóm
-\emph{DES Framework} quản lý \code{Simulation}, \code{Event},
-\code{BkSysCoEventLoop} và lớp LP coroutine. Nhóm \emph{Base Logical Processes} cung
-cấp ba dạng thực thể nguồn, trạm phục vụ và Sink. Nhóm \emph{Domain Model} chứa
-\code{Job} cùng các dataclass cấu hình. Cuối cùng, nhóm \emph{Gateway Application}
-chuyên biệt hóa các hook của base LP thành hai source, $S_1$--$S_6$ và Gateway Sink.
-
-Quan hệ kế thừa này giữ phần quản lý server/queue/metric ở một nơi duy nhất. Các lớp
-Gateway chỉ ghi đè \code{on\_admission()}, \code{on\_admission\_fail()} và
-\code{on\_service\_complete()} khi cần chính sách nghiệp vụ. \code{Job} là thực thể
-được truyền trong payload của event và giữ nguyên \code{job\_id} qua mọi vòng retry;
-\code{visit\_id} tăng đơn điệu mỗi lần được nhận vào một station.
-
-\section{Cài đặt Các Mô hình Hàng đợi Tổng quát}
-\label{sec:queue-implementation}
-
-\code{AbstractProcessLP} hiện thực một node $A/S/c/B$ bằng bốn cấu trúc trạng thái:
-\code{n\_srv} là số server đang bận, \code{queue} chứa job chờ,
-\code{in\_service} ánh xạ service token sang job, và
-\code{\_enter\_node\_times} lưu mốc vào node để tính response time. Admission dùng
-tổng $N_{srv}+N_q$ để so với capacity $B$. Chính sách \code{DROP} loại job mới;
-\code{OVERWRITE} loại job cũ nhất đang chờ rồi tiếp nhận job mới. Các cấu hình Gateway
-đều sử dụng FIFO.
-
-Khi một job bắt đầu phục vụ, service time được lấy mẫu theo
-\begin{equation}
-  S\sim\operatorname{Exp}(\mu),
-  \qquad E[S]=\frac{1}{\mu},
-\end{equation}
-hoặc bằng $1/\mu$ với \code{service\_dist=deterministic}. Trường hợp deterministic
-được dùng cho walkthrough có kết quả tính tay. Hai tham số \code{servers} và
-\code{capacity} cho phép biểu diễn sáu họ bắt buộc:
+Class diagram ở Hình~\ref{fig:gateway-class-diagram} được chia thành bốn nhóm lớp phối hợp:
 \begin{itemize}
-  \item $M/M/1$: $c=1, B=\infty$;
-  \item $M/M/1/K$: $c=1, B=K$;
-  \item $M/M/\infty$: $c=B=\infty$;
-  \item $M/M/n/n$: $c=B=n$;
-  \item $M/M/c$: $c$ hữu hạn, $B=\infty$;
-  \item $M/M/c/K$: $c$ hữu hạn, $B=K\ge c$.
+  \item \emph{DES Framework (\code{bkitevsim}):} \code{Simulation}, \code{Event}, \code{BkSysCoEventLoop} và lớp LP coroutine \code{BkSysCoLogicalProcess}.
+  \item \emph{Base Logical Processes (\code{lps/base.py}):} \code{AbstractSourceLP}, \code{AbstractProcessLP} và \code{SinkLP} đóng gói trọn vẹn cơ chế quản lý server, hàng đợi, tích phân thời gian và thống kê chung.
+  \item \emph{Domain Model (\code{models.py}):} \code{Job} (mang toàn bộ thuộc tính hành trình, giữ nguyên \code{job\_id} qua mọi vòng retry và tăng \code{visit\_id} đơn điệu qua mỗi lượt tiếp nhận) cùng các dataclass cấu hình.
+  \item \emph{Gateway Application (\code{lps/gateway.py}):} chuyên biệt hóa các lớp cơ sở thành hai source, sáu trạm $S_1$--$S_6$ và \code{GatewaySinkLP} bằng cách chỉ ghi đè ba hook \code{on\_admission()}, \code{on\_admission\_fail()} và \code{on\_service\_complete()}.
 \end{itemize}
 
-Tích phân thời gian được cập nhật trước khi xử lý mỗi event:
-\begin{align}
-  A_q &\leftarrow A_q+N_q(t^-)(t-t_{last}),\\
-  A_b &\leftarrow A_b+N_{srv}(t^-)(t-t_{last}).
-\end{align}
-Tại cuối lượt chạy, implementation tính
-$\overline{L}_q=A_q/H$, $\overline{L}=(A_q+A_b)/H$ và
-$\rho=A_b/(cH)$ với $c$ hữu hạn. Waiting, service và response time được lưu thành
-sample list để vẽ phân phối hoặc được cộng dồn bằng thuật toán Welford khi tắt lưu mẫu.
+\subsection{Luồng Thực thi Runtime trong \code{runner.py}}
+\label{subsec:runtime-flow}
 
-\section{Cài đặt Mạng IoT Edge AI Gateway}
+Khi người dùng thực thi lệnh \code{python -m edge\_gateway.runner <config.json>}, tiến trình chạy qua tám bước tuần tự:
+\begin{enumerate}
+  \item \code{load\_config()} đọc và kiểm tra JSON. Cấu hình không hợp lệ dừng sớm và ghi \code{summary.json} với \code{status=invalid}; cấu hình hợp lệ trả về \code{SimulationConfig}.
+  \item \code{run\_from\_config()} tính tham số \code{bucket\_width} theo horizon $H$, khởi tạo \code{SimulationOptions}, \code{Simulation}, \code{StreamManager} và \code{SimulationTracker}.
+  \item Tùy theo \code{mode}, runner khởi tạo tập Source/Process/Sink LP tương ứng, ánh xạ \code{link\_delays} theo cặp node và đăng ký từng LP vào bảng \code{sim.lps} theo \code{lp\_id}.
+  \item \code{Simulation.run()} nhận diện các LP kế thừa \code{BkSysCoLogicalProcess}, khởi tạo \code{BkSysCoEventLoop}, tạo coroutine task cho từng LP và bắt đầu vòng lặp sự kiện.
+  \item Các Source LP tự lập lịch sự kiện \textrm{CREATE} (đọc sẵn lịch nếu ở chế độ walkthrough xác định) và phát \textrm{ARRIVAL} tới node đầu vào.
+  \item Các Process LP xử lý \textrm{ARRIVAL} và \textrm{END\_SERVICE} theo máy trạng thái tại Mục~\ref{sec:component-behaviors}; mọi vòng lặp retry hoặc timeout đều được phát dưới dạng sự kiện \textrm{ARRIVAL} chuẩn, không sinh loại sự kiện ngoài đặc tả.
+  \item Khi calendar không còn sự kiện trước $H$, runner gọi tường minh \code{finalize(H)} trên từng Source, Process và Sink LP (do coroutine event loop không tự kích hoạt finalize khi thoát).
+  \item Runner tổng hợp các cờ verification (\code{causality\_ok}, \code{conservation\_ok}, \code{state\_invariants\_ok}) và xuất an toàn các tệp đầu ra theo cơ chế atomic replace.
+\end{enumerate}
+
+\section{Chi tiết Cài đặt Hàng đợi Tổng quát và Mạng Gateway}
+\label{sec:queue-implementation}
 \label{sec:gateway-implementation}
 
-\subsection{Source LPs}
+\subsection{Cấu trúc Dữ liệu và Đo lường trong \code{AbstractProcessLP}}
 
-\code{SensorSourceLP} sinh \code{SENSOR/LOG\_UPLINK} vào $S_1$. Với tải Poisson,
-interarrival time được lấy mẫu từ $\operatorname{Exp}(\lambda)$. Với MMPP, source duy
-trì \code{markov\_state}, lập lịch độc lập event chuyển pha và event đến. Khi chuyển
-pha, arrival token cũ bị vô hiệu hóa và clock đến được lấy mẫu lại theo rate của trạng
-thái mới. Job ghi lại trạng thái Markov và branch profile tại thời điểm sinh.
+Kế thừa mô hình trạm hàng đợi $A/S/c/B$ và quy tắc thống kê theo thời gian ở Phần~\ref{part:simulator-spec} (Mục~\ref{sec:arch-scope} và~\ref{sec:measurements-outputs}), \code{AbstractProcessLP} duy trì bốn cấu trúc trạng thái nội bộ: biến đếm \code{n\_srv}, hàng đợi \code{queue} (FIFO mặc định, hỗ trợ LIFO), từ điển \code{in\_service} ánh xạ \code{service\_id} tới bản ghi \code{Job}, và \code{\_enter\_node\_times} ghi nhận thời điểm bắt đầu lượt ghé trạm. Tại mỗi sự kiện xử lý ở trạm, lớp này kiểm tra trực tiếp bất biến trạng thái $0 \le N_{srv}(t) \le c$ và $N_{srv}(t)+N_q(t) \le B$ để cập nhật cờ \code{state\_invariants\_ok}.
 
-\code{CommandSourceLP} dùng hành vi Poisson của lớp cơ sở để sinh
-\code{CMD/CMD\_DOWNLINK} và gửi trực tiếp vào $S_6$. SENSOR và CMD có source ID và
-PRNG stream riêng, do đó việc thay đổi số lần lấy mẫu ở một nguồn không làm dịch chuyển
-chuỗi ngẫu nhiên của nguồn còn lại.
+Bên cạnh phân phối mũ $S \sim \operatorname{Exp}(\mu)$ cho mô phỏng ngẫu nhiên, tham số \code{service\_dist=deterministic} trả về hằng số $1/\mu$ phục vụ các bài kiểm thử vết xác định tính tay. Về đo lường, diện tích hàng đợi $A_q$ và diện tích bận $A_b$ được cộng dồn trước khi chuyển trạng thái tại mỗi sự kiện:
+\begin{equation}
+  A_q \leftarrow A_q + N_q(t^-)(t - t_{last}), \qquad
+  A_b \leftarrow A_b + N_{srv}(t^-)(t - t_{last}).
+\end{equation}
+Để tối ưu bộ nhớ khi chạy batch nhiều replication (\code{save\_node\_samples=false}), bộ mô phỏng sử dụng lớp \code{RunningStats} (thuật toán Welford trực tuyến với chi phí $O(1)$) để tính trung bình và phương sai thời gian chờ, phục vụ và đáp ứng thay vì lưu danh sách mẫu thô. Tại \code{finalize(H)}, ngoài $\overline{L}_q = A_q/H$, $\overline{L} = (A_q+A_b)/H$ và $\rho = A_b/(cH)$, trạm xuất trực tiếp bộ ba tốc độ chuẩn hóa theo horizon gồm \code{arrival\_rate} $= N_{\text{arr}}/H$, \code{effective\_arrival\_rate} $= N_{\text{admitted}}/H$ và \code{throughput} $= N_{\text{completed}}/H$.
 
-\subsection{Các Trạm \texorpdfstring{$S_1$--$S_6$}{S1--S6}}
+\subsection{Chi tiết Cài đặt Các LP của Gateway}
+
+\textbf{Hai nguồn phát tải (\code{SensorSourceLP} và \code{CommandSourceLP}):} Ở chế độ bão \code{mmpp2}, \code{SensorSourceLP} duy trì \code{markov\_state} và lập lịch song song hai chuỗi sự kiện nội bộ là chuyển pha và phát gói. Mỗi lần chuyển pha, nguồn tăng \code{\_arrival\_token} để vô hiệu hóa sự kiện đến đã lập lịch theo pha cũ trước khi lấy mẫu lại đồng hồ đến theo tốc độ pha mới. Hai nguồn dùng hai \code{source\_id} và PRNG stream riêng biệt nên thay đổi cường độ một nguồn hoàn toàn không làm dịch chuyển chuỗi ngẫu nhiên của nguồn còn lại.
+
+\textbf{Ánh xạ sáu trạm $S_1$--$S_6$:} Bảng~\ref{tab:phase2-gateway-stations} tóm tắt tên lớp cài đặt, cấu hình baseline tương ứng từ Bảng~\ref{tab:baseline_params} và hành vi hook chuyên biệt của từng trạm.
 
 \begin{table}[H]
 \centering
@@ -204,168 +121,70 @@ chuỗi ngẫu nhiên của nguồn còn lại.
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}L{1.0cm} L{2.7cm} L{2.3cm} L{8.0cm}@{}}
 \toprule
-\textbf{Trạm} & \textbf{Lớp implementation} & \textbf{Baseline} & \textbf{Hành vi sau phục vụ} \\
+\textbf{Trạm} & \textbf{Lớp implementation} & \textbf{Baseline} & \textbf{Hành vi hook chuyên biệt} \\
 \midrule
-$S_1$ & \code{LoRaReceiverLP} & $M/M/1/32$, $\mu_1=50$ & Lỗi buffer hoặc
-decode gán $O_1$; thành công chuyển $S_2$. \\
-$S_2$ & \code{EdgeAILP} & $M/M/2/16$, $\mu_2=12.5$ mỗi worker & Chọn
-\code{NORMAL}, \code{ALERT}, \code{INTERVENTION} rồi chuyển tương ứng đến $S_3$,
-$S_4$, $S_5$; buffer đầy gán $O_1$. \\
-$S_3$ & \code{StorageLP} & $M/M/1/64$, $\mu_3=40$ & Đặt
-\code{flow\_class=LOG\_UPLINK} và chuyển $S_6$; drop SENSOR gán $O_4$, trừ khi job đã
-có ưu tiên kết quả $O_3$. \\
-$S_4$ & \code{BuzzerLP} & $M/M/1$, $\mu_4=100$ & Ghi \code{t\_react} nếu chưa
-có, đánh dấu cảnh báo/escalation rồi chuyển $S_3$. \\
-$S_5$ & \code{ValveControllerLP} & $M/M/1/8$, $\mu_5=2$ & Kiểm tra retry/timeout;
-retry về $S_5$, success sang $S_3$, hoặc escalate sang $S_4$. Buffer đầy gán $O_2$
-cho SENSOR và \code{CMD\_REJECTED} cho CMD. \\
-$S_6$ & \code{CloudSyncLP} & $M/M/4$, $\mu_6=5$ mỗi worker & Lỗi mạng có thể retry
-về $S_6$; success của CMD xuống $S_5$, success của LOG tới Sink; vượt giới hạn gán
-$O_5$ hoặc \code{CMD\_CANCELLED}. \\
+$S_1$ & \code{LoRaReceiverLP} & $M/M/1/32$, $\mu_1=50$ & Drop khi đầy hoặc lỗi decode ($p_{\text{err}}$) gán $O_1$; thành công chuyển $S_2$. \\
+$S_2$ & \code{EdgeAILP} & $M/M/2/16$, $\mu_2=12.5$ mỗi worker & Chọn \code{NORMAL}, \code{ALERT}, \code{INTERVENTION} theo \code{branch\_profile} sang $S_3, S_4, S_5$; đầy gán $O_1$. \\
+$S_3$ & \code{StorageLP} & $M/M/1/64$, $\mu_3=40$ & Đặt \code{flow\_class=LOG\_UPLINK} và chuyển $S_6$; drop \code{SENSOR} gán $O_4$ nhưng giữ ưu tiên $O_3$ nếu đã escalate. \\
+$S_4$ & \code{BuzzerLP} & $M/M/1$, $\mu_4=100$ & Ghi \code{t\_react} nếu chưa có, cập nhật \code{ALERTED}/\code{ESCALATED} rồi chuyển $S_3$. \\
+$S_5$ & \code{ValveControllerLP} & $M/M/1/8$, $\mu_5=2.5$ & Kiểm tra $(r_v,T_v)$ trước khi rẽ nhánh; retry về $S_5$, xong sang $S_3$, vượt ngưỡng sang $S_4$; đầy gán $O_2$/\code{CMD\_REJECTED}. \\
+$S_6$ & \code{CloudSyncLP} & $M/M/4$, $\mu_6=5$ mỗi worker & Kiểm tra $(r_c,T_c)$ trước khi rẽ nhánh; lỗi mạng retry về $S_6$; xong thì \code{CMD} xuống $S_5$, \code{LOG} tới Sink; quá hạn hủy ($O_5$/\code{CMD\_CANCELLED}). \\
 \bottomrule
 \end{tabular}
-\caption{Ánh xạ sáu station của Gateway sang implementation.}
+\caption{Ánh xạ sáu station của Gateway sang các lớp implementation trong \code{edge\_gateway/lps/gateway.py}.}
 \label{tab:phase2-gateway-stations}
 \end{table}
 
-Tại $S_5$, lần admission đầu tiên thiết lập \code{valve\_start\_time} và
-\code{valve\_retries=0}. Mỗi lần hoàn tất service, code kiểm tra
+Theo quy trình hai bước đặc tả ở Mục~\ref{sec:gateway-policies}, \code{ValveControllerLP} ($S_5$) thiết lập \code{valve\_start\_time} và \code{valve\_retries=0} ở lần tiếp nhận đầu tiên của một phiên điều khiển. Khi \textrm{END\_SERVICE}, sau khi kiểm tra $t - t_{v,start} > T_v$ hoặc $r_v^{(job)} > r_v$, mã nguồn chỉ lấy mẫu giữa hai nhánh còn lại theo xác suất có điều kiện:
 \begin{equation}
-  t-t_{v,start}>T_v
-  \quad\text{hoặc}\quad
-  r_v^{(job)}>r_v
+  P(\text{RETRY}) = \frac{p_{55}}{p_{55} + p_{53}}, \qquad
+  P(\text{SUCCESS}) = \frac{p_{53}}{p_{55} + p_{53}}.
 \end{equation}
-trước khi lấy mẫu nhánh. Nếu chưa vượt giới hạn, chỉ hai nhánh được lấy mẫu:
+Khi rẽ nhánh \code{RETRY} làm \code{valve\_retries} vượt $r_v$, job được escalate ngay sang $S_4$; toàn bộ bộ đếm nhánh cùng các cờ kích hoạt (\code{timeout\_exceeded}, \code{retry\_exceeded}, \code{both\_exceeded}) được xuất trong \code{branch\_stats} của trạm. Tương tự, \code{CloudSyncLP} ($S_6$) tách riêng thống kê cho hai lớp qua trường \code{by\_flow\_class} (\code{upstream} và \code{downstream}), và khi \code{CMD\_DOWNLINK} xuống tới $S_5$ thành công, trạm đặt lại \code{cloud\_retries = None} và \code{cloud\_start\_time = None} để hành trình \code{LOG\_UPLINK} quay lại $S_6$ sau đó bắt đầu một phiên truyền độc lập.
+
+\textbf{Phân loại kết quả tại \code{GatewaySinkLP}:} Kế thừa \code{SinkLP}, lớp này phân tách độc lập độ trễ cảm biến ($T_{\text{total}} = t_{\text{sink}} - t_{\text{arr}}$ và $T_{\text{react}} = t_{\text{react}} - t_{\text{arr}}$) với độ trễ vòng lặp lệnh ($T_{\text{loop}} = t_{\text{cmd\_done\_s5}} - t_{\text{arr}}$), bảo toàn nhãn $O_3$ cho các gói đã escalate trước khi xét deadline $D_{\text{react}}, D_{\text{total}}$ để gán $O_7$ hoặc $O_6$, và kiểm chứng bất biến kết thúc có kể đến các gói còn lưu thông tại horizon $H$:
 \begin{equation}
-  P(\text{RETRY})=\frac{p_{55}}{p_{55}+p_{53}},\qquad
-  P(\text{SUCCESS})=\frac{p_{53}}{p_{55}+p_{53}}.
+  \sum_{k=1}^{7} N_{O_k} + N_{\text{sensor,unfinished}} = N_{\text{sensor,total}}.
 \end{equation}
-Retry tăng counter; nếu counter sau khi tăng vượt $r_v$, job được escalate ngay. Vì
-vậy $S_5\rightarrow S_4$ là kết quả của giới hạn retry/timeout, không phải một lần lấy
-mẫu trực tiếp theo $p_{54}$.
-
-Tại $S_6$, \code{cloud\_start\_time} và \code{cloud\_retries} được quản lý tương tự.
-Nếu chưa vượt $(r_c,T_c)$, xác suất $p_{66}$ gây retry; success của
-\code{CMD\_DOWNLINK} chuyển job xuống $S_5$. Trước khi chuyển, trạng thái retry Cloud
-được reset để lần quay lại $S_6$ dưới lớp \code{LOG\_UPLINK} là một phiên truyền độc
-lập.
-
-\subsection{Sink và Phân loại Kết quả}
-
-\code{GatewaySinkLP} kế thừa \code{SinkLP}, ghi \code{t\_sink}, sojourn time và
-phân tách SENSOR/CMD. Với SENSOR tới Sink, lớp này tính
-\begin{equation}
-  T_{total}=t_{sink}-t_{arr},\qquad
-  T_{react}=t_{react}-t_{arr}\quad\text{khi }t_{react}\text{ tồn tại}.
-\end{equation}
-Job đã escalate giữ $O_3$. Các job còn lại được gán $O_7$ nếu thỏa deadline tương
-ứng; nếu không, gán $O_6$. Goodput là $N_{O_7}/H$. Với CMD, Sink tính
-$T_{loop}=t_{cmd\_done\_s5}-t_{arr}$ và thống kê completed, rejected, cancelled,
-log-dropped và unfinished riêng.
-
-Do horizon hữu hạn, một số job có thể còn trong queue, service hoặc transit tại $H$.
-Vì vậy identity được implementation kiểm tra là
-\begin{equation}
-  \sum_{k=1}^{7}N_{O_k}+N_{sensor,unfinished}=N_{sensor,total},
-\end{equation}
-không phải mọi lượt chạy đều có $\sum_kP(O_k)=1$ nếu mẫu số vẫn gồm các job SENSOR
-chưa terminal.
 
 \section{Cơ chế Bất đồng bộ và Ngữ nghĩa Thời gian DES}
 \label{sec:async-des-implementation}
 
 \subsection{Coroutine và Task Scheduling}
 
-Các LP ứng dụng kế thừa \code{BkSysCoLogicalProcess}. Khi simulation bắt đầu,
-\code{BkSysCoEventLoop} tạo một \code{asyncio.Task} cho \code{coroutine\_run()} của
-mỗi LP. Source coroutine lập lịch event đầu tiên; các coroutine sau đó chờ virtual time
-đạt horizon. Event loop tiến hành cooperative scheduling trên một thread: nó xử lý tất
-cả event tại \code{current\_time}, nhường quyền cho các task sẵn sàng, rồi nhảy đến
-timestamp nhỏ nhất tiếp theo.
+Các LP ứng dụng kế thừa \code{BkSysCoLogicalProcess}. Khi simulation bắt đầu, \code{BkSysCoEventLoop} tạo một \code{asyncio.Task} cho \code{coroutine\_run()} của mỗi LP. Source coroutine lập lịch event đầu tiên; các coroutine sau đó chờ virtual time đạt horizon. Event loop tiến hành cooperative scheduling trên một thread: nó xử lý tất cả event tại \code{current\_time}, nhường quyền cho các task sẵn sàng, rồi nhảy đến timestamp nhỏ nhất tiếp theo.
 
-Implementation có sử dụng \code{asyncio.run()}, \code{asyncio.create\_task()} và
-\code{asyncio.gather()} trong framework. \code{gather()} chỉ được dùng để thu dọn các
-task còn chờ khi event loop kết thúc; ứng dụng không sử dụng \code{TaskGroup} hoặc
-\code{asyncio.Runner}. Do đó báo cáo không gán các cơ chế này cho implementation.
+Implementation có sử dụng \code{asyncio.run()}, \code{asyncio.create\_task()} và \code{asyncio.gather()} trong framework. \code{gather()} chỉ được dùng để thu dọn các task còn chờ khi event loop kết thúc; ứng dụng không sử dụng \code{TaskGroup} hoặc \code{asyncio.Runner}.
 
 \subsection{Future và Thông báo Hoàn tất}
 
-\code{BkSysFuture} là lớp con của \code{asyncio.Future}. Khi một LP gọi
-\code{wait\_until(t)}, event loop tạo Future và đưa bộ ba $(t,lp\_id,future)$ vào time
-waiter queue. Khi virtual time đạt $t$, scheduler gọi \code{future.set\_result()}, làm
-coroutine tương ứng sẵn sàng trở lại. Framework cũng cung cấp Future cho
-\code{wait\_for(event\_type)}, nhưng mô hình Gateway hiện chuyển event trực tiếp vào
-\code{handle\_event()}; nó không dùng Future để biểu diễn service time hay network
-delay.
+\code{BkSysFuture} là lớp con của \code{asyncio.Future}. Khi một LP gọi \code{wait\_until(t)}, event loop tạo Future và đưa bộ ba $(t,lp\_id,future)$ vào time waiter queue. Khi virtual time đạt $t$, scheduler gọi \code{future.set\_result()}, làm coroutine tương ứng sẵn sàng trở lại. Framework cũng cung cấp Future cho \code{wait\_for(event\_type)}, nhưng mô hình Gateway hiện chuyển event trực tiếp vào \code{handle\_event()}; nó không dùng Future để biểu diễn service time hay network delay.
 
 \subsection{Tách Simulation Time khỏi Wall-Clock Time}
 
-Simulation time chỉ thay đổi trong scheduler khi chọn timestamp tiếp theo từ event
-queue/time-waiter queue. Service completion được lập lịch tại $t+S$ và link delay tại
-$t+d$; không có lệnh ngủ theo thời gian thực để mô phỏng các khoảng này.
-\code{asyncio.sleep(0)} xuất hiện trong framework chỉ để nhường quyền cho task khác,
-không tăng \code{current\_time}. Wall-clock time được đo độc lập bằng
-\code{time.perf\_counter()} và chỉ xuất trong \code{dispatcher\_stats.wall\_time}.
+Simulation time chỉ thay đổi trong scheduler khi chọn timestamp tiếp theo từ event queue/time-waiter queue. Service completion được lập lịch tại $t+S$ và link delay tại $t+d$; không có lệnh ngủ theo thời gian thực để mô phỏng các khoảng này. \code{asyncio.sleep(0)} xuất hiện trong framework chỉ để nhường quyền cho task khác, không tăng \code{current\_time}. Wall-clock time được đo độc lập bằng \code{time.perf\_counter()} và chỉ xuất trong \code{dispatcher\_stats.wall\_time}.
 
-Future-event calendar sử dụng \code{PriorityQueue} bọc \code{LadderQueue}. Runner
-chọn bucket width sao cho \code{bucket\_width}$\times1024>H$, tránh việc timestamp
-trong cùng một lượt chạy quay vòng sang cùng bucket index. Trong từng bucket, event
-được sắp theo timestamp và thứ tự chèn để xử lý xác định.
+Future-event calendar sử dụng \code{PriorityQueue} bọc \code{LadderQueue}. Runner chọn bucket width sao cho \code{bucket\_width}$\times1024>H$, tránh việc timestamp trong cùng một lượt chạy quay vòng sang cùng bucket index. Trong từng bucket, event được sắp theo timestamp và thứ tự chèn để xử lý xác định.
 
-\section{Cấu hình, Đầu ra và Khả năng Tái lập}
+\section{Cài đặt Kiểm tra Cấu hình, Ghi Atomic và Điều chỉnh Kỹ thuật}
 \label{sec:implementation-io-reproducibility}
 
-Validator kiểm tra xác suất trong $[0,1]$, tổng các hàng routing, tổng
-$p_{23}+p_{24}+p_{25}$, cấu trúc generator matrix của MMPP, $B\ge c$, ID không trùng,
-link hợp lệ và các tham số dương. Nếu \code{run.seed} là \code{null}, loader sinh seed
-64-bit; các experiment chính luôn đặt seed rõ ràng.
+\subsection{Validator Cấu hình, Quản lý Stream và Ghi Dữ liệu Atomic}
 
-Mỗi stream ngẫu nhiên dùng MT19937 riêng và seed con
-\begin{equation}
-  s_{sub}=\operatorname{uint64}
-  \left(\operatorname{SHA256}
-  (\texttt{master-seed:replication:stream-name})\right).
-\end{equation}
-Tên stream phân biệt arrival, service tại từng node, routing, decode, MMPP phase và
-decision chain. Cùng config, master seed và replication tạo cùng chuỗi job và trace;
-đổi replication tạo một tập stream độc lập có thể tái lập.
-
-Output được ghi qua temporary file rồi atomic replace để tránh tệp JSON dở dang:
+Các quy tắc schema JSON, công thức sinh hạt giống SHA-256 theo tên stream và đặc tả bốn tệp đầu ra (\code{summary.json}, \code{jobs.jsonl}, \code{trace.jsonl}, \code{node\_samples.json}) đã được trình bày thống nhất tại Mục~\ref{sec:simulator-runtime} (Phần~\ref{part:simulator-spec}). Ở mức cài đặt thực tế:
 \begin{itemize}
-  \item \code{summary.json}: cấu hình chạy, dispatcher/source/node/sink statistics và
-        các kiểm tra verification;
-  \item \code{jobs.jsonl}: một record cho mỗi job với trạng thái hành trình, timestamp,
-        retry và outcome;
-  \item \code{trace.jsonl}: event trace khi bật \code{record\_trace};
-  \item \code{node\_samples.json}: sample wait/service/response time khi bật
-        \code{save\_node\_samples}.
+  \item \code{config\_loader.py} kiểm tra chặt miền xác suất trong $[0,1]$, tổng hàng ma trận routing bằng $1$ trong sai số $10^{-12}$, tổng $p_{23}+p_{24}+p_{25}=1$, $p_{55}+p_{54}+p_{53}=1$, $p_{55}<1$, $p_{66}<1$, cấu trúc ma trận sinh cường độ MMPP (tổng hàng bằng $0$), điều kiện $B \ge c$, tính duy nhất của tập ID và liên kết trạm hợp lệ. Nếu \code{run.seed} mang giá trị \code{null}, loader tự sinh seed 64-bit qua \code{secrets.randbits(64)}.
+  \item \code{StreamManager} (\code{rng.py}) khởi tạo thực thể \code{random.Random} riêng theo từng tên stream (phân tách arrival, phase, service, routing, decode và decision chain) để việc thay đổi số lần lấy mẫu tại một module không làm xê dịch các luồng còn lại.
+  \item Các hàm \code{write\_json\_atomic()} và \code{write\_jsonl\_atomic()} trong \code{runner.py} ghi dữ liệu ra tệp tạm \code{.tmp} trước khi hoán đổi bằng \code{Path.replace()}, ngăn ngừa hỏng tệp JSON nếu tiến trình bị ngắt giữa chừng.
 \end{itemize}
 
-\section{Các Điều chỉnh so với Đặc tả Phase 1}
+\subsection{Các Điều chỉnh Kỹ thuật trong Quá trình Cài đặt}
 \label{sec:implementation-deviations}
 
-Audit giữa đặc tả và source hiện tại ghi nhận các điều chỉnh sau; Part~I--II được giữ
-nguyên để bảo toàn tài liệu Phase~1.
+Trong quá trình hiện thực hóa mã nguồn từ thiết kế lý thuyết, hệ thống ghi nhận bốn điểm tinh chỉnh kỹ thuật sau:
 \begin{enumerate}
-  \item \textbf{LP coroutine:} implementation dùng \code{BkSysCoLogicalProcess} và
-        \code{BkSysCoEventLoop}, thay vì chỉ dùng LP đồng bộ. Event handler vẫn cập nhật
-        trạng thái tức thời; coroutine/Future cung cấp cơ chế điều phối không chặn.
-  \item \textbf{Ý nghĩa của $p_{54}$:} trường cấu hình $p_{54}$ vẫn được validator đọc
-        và dùng trong điều kiện tổng $p_{55}+p_{54}+p_{53}=1$, nhưng
-        \code{ValveControllerLP} không lấy mẫu trực tiếp nhánh $S_5\to S_4$. Escalation
-        chỉ xảy ra do retry/timeout vượt giới hạn hoặc không có đường retry/success hợp
-        lệ. Trường \code{p54\_empirical} trong output vì vậy là \emph{tỷ lệ escalation
-        quan sát được}, không phải ước lượng trực tiếp của tham số cấu hình $p_{54}$.
-  \item \textbf{Factor 1 trong batch runner:} Phase~1 đề xuất giữ
-        $c_2\mu_2=25$, nhưng experiment generator hiện chỉ thay $c_2$ và giữ
-        $\mu_2=12.5$ mỗi worker. Vì vậy experiment đang cài đặt là scaling tổng năng lực
-        AI, với $c_2\mu_2\in\{12.5,25,50\}$, chứ chưa phải phân bổ worker trên phần cứng
-        cố định. Part~IV mô tả đúng case thực thi này; kết quả không được diễn giải như
-        fixed-capacity experiment.
-  \item \textbf{Queue discipline:} validator chấp nhận \code{FIFO}, \code{LIFO} và
-        \code{priority}; base LP hiện thực FIFO/LIFO nhưng chưa có priority key hay
-        priority dequeue. Gateway baseline dùng FIFO, nên giới hạn này không ảnh hưởng
-        các case được báo cáo.
-  \item \textbf{Outcome tại horizon:} job chưa hoàn tất được thống kê riêng thay vì ép
-        gán $O_1$--$O_7$, nhằm giữ đúng trạng thái DES tại thời điểm dừng.
+  \item \textbf{LP coroutine:} implementation dùng \code{BkSysCoLogicalProcess} và \code{BkSysCoEventLoop} thay vì chỉ dùng LP đồng bộ. Event handler vẫn cập nhật trạng thái tức thời; coroutine/Future chỉ cung cấp cơ chế điều phối không chặn đến mốc kết thúc mô phỏng.
+  \item \textbf{Ý nghĩa cấu hình $p_{54}$:} Để tương thích ngược với schema cấu hình JSON, validator vẫn đọc \code{p54} và kiểm tra điều kiện $p_{55}+p_{54}+p_{53}=1$, nhưng \code{ValveControllerLP} không lấy mẫu trực tiếp nhánh $S_5 \to S_4$; escalation chỉ kích hoạt do vượt giới hạn $(r_v, T_v)$ (hoặc khi $p_{55}+p_{53}=0$). Giá trị \code{p54\_empirical} trong output vì vậy là \emph{tỷ lệ escalation thực tế quan sát được}.
+  \item \textbf{Queue discipline:} validator chấp nhận \code{FIFO}, \code{LIFO} và \code{priority}; lớp nền \code{AbstractProcessLP} hiện thực sẵn FIFO và LIFO nhưng chưa có priority key cho hàng đợi ưu tiên. Toàn bộ kịch bản Gateway đều dùng FIFO nên giới hạn này không ảnh hưởng đến các kết quả báo cáo.
+  \item \textbf{Outcome tại horizon:} Các job còn đang chờ hoặc đang phục vụ tại thời điểm dừng $H$ được tách riêng vào bộ đếm unfinished trong thống kê thay vì ép gán $O_1$--$O_7$, giữ nguyên tính chính xác của phương trình bảo toàn tại thời điểm dừng.
 \end{enumerate}

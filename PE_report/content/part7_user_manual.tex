@@ -133,11 +133,11 @@ PNG mặc định được lưu ở \code{<run\_dir>/plots/}. Có thể chỉ đ
 \section{Chạy Batch Experiments}
 \label{sec:experiment-run-guide}
 
-Chạy toàn bộ 12 case, mỗi case 5 replication:
+Chạy toàn bộ 12 case với horizon mặc định $H = 10000\;\text{s}$, mỗi case 5 replication (chạy song song theo \code{--workers}):
 
 \begin{commandbox}
 python -m edge_gateway.experiments \
-  --replications 5 --seed 42 \
+  --replications 5 -H 10000 --seed 42 \
   --output-dir output/experiments
 \end{commandbox}
 
@@ -162,7 +162,7 @@ Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{fac
         \toprule
         Tệp & Nội dung/cách dùng \\
         \midrule
-        \code{summary.json} & Run config, source/node/sink statistics, dispatcher stats và verification. Đây là tệp đầu tiên cần kiểm tra. \\
+        \code{summary.json} & Run config, source/node/sink statistics (\code{node\_stats} gồm \code{arrival\_rate}, \code{effective\_arrival\_rate}, \code{throughput}, loss, utilization, latency), dispatcher stats và verification. Đây là tệp đầu tiên cần kiểm tra. \\
         \code{jobs.jsonl} & Một JSON record cho mỗi job: loại luồng, timestamp, retry, lifecycle và outcome. \\
         \code{trace.jsonl} & Thứ tự event khi bật trace; dùng audit causality và walkthrough. \\
         \code{node\_samples.json} & Danh sách wait/service/response time theo node; đầu vào của visualization. \\

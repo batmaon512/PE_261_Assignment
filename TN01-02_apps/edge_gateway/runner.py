@@ -228,6 +228,7 @@ def run_from_config(
         "verification": {
             "causality_ok": tracker.causality_ok,
             "conservation_ok": conservation_ok,
+            "state_invariants_ok": all(p.state_invariants_ok for p in process_lps),
             "n_generated": n_generated,
             "n_terminal": n_terminal,
             "n_waiting": n_waiting,

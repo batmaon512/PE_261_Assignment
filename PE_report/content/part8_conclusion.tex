@@ -6,39 +6,38 @@
 \section{Tổng kết}
 \label{sec:phase2-summary}
 
-Đồ án đã hiện thực một discrete-event simulator có hai chế độ: mạng hàng đợi tổng quát cấu hình bằng routing matrix và mô hình IoT Edge AI Gateway chuyên biệt gồm hai source, sáu station cùng Sink. Implementation hỗ trợ coroutine/Future để phối hợp LP nhưng tách virtual time khỏi wall-clock; event calendar quyết định toàn bộ timestamp. Config validator, named PRNG streams, atomic output và các thống kê area/job giúp một lượt chạy có thể kiểm tra và tái lập.
+Đồ án đã hoàn thiện cả hai lớp theo đặc tả thống nhất: xây dựng đặc tả kiến trúc mô phỏng sự kiện rời rạc (DES) và hiện thực hoàn chỉnh bộ mô phỏng mạng IoT Edge AI Gateway trên lõi \code{bkitevsim} với hai chế độ thực thi (Matrix và Gateway). Scheduler tách biệt hoàn toàn virtual time khỏi wall-clock time; config validator, named PRNG streams theo SHA-256, cơ chế ghi atomic và bộ thống kê time-weighted giúp mọi lượt chạy đều có thể kiểm toán và tái lập chính xác từng bit.
 
-Verification/validation cung cấp bốn lớp bằng chứng: trace tính tay, bất biến causality/conservation, đối chiếu sáu họ queue và Jackson network với lý thuyết, cùng limiting cases cho Gateway. Bộ kiểm thử hiện có 20 test và tất cả đều đạt. Batch study chạy 12 case, mỗi case 5 replication ở $H=1000$, báo cáo mean và CI 95\% thay vì suy luận từ một lượt đơn.
+Quá trình Verification và Validation ở Phần~IV cung cấp bằng chứng chặt chẽ trên cả hai tầng: kiểm chứng nhân quả, bảo toàn thực thể, bất biến trạng thái hàng đợi tại từng sự kiện và trace xác định tính tay (21/21 unit test đạt); đồng thời đối chiếu bốn kịch bản Gateway ($H=10000\;\text{s}$) với nghiệm giải tích, mạng $M/M/c$ Jackson/BCMP, phân phối mũ và mô hình xấp xỉ điểm bất động với sai số dưới $3\%$.
 
-Ở nominal baseline, throughput đạt $5.267\pm0.089$ job/s, goodput $4.633\pm0.130$ job/s và $P(O_7)=92.17\pm0.78$\%. Trong các trạm được batch runner tổng hợp, $S_5$ có utilization cao nhất ($52.91\pm2.58$\%), không phải $S_3$ ($13.08\pm0.27$\%); giả thuyết bottleneck ban đầu vì vậy bị dữ liệu bác bỏ. Cấu hình $c_2=2,K_5=8$ đủ tốt cho nominal workload: tăng worker hoặc buffer vượt các mức này không mang lại cải thiện rõ trong CI.
-
-Chất lượng Cloud yếu làm $\rho_6$ tăng lên $87.87\pm2.42$\%, $E[T_{loop}]$ tăng từ $1.234$ lên $2.068$~s và CMD success giảm còn khoảng 83\%. Anomaly storm nghiêm trọng hơn: loss tại $S_5$ đạt $57.57\pm2.45$\%, $P(O_7)$ giảm còn $65.77\pm2.16$\% và p95 $T_{total}$ gần gấp ba. Các kết quả cho thấy throughput tuyệt đối tăng dưới storm không đồng nghĩa hệ thống tốt hơn; loss, outcome, tail latency và command success phải được đọc cùng nhau.
+Trên bộ thí nghiệm thực nghiệm ở Phần~V--VI (12 kịch bản $\times$ 5 replication ở $H = 10000\;\text{s}$ tuân thủ đầy đủ tham số Phần~I):
+\begin{itemize}
+    \item Ở \textbf{nominal baseline}, throughput đạt $5.256 \pm 0.015\;\text{job/s}$, goodput $4.675 \pm 0.018\;\text{job/s}$, $P(O_7) = 93.47 \pm 0.16\%$ và tỷ lệ thành công lệnh CMD đạt $99.90 \pm 0.08\%$. Trạm $S_5$ có utilization cao nhất ($44.60 \pm 1.24\%$), bác bỏ giả thuyết ban đầu rằng điểm hội tụ $S_3$ ($\rho_3 = 13.10\%$) là bottleneck chính.
+    \item Ở \textbf{Yếu tố~1 (phân bổ worker cố định phần cứng $C_{\text{AI}} = c_2\mu_2 = 25.0\;\text{s}^{-1}$)}, thực nghiệm xác nhận giả thuyết Phần~I: dưới tải nhẹ ($\rho_2 \approx 19\%$), phân bổ tập trung $(c_2=1, \mu_2=25.0)$ cho thời gian đáp ứng $E[r_2] = 49.3\;\text{ms}$ và độ trễ End-to-End $E[T_{\text{total}}] = 0.395\;\text{s}$ tốt nhất (thấp hơn $21.8\%$ so với $c_2=4$), dù làm tăng $\overline{L}_{q,2}$ từ $0.0019$ lên $0.0444$.
+    \item Ở \textbf{Yếu tố~2 ($K_5$)}, $K_5=8$ đạt điểm cân bằng tối ưu giữa tỷ lệ từ chối cực thấp ($0.043\%$) và chi phí bộ nhớ. Ở \textbf{Yếu tố~3 (Cloud)}, suy hao Weak 4G đẩy $\rho_6$ lên $87.57\%$, tăng $E[T_{\text{loop}}]$ thêm $80.7\%$ và tỷ lệ hủy $O_5$ lên $8.90\%$, trong khi độ trễ phản ứng biên $E[T_{\text{react}}]$ giữ ổn định quanh $0.625\text{--}0.643\;\text{s}$.
+    \item Dưới \textbf{Anomaly Storm (MMPP-2)}, mất gói tại $S_5$ vọt lên $52.19 \pm 0.91\%$, $P(O_7)$ giảm còn $67.84 \pm 0.59\%$ và p95 $T_{\text{total}}$ tăng gấp ba lần ($3.398\;\text{s}$), khẳng định cần đánh giá đồng thời goodput, loss, outcome và tail latency.
+\end{itemize}
 
 \section{Các Hạn chế Hiện tại}
 \label{sec:current-limitations}
 
 \begin{itemize}
-    \item Factor~1 hiện giữ $\mu_2=12.5$ và thay $c_2$, nên đo capacity scaling chứ chưa kiểm tra thiết kế fixed-capacity $c_2\mu_2=25$ của Phase~1.
-    \item Trường $p_{54}$ vẫn tồn tại trong config/schema nhưng không được $S_5$ lấy mẫu trực tiếp; escalation do retry/timeout limit. Sự khác nhau này đã được báo cáo nhưng làm interface dễ bị hiểu sai.
-    \item Batch chỉ có 5 replication, finite horizon 1000~s, khởi tạo rỗng và không loại warm-up. CI của tail metric còn rộng và chưa đại diện chắc chắn cho steady state.
-    \item Batch runner chưa lưu summary của từng replication và chỉ aggregate một subset node metrics. Việc audit sâu hoặc tính paired-difference CI phải chạy lại đúng seed/index.
-    \item Queue discipline \code{priority} được validator chấp nhận nhưng base LP chưa có priority key/dequeue; các case báo cáo đều dùng FIFO.
-    \item Workload/service distribution là giả định cấu hình, chưa hiệu chỉnh từ telemetry, network trace hay service measurements của Gateway thật.
+    \item Trường $p_{54}$ vẫn được giữ trong schema JSON để tương thích ngược nhưng không được $S_5$ lấy mẫu trực tiếp (escalation do giới hạn retry/timeout), dễ gây hiểu nhầm nếu chỉ đọc tên tham số mà không xem đặc tả hai bước.
+    \item Các lượt mô phỏng bắt đầu từ trạng thái rỗng và chưa có bước phát hiện/loại bỏ khoảng quá độ (warm-up detection); mặc dù $H=10000\;\text{s}$ làm giảm đáng kể ảnh hưởng này, kết quả vẫn là ước lượng trên khoảng hữu hạn.
+    \item Batch runner chưa lưu \code{summary.json} riêng cho từng replication và chưa tự động tính paired-difference CI khi so sánh hai level dùng common random numbers.
+    \item Kỷ luật hàng đợi \code{priority} được validator chấp nhận nhưng lớp nền \code{AbstractProcessLP} mới cài đặt FIFO/LIFO; toàn bộ thí nghiệm báo cáo dùng FIFO.
+    \item Phân phối khoảng cách đến, thời gian phục vụ và ma trận MMPP-2 được giả định theo kịch bản lý thuyết, chưa hiệu chỉnh (calibrate) từ trace đo đạc của phần cứng IoT thực tế.
 \end{itemize}
 
 \section{Hướng Phát triển}
 \label{sec:future-work}
 
-Các bước tiếp theo được ưu tiên như sau:
-
+Các hướng mở rộng tiếp theo gồm:
 \begin{enumerate}
-    \item \textbf{Khép kín thiết kế experiment}: thêm một factor riêng giữ $c_2\mu_2=25$, tăng replication/horizon, lưu per-replication summary và tính paired CI khi dùng common random numbers.
-    \item \textbf{Giải quyết bottleneck $S_5$}: quét $c_5$, $\mu_5$, admission control và priority giữa emergency SENSOR/CMD; so sánh capacity expansion với tăng buffer dưới storm.
-    \item \textbf{Làm rõ semantics}: bỏ $p_{54}$ khỏi schema hoặc thực thi đúng một thiết kế xác suất được phê duyệt; bổ sung test migration để tránh thay đổi ngầm kết quả.
-    \item \textbf{Hoàn thiện queue discipline}: hiện thực priority queue với tie-break xác định và thêm validation cho starvation/fairness.
-    \item \textbf{Nâng chất lượng thống kê}: warm-up detection, batch means/steady-state run, nhiều replication hơn và sensitivity analysis cho MMPP/service distributions.
-    \item \textbf{Hiệu chỉnh bằng dữ liệu thật}: fit arrival burst, inference time, valve ACK và WAN retry từ trace thiết bị; sau đó thực hiện face validation với chuyên gia vận hành.
-    \item \textbf{Tăng khả năng audit}: ghi manifest gồm commit/config hash, environment version và per-run seed; cung cấp script tái tạo toàn bộ bảng/hình của báo cáo từ summary JSON.
+    \item \textbf{Giải quyết bottleneck $S_5$ dưới tải bão:} Thực nghiệm quét $c_5$, $\mu_5$, cơ chế admission control và hàng đợi ưu tiên (priority queue với tie-break xác định) giữa tác vụ cảm biến khẩn cấp và lệnh điều khiển từ xa.
+    \item \textbf{Nâng cấp phân tích thống kê batch:} Tích hợp phát hiện warm-up (phương pháp Welch), batch means, paired-difference CI và lưu manifest tự động tái tạo toàn bộ bảng/hình từ cấu hình gốc.
+    \item \textbf{Làm rõ ngữ nghĩa cấu hình:} Chuẩn hóa schema bỏ trường $p_{54}$ dư thừa kèm migration test để tránh nhầm lẫn giao diện cấu hình.
+    \item \textbf{Hiệu chỉnh bằng dữ liệu thực địa:} Thu thập log truyền dẫn LoRaWAN, thời gian suy luận Edge AI thực tế trên thiết bị nhúng và RTT mạng 4G nông thôn để fit phân phối đầu vào và thực hiện face validation với kỹ sư vận hành.
 \end{enumerate}
 
-Tóm lại, simulator đã đạt mục tiêu implementation và cung cấp một pipeline đánh giá có kiểm chứng. Kết luận quan trọng nhất cho cấu hình hiện tại là tải nominal còn đủ headroom tại Edge AI và Storage, trong khi Valve Controller là điểm nhạy chính dưới burst; Cloud Sync trở thành điểm nghẽn riêng khi chất lượng 4G suy giảm. Các kết luận này được giới hạn đúng trong phạm vi workload và experiment đã chạy, tạo nền tảng rõ ràng cho vòng thiết kế tiếp theo.
+Tóm lại, bộ mô phỏng đã đáp ứng trọn vẹn mục tiêu thiết kế, kiểm chứng và đánh giá hiệu năng định lượng. Kết quả thực nghiệm khẳng định hiệu quả của xử lý tại biên đối với phản ứng khẩn cấp cục bộ, xác định đúng điểm nghẽn nằm ở bộ điều khiển chấp hành $S_5$ dưới tải bão và cung cấp cơ sở định lượng cho việc chọn lựa số worker Edge AI trên phần cứng giới hạn.

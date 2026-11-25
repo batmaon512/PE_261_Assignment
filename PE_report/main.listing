@@ -1,0 +1,3 @@
+env TEXMFVAR=/tmp/pe261-texmf-var \
+    TEXMFCACHE=/tmp/pe261-texmf-cache \
+    latexmk -lualatex -shell-escape main.tex

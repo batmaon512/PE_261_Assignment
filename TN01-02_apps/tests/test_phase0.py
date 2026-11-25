@@ -41,18 +41,30 @@ class TestPhase0(unittest.TestCase):
             [mgr_b.expovariate("source-arrival", 5.0) for _ in range(5)],
         )
 
+    @staticmethod
+    def _sample_mm1_dict() -> dict:
+        return {
+            "mode": "matrix",
+            "source": {"id": 0, "rate": 4.0, "distribution": "exponential", "entry_node_id": 1},
+            "nodes": [{"id": 1, "name": "MM1", "mu": 5.0, "servers": 1, "capacity": "inf"}],
+            "links": [],
+            "routing": {"1": {"2": 1.0}},
+            "sink": {"id": 2},
+            "run": {"H": 50.0, "seed": 42, "replication": 0, "output_dir": "output/mm1_test"},
+        }
+
     def test_load_sample_configs(self) -> None:
-        mm1_cfg = load_config(_APP_ROOT / "configs" / "sample_mm1.json")
+        mm1_cfg = validate_config_dict(self._sample_mm1_dict())
         self.assertEqual(mm1_cfg.mode, "matrix")
         self.assertEqual(len(mm1_cfg.sources), 1)
 
-        gw_cfg = load_config(_APP_ROOT / "configs" / "sample_gateway_baseline.json")
+        gw_cfg = load_config(_APP_ROOT / "configs" / "sample_config.json")
         self.assertEqual(gw_cfg.mode, "gateway")
         self.assertEqual(len(gw_cfg.sources), 2)
         self.assertEqual(len(gw_cfg.nodes), 6)
 
     def test_invalid_configs_rejected(self) -> None:
-        valid = json.loads((_APP_ROOT / "configs" / "sample_mm1.json").read_text(encoding="utf-8"))
+        valid = self._sample_mm1_dict()
 
         bad_routing = json.loads(json.dumps(valid))
         bad_routing["routing"]["1"]["2"] = 0.9
@@ -71,7 +83,7 @@ class TestPhase0(unittest.TestCase):
             validate_config_dict(bad_mu)
 
     def test_decision_chain_dtmc_validation(self) -> None:
-        gw = json.loads((_APP_ROOT / "configs" / "sample_gateway_baseline.json").read_text(encoding="utf-8"))
+        gw = json.loads((_APP_ROOT / "configs" / "sample_config.json").read_text(encoding="utf-8"))
         gw["sources"][0]["scenario_config"] = {
             "initial_decision": "NORMAL",
             "decision_matrix": [
@@ -104,8 +116,10 @@ class TestPhase0(unittest.TestCase):
             summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
             self.assertEqual(summary["status"], "invalid")
 
+            ok_file = tmp_path / "ok.json"
+            ok_file.write_text(json.dumps(self._sample_mm1_dict()), encoding="utf-8")
             out_ok = tmp_path / "out_ok"
-            summary_ok = run_config_file(_APP_ROOT / "configs" / "sample_mm1.json", output_dir=out_ok)
+            summary_ok = run_config_file(ok_file, output_dir=out_ok)
             self.assertEqual(summary_ok["status"], "ok")
             self.assertTrue((out_ok / "summary.json").exists())
 

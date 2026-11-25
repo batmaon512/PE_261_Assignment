@@ -18,8 +18,10 @@ from edge_gateway.runner import run_config_file, run_from_config
 
 class TestPhase2Gateway(unittest.TestCase):
     def test_nonblocking_flow_balance(self) -> None:
-        cfg = load_config(APP_ROOT / "configs" / "gateway_nonblocking.json")
-        # Enforce non-blocking V&V parameters even if user edits the JSON file
+        cfg = load_config(APP_ROOT / "configs" / "sample_config.json")
+        # Enforce non-blocking V&V parameters
+        cfg.run.horizon = 2000.0
+        cfg.run.save_node_samples = False
         cfg.sources[0].rate = 5.0
         assert cfg.gateway is not None
         cfg.gateway.r_v = 1000
@@ -74,7 +76,9 @@ class TestPhase2Gateway(unittest.TestCase):
             )
 
     def test_baseline_reproducibility_causality_and_outcomes(self) -> None:
-        raw = json.loads((APP_ROOT / "configs" / "gateway_baseline.json").read_text(encoding="utf-8"))
+        raw = json.loads((APP_ROOT / "configs" / "sample_config.json").read_text(encoding="utf-8"))
+        for node, cap in zip(raw["nodes"], (32, 16, 64, "inf", 8, "inf")):
+            node["capacity"] = cap
         raw["run"]["H"] = 200.0
         raw["run"]["record_trace"] = True
 
@@ -148,14 +152,24 @@ class TestPhase2Gateway(unittest.TestCase):
                 self.assertLessEqual(a, b + 1e-12)
 
     def test_mmpp2_storm_and_dtmc_decision_chain(self) -> None:
-        raw = json.loads((APP_ROOT / "configs" / "gateway_storm_mmpp2.json").read_text(encoding="utf-8"))
+        raw = json.loads((APP_ROOT / "configs" / "sample_config.json").read_text(encoding="utf-8"))
+        for node, cap in zip(raw["nodes"], (32, 16, 64, "inf", 8, "inf")):
+            node["capacity"] = cap
+        raw["sources"][0]["distribution"] = "mmpp2"
+        raw["sources"][0]["rate"] = [5.0, 25.0]
+        raw["sources"][0]["scenario_config"] = {
+            "rates": [5.0, 25.0],
+            "transition_matrix": [[-0.05, 0.05], [0.20, -0.20]],
+            "initial_state": 0,
+            "branch_profiles": [[0.85, 0.05, 0.10], [0.10, 0.40, 0.50]],
+            "decision_matrix": [
+                [0.7, 0.2, 0.1],
+                [0.2, 0.5, 0.3],
+                [0.1, 0.2, 0.7],
+            ],
+            "initial_decision": "NORMAL",
+        }
         raw["run"]["H"] = 400.0
-        raw["sources"][0]["scenario_config"]["decision_matrix"] = [
-            [0.7, 0.2, 0.1],
-            [0.2, 0.5, 0.3],
-            [0.1, 0.2, 0.7],
-        ]
-        raw["sources"][0]["scenario_config"]["initial_decision"] = "NORMAL"
 
         with tempfile.TemporaryDirectory() as tmp:
             cfg = validate_config_dict(raw)

@@ -223,6 +223,7 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         self.area_q: float = 0.0
         self.area_busy: float = 0.0
         self._finalized: bool = False
+        self.state_invariants_ok: bool = True
 
         # Node counters & response statistics
         self.arrivals_count: int = 0
@@ -375,6 +376,12 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
         elif event.event_type == "END_SERVICE":
             self._handle_end_service(event, t_now)
 
+        if not (
+            0 <= self.n_srv <= self.config.servers
+            and (self.n_srv + len(self.queue)) <= self.config.capacity
+        ):
+            self.state_invariants_ok = False
+
     def finalize(self, end_time: float) -> Dict[str, Any]:
         if not self._finalized:
             if end_time > self.t_last:
@@ -390,6 +397,9 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
             else None
         )
         loss_prob = self.dropped_count / self.arrivals_count if self.arrivals_count > 0 else 0.0
+        arrival_rate = self.arrivals_count / end_time if end_time > 0 else 0.0
+        effective_arrival_rate = self.admitted_count / end_time if end_time > 0 else 0.0
+        throughput = self.completed_services / end_time if end_time > 0 else 0.0
 
         def _summary_pair(
             samples: List[float], stats: Optional[RunningStats]
@@ -425,6 +435,9 @@ class AbstractProcessLP(BkSysCoLogicalProcess):
             "admitted": self.admitted_count,
             "completed_services": self.completed_services,
             "dropped": self.dropped_count,
+            "arrival_rate": arrival_rate,
+            "effective_arrival_rate": effective_arrival_rate,
+            "throughput": throughput,
             "loss_probability": loss_prob,
             "area_q": self.area_q,
             "area_busy": self.area_busy,

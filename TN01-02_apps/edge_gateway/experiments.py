@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import copy
 import csv
 import json
 import math
+import os
 import statistics
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -29,6 +31,7 @@ _T_CRIT_95: Dict[int, float] = {
 }
 
 _CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
+_FIXED_AI_CAPACITY = 25.0
 
 
 def _ci95(values: List[float]) -> Dict[str, Optional[float]]:
@@ -73,6 +76,9 @@ def _extract_rep_metrics(summary: Dict[str, Any]) -> Dict[str, Optional[float]]:
         "rho_S3": float(ns[3]["utilization"]),
         "rho_S5": float(ns[5]["utilization"]),
         "rho_S6": float(ns[6]["utilization"]),
+        "Lq_S2": float(ns[2]["mean_queue_length"]),
+        "Lq_S5": float(ns[5]["mean_queue_length"]),
+        "Er_S2": float(ns[2]["mean_response_time"]),
         "loss_S2": float(ns[2]["loss_probability"]),
         "loss_S5": float(ns[5]["loss_probability"]),
     }
@@ -86,6 +92,27 @@ def _set_node_field(raw: Dict[str, Any], node_id: int, field: str, value: Any) -
     raise KeyError(f"Node id={node_id} not found in template config")
 
 
+def _execute_single_rep(
+    task: Tuple[str, str, Dict[str, Any], int, int, Optional[float]],
+) -> Tuple[str, int, Dict[str, Optional[float]]]:
+    """Validate and run one replication in a worker process."""
+    dedup_key, label, template, seed, rep, horizon = task
+    raw = copy.deepcopy(template)
+    raw["run"]["seed"] = seed
+    raw["run"]["replication"] = rep
+    raw["run"]["save_node_samples"] = False
+    raw["run"]["record_trace"] = False
+    if horizon is not None:
+        raw["run"]["H"] = float(horizon)
+    cfg = validate_config_dict(raw)
+    summary = run_from_config(cfg, write_outputs=False)
+    ver = summary["verification"]
+    assert ver["conservation_ok"], f"Conservation failed in {label} rep={rep}"
+    assert ver["causality_ok"], f"Causality failed in {label} rep={rep}"
+    assert ver["state_invariants_ok"], f"State invariants failed in {label} rep={rep}"
+    return dedup_key, rep, _extract_rep_metrics(summary)
+
+
 def _build_experiment_cases(
     baseline_raw: Dict[str, Any],
     storm_raw: Dict[str, Any],
@@ -96,11 +123,13 @@ def _build_experiment_cases(
     # Scenario 1: Baseline (Nominal Poisson)
     cases.append(("baseline", "Nominal Baseline", "baseline", copy.deepcopy(baseline_raw)))
 
-    # Scenario 2: Study Factor 1 - c2 in {1, 2, 4}
+    # Scenario 2: Study Factor 1 - fixed hardware capacity C_AI = c2 * mu2 = 25.0 s^-1
     for c2 in (1, 2, 4):
+        mu2 = _FIXED_AI_CAPACITY / float(c2)
         cfg = copy.deepcopy(baseline_raw)
         _set_node_field(cfg, 2, "servers", c2)
-        cases.append(("factor1_c2", f"c2={c2}", c2, cfg))
+        _set_node_field(cfg, 2, "mu", mu2)
+        cases.append(("factor1_c2", f"c2={c2} (mu2={mu2})", c2, cfg))
 
     # Scenario 3: Study Factor 2 - K5 in {2, 4, 8, 16}
     for k5 in (2, 4, 8, 16):
@@ -130,36 +159,89 @@ def run_experiments(
     horizon: Optional[float] = None,
     seed: int = 42,
     selected_scenarios: Optional[List[str]] = None,
+    workers: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Run all Phase 3 scenarios across replications, save CSV/JSON, and generate plots."""
-    baseline_raw = json.loads((_CONFIG_DIR / "gateway_baseline.json").read_text(encoding="utf-8"))
-    storm_raw = json.loads((_CONFIG_DIR / "gateway_storm_mmpp2.json").read_text(encoding="utf-8"))
+    """Run all Gateway scenarios across replications, save CSV/JSON, and generate plots."""
+    sample_raw = json.loads((_CONFIG_DIR / "sample_config.json").read_text(encoding="utf-8"))
+    baseline_raw = copy.deepcopy(sample_raw)
+    # Enforce exact Part I baseline configuration (tab:baseline_params)
+    for node_id, mu_val, srv_val, cap_val in (
+        (1, 50.0, 1, 32),
+        (2, 12.5, 2, 16),
+        (3, 40.0, 1, 64),
+        (4, 100.0, 1, "inf"),
+        (5, 2.5, 1, 8),
+        (6, 5.0, 4, "inf"),
+    ):
+        _set_node_field(baseline_raw, node_id, "mu", mu_val)
+        _set_node_field(baseline_raw, node_id, "servers", srv_val)
+        _set_node_field(baseline_raw, node_id, "capacity", cap_val)
+
+    baseline_raw["gateway"].update(
+        {
+            "p_err": 0.05,
+            "p23": 0.85,
+            "p24": 0.05,
+            "p25": 0.10,
+            "p55": 0.15,
+            "p54": 0.0,
+            "p53": 0.85,
+            "p66": 0.05,
+            "lambda_cmd": 0.5,
+            "r_v": 3,
+            "T_v": 1.5,
+            "r_c": 2,
+            "T_c": 3.0,
+            "D_react": 2.0,
+            "D_total": 5.0,
+        }
+    )
+    baseline_raw["run"]["H"] = 10000.0
+
+    storm_raw = copy.deepcopy(baseline_raw)
+    storm_raw["sources"][0]["distribution"] = "mmpp2"
+    storm_raw["sources"][0]["rate"] = [5.0, 25.0]
+    storm_raw["sources"][0]["scenario_config"] = {
+        "rates": [5.0, 25.0],
+        "transition_matrix": [[-0.05, 0.05], [0.20, -0.20]],
+        "initial_state": 0,
+        "branch_profiles": [[0.85, 0.05, 0.10], [0.10, 0.40, 0.50]],
+    }
     all_cases = _build_experiment_cases(baseline_raw, storm_raw)
 
     if selected_scenarios:
         allowed = set(selected_scenarios)
         all_cases = [c for c in all_cases if c[0] in allowed]
 
+    # Deduplicate identical deterministic configs (e.g. shared control baseline across groups)
+    unique_tasks: List[Tuple[str, str, Dict[str, Any], int, int, Optional[float]]] = []
+    seen_runs: set[Tuple[str, int]] = set()
+    case_keys: List[str] = []
+    for _group, label, _param_val, template in all_cases:
+        dedup_key = json.dumps(template, sort_keys=True)
+        case_keys.append(dedup_key)
+        for rep in range(replications):
+            if (dedup_key, rep) not in seen_runs:
+                seen_runs.add((dedup_key, rep))
+                unique_tasks.append((dedup_key, label, template, seed, rep, horizon))
+
+    max_workers = workers if workers is not None else min(os.cpu_count() or 1, 6)
+    cached_metrics: Dict[Tuple[str, int], Dict[str, Optional[float]]] = {}
+    if max_workers <= 1 or len(unique_tasks) <= 1:
+        for task in unique_tasks:
+            dk, rep, metrics = _execute_single_rep(task)
+            cached_metrics[(dk, rep)] = metrics
+    else:
+        with ProcessPoolExecutor(max_workers=max_workers) as pool:
+            for dk, rep, metrics in pool.map(_execute_single_rep, unique_tasks):
+                cached_metrics[(dk, rep)] = metrics
+
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     results: List[Dict[str, Any]] = []
 
-    for group, label, param_val, template in all_cases:
-        rep_metrics: List[Dict[str, Optional[float]]] = []
-        for rep in range(replications):
-            raw = copy.deepcopy(template)
-            raw["run"]["seed"] = seed
-            raw["run"]["replication"] = rep
-            raw["run"]["save_node_samples"] = False
-            raw["run"]["record_trace"] = False
-            if horizon is not None:
-                raw["run"]["H"] = float(horizon)
-            cfg = validate_config_dict(raw)
-            summary = run_from_config(cfg, write_outputs=False)
-            assert summary["verification"]["conservation_ok"], f"Conservation failed in {label} rep={rep}"
-            assert summary["verification"]["causality_ok"], f"Causality failed in {label} rep={rep}"
-            rep_metrics.append(_extract_rep_metrics(summary))
-
+    for (group, label, param_val, template), dedup_key in zip(all_cases, case_keys):
+        rep_metrics = [cached_metrics[(dedup_key, rep)] for rep in range(replications)]
         metric_keys = list(rep_metrics[0].keys())
         agg = {
             m: _ci95([rm[m] for rm in rep_metrics if rm[m] is not None])  # type: ignore[arg-type]
@@ -222,33 +304,40 @@ def _generate_plots(plots_dir: Path, results: List[Dict[str, Any]]) -> List[Path
     for r in results:
         by_group.setdefault(r["scenario"], []).append(r)
 
-    # 1. Study Factor 1: c2 scaling
+    # 1. Study Factor 1: fixed-capacity Edge AI worker allocation (C_AI = c2 * mu2 = 25.0 s^-1)
     if "factor1_c2" in by_group:
         rows = by_group["factor1_c2"]
-        xs = [str(r["param_value"]) for r in rows]
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.2))
-        fig.suptitle("Study Factor 1: Edge AI Workers (c2)", fontsize=13, fontweight="bold")
+        xs = [f"c2={r['param_value']}\n(mu2={_FIXED_AI_CAPACITY / float(r['param_value']):g})" for r in rows]
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.3))
+        fig.suptitle(
+            "Study Factor 1: Fixed-Capacity Edge AI Allocation (C_AI = c2 * mu2 = 25.0 s^-1)",
+            fontsize=12.5,
+            fontweight="bold",
+        )
 
-        t_mean = [r["metrics"]["T_react_mean"]["mean"] for r in rows]
-        t_ci = [r["metrics"]["T_react_mean"]["ci95_half"] for r in rows]
-        t_p95 = [r["metrics"]["T_react_p95"]["mean"] for r in rows]
-        ax1.errorbar(xs, t_mean, yerr=t_ci, marker="o", capsize=4, label="E[T_react] ± 95% CI")
-        ax1.plot(xs, t_p95, marker="s", linestyle="--", label="p95(T_react)")
-        ax1.set_xlabel("c2 (workers)")
-        ax1.set_ylabel("Time (s)")
-        ax1.set_title("Local Reaction Time")
+        tr_mean = [r["metrics"]["T_react_mean"]["mean"] for r in rows]
+        tr_ci = [r["metrics"]["T_react_mean"]["ci95_half"] for r in rows]
+        tt_mean = [r["metrics"]["T_total_mean"]["mean"] for r in rows]
+        tt_ci = [r["metrics"]["T_total_mean"]["ci95_half"] for r in rows]
+        ax1.errorbar(xs, tr_mean, yerr=tr_ci, marker="o", capsize=4, label="E[T_react] ± 95% CI")
+        ax1.errorbar(xs, tt_mean, yerr=tt_ci, marker="s", capsize=4, linestyle="--", label="E[T_total] ± 95% CI")
+        ax1.set_xlabel("Worker Allocation (c2, mu2)")
+        ax1.set_ylabel("Mean Latency (s)")
+        ax1.set_title("Local Reaction & End-to-End Delay")
         ax1.legend()
         ax1.grid(alpha=0.3)
 
-        rho2 = [r["metrics"]["rho_S2"]["mean"] for r in rows]
-        po1 = [r["metrics"]["P_O1"]["mean"] * 100.0 for r in rows]
-        ax2.plot(xs, rho2, marker="o", color="tab:orange", label="Utilization rho_S2")
-        ax2.set_xlabel("c2 (workers)")
-        ax2.set_ylabel("Utilization (rho_S2)", color="tab:orange")
+        lq2 = [r["metrics"]["Lq_S2"]["mean"] for r in rows]
+        lq2_ci = [r["metrics"]["Lq_S2"]["ci95_half"] for r in rows]
+        rho2 = [r["metrics"]["rho_S2"]["mean"] * 100.0 for r in rows]
+        ax2.errorbar(xs, lq2, yerr=lq2_ci, marker="o", capsize=4, color="tab:blue", label="Mean Queue Lq_S2")
+        ax2.set_xlabel("Worker Allocation (c2, mu2)")
+        ax2.set_ylabel("Mean Queue Length Lq_S2 (jobs)", color="tab:blue")
         ax2_r = ax2.twinx()
-        ax2_r.plot(xs, po1, marker="^", linestyle="--", color="tab:red", label="P(O1) %")
-        ax2_r.set_ylabel("Ingress Loss P(O1) (%)", color="tab:red")
-        ax2.set_title("S2 Utilization vs Ingress Loss")
+        ax2_r.plot(xs, rho2, marker="^", linestyle="--", color="tab:orange", label="Utilization rho_S2 (%)")
+        ax2_r.set_ylabel("Utilization rho_S2 (%)", color="tab:orange")
+        ax2_r.set_ylim(0.0, 35.0)
+        ax2.set_title("S2 Queue Length vs Utilization")
         ax2.grid(alpha=0.3)
 
         fig.tight_layout(rect=(0, 0, 1, 0.92))
@@ -365,6 +454,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--seed", type=int, default=42, help="Master PRNG seed (default: 42).")
     parser.add_argument("-o", "--output-dir", type=Path, default=Path("output/experiments"), help="Output directory.")
     parser.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        help="Parallel worker processes (default: min(CPU count, 6)).",
+    )
+    parser.add_argument(
         "--scenarios",
         nargs="*",
         choices=["baseline", "factor1_c2", "factor2_k5", "factor3_cloud", "storm_mmpp2"],
@@ -379,6 +474,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         horizon=args.horizon,
         seed=args.seed,
         selected_scenarios=args.scenarios,
+        workers=args.workers,
     )
     print(f"Experiments saved to {args.output_dir}")
     return 0

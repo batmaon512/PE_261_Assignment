@@ -11,8 +11,9 @@ chương trình có chạy hay không. Các câu hỏi nghiên cứu được x�
 \begin{enumerate}[label=\textbf{RQ\arabic*.}]
   \item Cấu hình baseline đạt throughput, goodput, phân phối outcome và độ trễ nào;
         station nào có utilization và loss lớn nhất?
-  \item Khi tăng số worker Edge AI $c_2$ trong implementation hiện tại, năng lực tại
-        $S_2$, ingress loss và response time thay đổi như thế nào?
+  \item Khi phân bổ lại số worker Edge AI $c_2$ dưới tổng năng lực phần cứng cố định
+        $C_{\text{AI}}=c_2\mu_2=25.0\;\text{s}^{-1}$, độ dài hàng đợi $\overline{L}_{q,2}$,
+        thời gian đáp ứng $E[r_2]$ và độ trễ cục bộ/End-to-End thay đổi như thế nào?
   \item Dung lượng $K_5$ tạo trade-off nào giữa từ chối lệnh can thiệp, queueing delay
         và goodput?
   \item Chất lượng WAN/Cloud $(\mu_6,p_{66})$ ảnh hưởng khác nhau ra sao đến phản ứng
@@ -83,18 +84,18 @@ thể gián tiếp thay đổi mức cạnh tranh tại $S_5$; do đó $T_{react
 \midrule
 Arrival & $\lambda_{sensor}=5$, $\lambda_{cmd}=0.5$ & Giữ nguyên ở các factor
 nominal; chỉ SENSOR workload thay đổi trong storm case. \\
-Service & $(\mu_1,\ldots,\mu_6)=(50,12.5,40,100,2,5)$ & Rate tính theo mỗi
-server/worker; chỉ $\mu_6$ thay đổi ở Factor 3. \\
-Server & $(c_1,\ldots,c_6)=(1,2,1,1,1,4)$ & Chỉ $c_2$ thay đổi ở Factor 1. \\
+Service & $(\mu_1,\ldots,\mu_6)=(50,12.5,40,100,2.5,5)$ & Rate tính theo mỗi
+server/worker; $\mu_2=25/c_2$ ở Factor~1 và $\mu_6$ thay đổi ở Factor~3. \\
+Server & $(c_1,\ldots,c_6)=(1,2,1,1,1,4)$ & Chỉ $(c_2,\mu_2)$ thay đổi ở Factor 1. \\
 Capacity & $K_{1,2,3,5}=(32,16,64,8)$; $K_4=K_6=\infty$ & Chỉ $K_5$ thay đổi ở
 Factor 2. \\
 Routing/error & $p_{err}=0.05$; $(p_{23},p_{24},p_{25})=(0.85,0.05,0.10)$;
-$(p_{55},p_{54},p_{53})=(0.10,0.15,0.75)$; $p_{66}=0.05$ & $p_{66}$ thay đổi cùng
+$p_{\text{retry}}=0.15$ ($p_{55}=0.15,p_{54}=0,p_{53}=0.85$); $p_{66}=0.05$ & $p_{66}$ thay đổi cùng
 $\mu_6$ ở Factor 3; branch profile thay đổi theo state ở storm. \\
 Limits/deadlines & $(r_v,T_v)=(3,1.5\text{ s})$; $(r_c,T_c)=(2,3.0\text{ s})$;
 $(D_{react},D_{total})=(2.0,5.0)\text{ s}$ & Giữ cố định trong toàn bộ experiment
 matrix. \\
-Run control & $H=1000$ s; master seed $=42$ & Mỗi case dùng cùng horizon và tập
+Run control & $H=10000$ s; master seed $=42$ & Mỗi case dùng cùng horizon và tập
 replication index để so sánh công bằng. \\
 \bottomrule
 \end{tabular}
@@ -110,24 +111,16 @@ config Gateway bằng 0; toàn bộ service/queueing delay được tạo ở st
 
 \subsection{Yếu tố 1: Phân bổ Worker Edge AI}
 
-Batch runner hiện thay đổi $c_2\in\{1,2,4\}$ nhưng giữ $\mu_2=12.5$ job/s cho mỗi
-worker. Vì vậy các level thực sự được chạy là
+Tuân thủ đúng thiết kế ràng buộc phần cứng cố định ở Phần~I ($C_{\text{AI}} = c_2\mu_2 = 25.0\;\text{s}^{-1}$), batch runner thay đổi đồng thời số kênh $c_2 \in \{1, 2, 4\}$ và tốc độ mỗi worker theo $\mu_2(c_2) = 25.0 / c_2$. Ba level được khảo sát là:
 \begin{equation}
   (c_2,\mu_2,c_2\mu_2)\in
-  \{(1,12.5,12.5),(2,12.5,25),(4,12.5,50)\}.
+  \{(1,25.0,25.0),(2,12.5,25.0),(4,6.25,25.0)\}.
 \end{equation}
-Đây là \textbf{capacity-scaling experiment}: tăng $c_2$ đồng thời tăng tổng năng lực
-AI. Nó trả lời RQ2 về lợi ích của việc bổ sung worker, nhưng không cô lập ảnh hưởng của
-song song hóa trên phần cứng có tổng năng lực cố định.
-
-Phase~1 đã đề xuất $(c_2,\mu_2)\in\{(1,25),(2,12.5),(4,6.25)\}$ để giữ
-$c_2\mu_2=25$. Hai thiết kế không tương đương; do đó mọi kết quả sinh bởi source hiện
-tại phải được gắn nhãn capacity scaling. Nếu triển khai lại fixed-capacity design, cần
-thay cả \code{servers} và \code{mu} rồi chạy lại toàn bộ Factor~1 trước khi so sánh.
+Đây là thí nghiệm \textbf{fixed-capacity worker allocation}: tổng năng lực xử lý của trạm $S_2$ luôn giữ nguyên $25.0\;\text{s}^{-1}$ ($\rho_2$ không đổi), cho phép đánh giá thuần túy sự đánh đổi giữa một server chạy nhanh (service time trung bình $40\;\text{ms}$) và nhiều worker song song chạy chậm hơn (ít phải xếp hàng chờ $\overline{L}_{q,2}$ nhưng thời gian phục vụ từng gói dài hơn: $80\;\text{ms}$ hoặc $160\;\text{ms}$). Cấu hình $c_2=2, \mu_2=12.5$ trùng với mức baseline.
 
 \subsection{Yếu tố 2: Dung lượng Buffer tại \texorpdfstring{$S_5$}{S5}}
 
-Factor 2 thay $K_5\in\{2,4,8,16\}$ và giữ $c_5=1$, $\mu_5=2$. $K_5=8$ là control
+Factor 2 thay $K_5\in\{2,4,8,16\}$ và giữ $c_5=1$, $\mu_5=2.5\;\text{s}^{-1}$. $K_5=8$ là control
 baseline. Buffer nhỏ có thể tăng $P(O_2)$ và CMD rejection; buffer lớn tiếp nhận nhiều
 job hơn nhưng có thể làm tăng waiting time và khiến action hoàn tất muộn. Các response
 chính là $P(O_2)$, loss tại $S_5$, goodput, $T_{react}$ và utilization $\rho_5$.
@@ -161,12 +154,12 @@ $T_{react}$. Do $S_6$ phục vụ cả uplink và downlink, Factor 3 đồng th�
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}L{3.0cm} L{3.9cm} L{2.4cm} L{4.8cm}@{}}
+\begin{tabular}{@{}L{2.6cm} L{4.3cm} L{2.2cm} L{4.8cm}@{}}
 \toprule
 \textbf{Scenario group} & \textbf{Các level} & \textbf{Số case} & \textbf{Control/biến thay đổi} \\
 \midrule
 Baseline & Nominal baseline & 1 & Không thay đổi. \\
-Factor 1 & $c_2=1,2,4$ & 3 & $c_2=2$ là baseline; $\mu_2$ hiện giữ 12.5. \\
+Factor 1 & $(c_2,\mu_2)=(1,25),(2,12.5),(4,6.25)$ & 3 & $(2,12.5)$ là baseline; giữ $c_2\mu_2=25.0$. \\
 Factor 2 & $K_5=2,4,8,16$ & 4 & $K_5=8$ là baseline. \\
 Factor 3 & Strong, Medium, Weak 4G & 3 & Medium là baseline; thay $(\mu_6,p_{66})$. \\
 Storm & MMPP-2 anomaly storm & 1 & Thay SENSOR arrival process và branch profile. \\
@@ -186,7 +179,7 @@ cấu hình độc lập khi tổng hợp kết luận.
 \section{Horizon, Replication, Seed và Khoảng Tin cậy}
 \label{sec:experiment-method}
 
-Mỗi lượt có horizon $H=1000$ s. Experiment mặc định dùng master seed 42 và năm
+Mỗi lượt có horizon mặc định $H=10000$ s (tương ứng khoảng 55,250 job được sinh ở tải nominal, đủ dài để hội tụ sát trạng thái dừng và giảm độ rộng khoảng tin cậy). Experiment dùng master seed 42 và năm
 replication index $r=0,1,2,3,4$. Seed con của từng stream là hàm SHA-256 của
 $(42,r,\text{stream name})$. Nhờ vậy, một replication có thể chạy lại chính xác, trong
 khi các replication khác nhau không dùng cùng PRNG state.
@@ -227,10 +220,9 @@ Latency & Mean, p95, p99 của $T_{react}$, $T_{total}$, $T_{loop}$ & Tính từ
 của từng job đã có đủ mốc tương ứng. \\
 CMD & Success rate; completed, rejected, cancelled, log-dropped, unfinished & Đánh giá
 riêng lớp lệnh từ xa. \\
-Node load & $\rho_2,\rho_3,\rho_5,\rho_6$ & Utilization time-weighted tại các node liên
-quan trực tiếp đến study factors và bottleneck hypothesis. \\
+Node load & $\rho_2,\rho_3,\rho_5,\rho_6,\ \overline{L}_{q,2},\ \overline{L}_{q,5},\ E[r_2]$ & Utilization time-weighted, độ dài hàng chờ và response time tại các trạm gắn trực tiếp với study factors. \\
 Loss & Loss probability tại $S_2,S_5$ & \code{dropped/arrivals} tại AI và valve queue. \\
-Verification & Causality và conservation & Mỗi replication phải qua cả hai assertion
+Verification & Causality, conservation, state invariants & Mỗi replication phải qua cả ba assertion
 trước khi được đưa vào aggregation. \\
 \bottomrule
 \end{tabular}
@@ -250,13 +242,12 @@ không được trình bày CI cho metric chưa được batch runner tổng h�
 
 Quy trình batch được cố định như sau:
 \begin{enumerate}
-  \item Đọc \code{gateway\_baseline.json} và \code{gateway\_storm\_mmpp2.json} làm
-        template bất biến.
+  \item Khởi tạo template cấu hình baseline chuẩn Phần~I (Bảng~\ref{tab:phase2-baseline-controls}) từ \code{sample\_config.json} cùng mẫu tải bão \code{storm\_mmpp2}.
   \item Dùng deep copy để tạo từng case, chỉ thay các field của factor tương ứng.
-  \item Với mỗi replication, đặt master seed, replication index, horizon; tắt event
-        trace và node sample list để giảm bộ nhớ nhưng vẫn dùng \code{RunningStats}.
+  \item Với mỗi replication, đặt master seed, replication index, horizon ($H=10000\;\text{s}$); tắt event
+        trace và node sample list để giảm bộ nhớ nhưng vẫn dùng \code{RunningStats}; đồng thời dùng lại kết quả đối với các cấu hình control trùng khớp hoàn toàn nhằm tối ưu thời gian chạy song song.
   \item Gọi lại validator trước khi chạy case. Sau simulation, assert
-        \code{causality\_ok} và \code{conservation\_ok}; case vi phạm không được âm
+        \code{causality\_ok}, \code{conservation\_ok} và \code{state\_invariants\_ok}; case vi phạm không được âm
         thầm đưa vào kết quả.
   \item Trích metric của replication, tính mean/standard deviation/CI 95\% theo từng
         case.

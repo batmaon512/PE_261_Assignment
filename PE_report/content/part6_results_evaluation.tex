@@ -1,0 +1,233 @@
+% ============================================================
+\part{Kết quả và Đánh giá Hiệu năng (Results and Performance Evaluation)}
+\label{part:results-evaluation}
+% ============================================================
+
+\section{Quy ước Trình bày Kết quả}
+\label{sec:result-presentation}
+
+Kết quả trong Part này được lấy từ tệp \code{experiments\_summary.json} trong thư mục batch output, sinh ngày 24/11/2026. Mỗi cấu hình chạy 5 replication với $H=1000$~s, master seed 42 và replication index 0--4. Mỗi số được trình bày dưới dạng
+
+\begin{equation}
+    \text{mean}\ \pm\ \text{half-width của CI 95\%}.
+\end{equation}
+
+CI dùng Student-$t$ với 4 bậc tự do. Baseline cũng xuất hiện làm control trong mỗi factor group; vì các dòng control có cùng config và cùng seed/replication, chúng là cùng một phép đo tái lập chứ không phải các sample độc lập mới. Outcome probability dùng tổng SENSOR đã sinh làm mẫu số, còn throughput/goodput có đơn vị job/s. Tất cả 60 lượt chạy đã vượt kiểm tra causality và conservation.
+
+\section{Kết quả Cấu hình Baseline}
+\label{sec:baseline-results}
+
+\subsection{Throughput, Goodput và Outcome Distribution}
+
+Baseline tiếp nhận trung bình 5 SENSOR/s và 0.5 CMD/s. Throughput đạt $5.2666\pm0.0895$ job/s; goodput đạt $4.6330\pm0.1299$ job/s. Thành phần outcome SENSOR được trình bày trong Bảng~\ref{tab:baseline-outcomes}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{c L{6.6cm} r}
+        \toprule
+        Outcome & Ý nghĩa & Xác suất (\%) \\
+        \midrule
+        $O_1$ & Lỗi ingress/decode hoặc drop tại $S_2$ & $5.062\pm0.295$ \\
+        $O_2$ & Drop tại hàng đợi chấp hành $S_5$ & $0.016\pm0.021$ \\
+        $O_3$ & Escalation do retry/timeout $S_5$ & $2.691\pm0.573$ \\
+        $O_4$ & Mất log tại $S_3$ & $0$ \\
+        $O_5$ & Hủy do giới hạn Cloud $S_6$ & $0.020\pm0.018$ \\
+        $O_6$ & Không đạt deadline & $0$ \\
+        $O_7$ & Hoàn tất tốt & $92.171\pm0.781$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Phân phối outcome của SENSOR ở baseline.}
+    \label{tab:baseline-outcomes}
+\end{table}
+
+Outcome chi phối là $O_7$. $O_1$ gần với ingress error cấu hình 5\%; sai khác nhỏ còn phụ thuộc finite horizon. $O_3$ lớn hơn loss $S_5$, cho thấy ở tải nominal, retry/timeout là nguyên nhân thất bại quan trọng hơn tràn buffer. Xác suất thành công của CMD là $99.729\pm0.264$\%.
+
+\subsection{Response Time và Tail Latency}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{L{4.4cm} r r r}
+        \toprule
+        Metric & Mean (s) & p95 (s) & p99 (s) \\
+        \midrule
+        $T_{react}$ & $0.843\pm0.081$ & $2.770\pm0.317$ & $3.889\pm0.675$ \\
+        $T_{total}$ & $0.460\pm0.013$ & $1.311\pm0.100$ & $2.842\pm0.337$ \\
+        $T_{loop}$ & $1.234\pm0.121$ & $3.085\pm0.422$ & $4.272\pm0.540$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Độ trễ baseline qua 5 replication.}
+    \label{tab:baseline-latency}
+\end{table}
+
+Tail latency cao hơn mean rõ rệt do service time mũ, retry và queueing. $T_{react}$ chỉ tồn tại cho SENSOR có hành động cục bộ, còn $T_{total}$ bao phủ SENSOR tới Sink; hai mẫu đo khác nhau nên không suy ra thứ tự giữa hai metric từ tên gọi.
+
+\subsection{Utilization, Queue Length và Bottleneck}
+
+Batch runner hiện tổng hợp utilization của bốn trạm liên quan trực tiếp đến study factors:
+
+\begin{equation}
+    \rho_2=0.191\pm0.007,\quad
+    \rho_3=0.131\pm0.003,\quad
+    \rho_5=0.529\pm0.026,\quad
+    \rho_6=0.305\pm0.010.
+\end{equation}
+
+$S_5$ có utilization lớn nhất và loss $0.109\pm0.144$\%, trong khi $S_2$ không mất job. Vì vậy dữ liệu baseline bác bỏ giả thuyết ban đầu rằng $S_3$ là bottleneck chính: việc là điểm hội tụ không đủ làm $S_3$ nghẽn khi $\mu_3=40$ job/s. Trong các trạm được aggregate, $S_5$ là ứng viên bottleneck rõ nhất do service rate chỉ 2 job/s, nhận cả INTERVENTION và CMD, đồng thời có vòng retry.
+
+\section{Ảnh hưởng của Phân bổ Worker Edge AI}
+\label{sec:factor1-results}
+
+Factor~1 thực tế tăng tổng năng lực $c_2\mu_2$ từ 12.5 lên 25 rồi 50 job/s; đây là capacity-scaling experiment, không phải phân bổ lại phần cứng có năng lực cố định.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{c r r r r r}
+        \toprule
+        $c_2$ & $c_2\mu_2$ & $\rho_2$ (\%) & $E[T_{total}]$ (s) & $E[T_{react}]$ (s) & Throughput \\
+        \midrule
+        1 & 12.5 & $38.22\pm1.39$ & $0.509\pm0.014$ & $0.900\pm0.093$ & $5.267\pm0.088$ \\
+        2 & 25.0 & $19.11\pm0.69$ & $0.460\pm0.013$ & $0.843\pm0.081$ & $5.267\pm0.089$ \\
+        4 & 50.0 & $9.56\pm0.35$ & $0.458\pm0.014$ & $0.842\pm0.082$ & $5.267\pm0.089$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Kết quả Factor~1; $\mu_2=12.5$ job/s/worker ở mọi level.}
+    \label{tab:factor1-results}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments/plots/factor1_c2_scaling.png}
+    \caption{Ảnh hưởng của số worker Edge AI trong implementation hiện tại.}
+    \label{fig:factor1-results}
+\end{figure}
+
+Tăng từ một lên hai worker giảm $E[T_{total}]$ khoảng 9.7\% và giảm một nửa utilization trên mỗi worker. Từ hai lên bốn worker gần như không cải thiện throughput, goodput hay latency vì $S_2$ vốn chưa bão hòa. Do đó $c_2=2$ là mức hợp lý cho workload nominal hiện tại; dữ liệu này không trả lời câu hỏi Phase~1 về song song hóa dưới tổng năng lực cố định.
+
+\section{Ảnh hưởng của Dung lượng Buffer \texorpdfstring{$K_5$}{K5}}
+\label{sec:factor2-results}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{c r r r r r}
+        \toprule
+        $K_5$ & Loss $S_5$ (\%) & CMD success (\%) & $E[T_{react}]$ (s) & Throughput & Goodput \\
+        \midrule
+        2  & $14.21\pm1.72$ & $85.13\pm2.58$ & $0.581\pm0.031$ & $5.115\pm0.104$ & $4.635\pm0.118$ \\
+        4  & $3.30\pm1.08$  & $96.72\pm1.35$ & $0.757\pm0.031$ & $5.233\pm0.090$ & $4.644\pm0.111$ \\
+        8  & $0.109\pm0.144$ & $99.73\pm0.26$ & $0.843\pm0.081$ & $5.267\pm0.089$ & $4.633\pm0.130$ \\
+        16 & $0$ & $99.84\pm0.20$ & $0.856\pm0.116$ & $5.269\pm0.087$ & $4.629\pm0.140$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Trade-off của dung lượng buffer $S_5$.}
+    \label{tab:factor2-results}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments/plots/factor2_k5_tradeoff.png}
+    \caption{Loss, reaction time và goodput theo $K_5$.}
+    \label{fig:factor2-results}
+\end{figure}
+
+Buffer lớn giảm mạnh admission loss và tăng CMD success. Tuy nhiên $T_{react}$ tăng vì nhiều job được chấp nhận phải chờ, thay vì bị loại ngay. Mean thấp ở $K_5=2$ không có nghĩa phục vụ tốt hơn: nó chỉ được tính trên các job có timestamp phản ứng, trong khi 14.21\% arrival tại $S_5$ đã bị drop. Goodput của bốn level có CI chồng lấp mạnh, nên không có bằng chứng rằng tăng $K_5$ quá 8 cải thiện goodput. $K_5=8$ đạt loss rất thấp mà tránh tăng bộ nhớ lên gấp đôi; đây là điểm cân bằng hợp lý cho nominal workload.
+
+\section{Ảnh hưởng của Chất lượng Kết nối Cloud}
+\label{sec:factor3-results}
+
+Strong, Medium và Weak lần lượt dùng $(\mu_6,p_{66})=(10,0.01)$, $(5,0.05)$ và $(2,0.20)$.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{L{2.2cm} r r r r r}
+        \toprule
+        Regime & $\rho_6$ (\%) & Throughput & $E[T_{total}]$ (s) & $E[T_{loop}]$ (s) & CMD success (\%) \\
+        \midrule
+        Strong & $14.69\pm0.42$ & $5.269\pm0.088$ & $0.348\pm0.015$ & $1.128\pm0.107$ & $99.80\pm0.17$ \\
+        Medium & $30.50\pm1.00$ & $5.267\pm0.089$ & $0.460\pm0.013$ & $1.234\pm0.121$ & $99.73\pm0.26$ \\
+        Weak & $87.87\pm2.42$ & $4.716\pm0.096$ & $1.332\pm0.094$ & $2.068\pm0.085$ & $83.00\pm6.62$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Kết quả Factor~3 theo ba chế độ kết nối.}
+    \label{tab:factor3-results}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{../TN01-02_apps/output/experiments/plots/factor3_cloud_treact_vs_tloop.png}
+    \caption{Độ nhạy của phản ứng cục bộ và vòng điều khiển Cloud.}
+    \label{fig:factor3-results}
+\end{figure}
+
+Weak 4G đẩy $S_6$ gần bão hòa, làm throughput giảm 10.4\% so với Medium, $E[T_{loop}]$ tăng 67.6\% và CMD success giảm còn khoảng 83\%. $P(O_5)$ tăng từ 0.020\% lên $9.002\pm2.781$\%. Ngược lại, $E[T_{react}]$ lần lượt là $0.846\pm0.075$, $0.843\pm0.081$ và $0.820\pm0.051$~s; các CI chồng lấp và không cho thấy suy giảm phản ứng cục bộ. Kết luận phù hợp là $T_{react}$ \emph{ít nhạy hơn} $T_{loop}$ với Cloud, không phải hoàn toàn độc lập, vì SENSOR và CMD vẫn chia sẻ $S_5$.
+
+\section{So sánh Nominal Workload và Anomaly Storm}
+\label{sec:workload-comparison-results}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{L{4.4cm} r r}
+        \toprule
+        Metric & Nominal & Storm MMPP-2 \\
+        \midrule
+        Throughput (job/s) & $5.267\pm0.089$ & $7.284\pm0.135$ \\
+        Goodput (job/s) & $4.633\pm0.130$ & $6.189\pm0.131$ \\
+        $P(O_7)$ (\%) & $92.17\pm0.78$ & $65.77\pm2.16$ \\
+        Loss $S_2$ (\%) & $0$ & $1.70\pm0.92$ \\
+        Loss $S_5$ (\%) & $0.11\pm0.14$ & $57.57\pm2.45$ \\
+        $\rho_5$ (\%) & $52.91\pm2.58$ & $72.31\pm2.60$ \\
+        $E[T_{react}]$ (s) & $0.843\pm0.081$ & $1.104\pm0.042$ \\
+        p95 $T_{react}$ (s) & $2.770\pm0.317$ & $4.797\pm0.123$ \\
+        $E[T_{total}]$ (s) & $0.460\pm0.013$ & $0.864\pm0.044$ \\
+        p95 $T_{total}$ (s) & $1.311\pm0.100$ & $3.908\pm0.154$ \\
+        CMD success (\%) & $99.73\pm0.26$ & $79.74\pm4.23$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Nominal và anomaly storm, mỗi workload có 5 replication.}
+    \label{tab:storm-comparison}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments/plots/workload_nominal_vs_storm.png}
+    \caption{Thay đổi outcome và latency khi chuyển sang anomaly storm.}
+    \label{fig:storm-results}
+\end{figure}
+
+Storm tăng offered load và đồng thời chuyển branch profile sang nhiều ALERT/INTERVENTION. Throughput tuyệt đối tăng, nhưng chất lượng giảm rõ: $P(O_7)$ giảm 26.4 điểm phần trăm, loss $S_5$ vượt 57\%, p95 $T_{total}$ gần gấp ba và CMD success giảm khoảng 20 điểm phần trăm. Đây là ví dụ vì sao không thể dùng throughput đơn độc để đánh giá hệ thống dưới overload.
+
+\section{Đánh giá Các Giả thuyết Ban đầu}
+\label{sec:hypothesis-evaluation}
+
+\begin{enumerate}
+    \item \textbf{$S_3$ là bottleneck chính: bị bác bỏ ở baseline.} $\rho_3\approx13.1$\% thấp hơn nhiều $\rho_5\approx52.9$\%; storm cũng cho $\rho_5$ và loss $S_5$ cao nhất trong các node được aggregate.
+    \item \textbf{Thêm worker AI cải thiện hệ thống: chỉ đúng đến mức đủ tải.} Từ $c_2=1$ lên 2 giảm latency, nhưng từ 2 lên 4 gần như không đổi output do $S_2$ không phải nút thắt. Thiết kế hiện tại tăng cả tổng capacity nên không kiểm chứng giả thuyết fixed-capacity của Phase~1.
+    \item \textbf{$K_5$ tạo trade-off loss--delay: được ủng hộ.} Buffer nhỏ giảm latency có điều kiện nhưng làm loss và CMD rejection tăng mạnh; $K_5\ge8$ gần loại bỏ loss nominal.
+    \item \textbf{Cloud chủ yếu tác động vòng điều khiển từ xa: được ủng hộ có điều kiện.} Weak 4G làm $T_{loop}$ và $T_{total}$ tăng rõ, trong khi CI của $T_{react}$ chồng lấp; tuy nhiên hai lớp job vẫn tương tác tại $S_5$.
+    \item \textbf{Storm làm lộ bottleneck chấp hành: được ủng hộ.} $S_5$ loss tăng lên 57.57\% và $O_2$ đạt $20.22\pm1.29$\% tổng SENSOR.
+\end{enumerate}
+
+\section{Thảo luận và Khuyến nghị Cấu hình}
+\label{sec:discussion-recommendations}
+
+Với nominal workload, cấu hình $c_2=2$, $K_5=8$ và Medium 4G đạt cân bằng tốt: $S_2$ còn nhiều headroom, loss $S_5$ gần 0, CMD success xấp xỉ 99.7\%. Tăng $c_2$ lên 4 hoặc $K_5$ lên 16 không tạo cải thiện đo được tương xứng.
+
+Trong Weak 4G, ưu tiên cải thiện năng lực/kết nối $S_6$ vì utilization gần 88\%, timeout Cloud và $O_5$ tăng. Trong anomaly storm, tăng buffer đơn thuần không giải quyết được service deficit tại $S_5$; hướng phù hợp hơn là tăng service capacity $c_5\mu_5$, admission control hoặc chính sách ưu tiên rõ ràng cho lệnh khẩn cấp. Các biện pháp này là khuyến nghị cho experiment tiếp theo, chưa phải kết luận định lượng vì chưa được quét trong batch hiện tại.
+
+\section{Hạn chế và Nguy cơ đối với Tính Hợp lệ}
+\label{sec:threats-to-validity}
+
+\begin{itemize}
+    \item Chỉ có 5 replication và $H=1000$, nên một số CI tail latency còn rộng. Simulation khởi đầu rỗng và không loại warm-up; estimate là finite-horizon, không phải steady-state tuyệt đối.
+    \item Factor~1 trong source là capacity-scaling. Không được ngoại suy kết quả sang thiết kế cố định $c_2\mu_2=25$ của Phase~1.
+    \item Batch runner chỉ aggregate một subset node metrics; kết luận bottleneck dựa trên $S_2,S_3,S_5,S_6$ và cần thêm $L_q$/response distribution nếu muốn capacity planning chi tiết.
+    \item CI chồng lấp/không chồng lấp được dùng mô tả độ bất định, không thay thế một kiểm định giả thuyết formal. Common random numbers đã được dùng qua cùng seed index nhưng chưa có paired-difference CI.
+    \item Các phân phối exponential, routing probability và MMPP-2 là mô hình hóa, chưa được fit từ trace của thiết bị thật. External validity vì vậy phụ thuộc mức đại diện của config.
+    \item Với buffer nhỏ, latency chỉ tính trên job có timestamp tương ứng và chịu survivor/selection bias. Loss, unfinished và latency phải luôn được đọc cùng nhau.
+    \item Trường $p_{54}$ còn trong schema nhưng không phải nhánh lấy mẫu trực tiếp của $S_5$; escalation thực tế phụ thuộc giới hạn retry/timeout như đã nêu ở Part~III.
+\end{itemize}

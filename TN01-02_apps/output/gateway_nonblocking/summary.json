@@ -11,16 +11,16 @@
   },
   "bucket_width": 3,
   "dispatcher_stats": {
-    "events_processed": 212422,
+    "events_processed": 215040,
     "coroutines_scheduled": 0,
     "context_switches": 0,
-    "wall_time": 5.8539596000046
+    "wall_time": 6.2601084819998505
   },
   "source_stats": {
     "10": {
       "lp_id": 10,
       "generated_count": 20143,
-      "active_jobs": 4
+      "active_jobs": 5
     },
     "11": {
       "lp_id": 11,
@@ -102,23 +102,23 @@
         "discipline": "FIFO",
         "overflow_policy": "DROP"
       },
-      "arrivals": 20044,
-      "admitted": 20044,
-      "completed_services": 20044,
+      "arrivals": 20043,
+      "admitted": 20043,
+      "completed_services": 20043,
       "dropped": 0,
       "loss_probability": 0.0,
-      "area_q": 164.89960351380353,
-      "area_busy": 496.0005099726751,
-      "mean_queue_length": 0.08244980175690177,
-      "mean_occupancy": 0.3304500567432393,
-      "mean_busy_servers": 0.24800025498633754,
-      "utilization": 0.24800025498633754,
-      "mean_wait_time": 0.008226881037407877,
-      "var_wait_time": 0.00046119718381371,
-      "mean_service_time": 0.02474558521116908,
-      "var_service_time": 0.0006264331832178679,
-      "mean_response_time": 0.03297246624857706,
-      "var_response_time": 0.001085198748889531,
+      "area_q": 165.08075564712678,
+      "area_busy": 495.92748952711065,
+      "mean_queue_length": 0.0825403778235634,
+      "mean_occupancy": 0.33050412258711875,
+      "mean_busy_servers": 0.24796374476355532,
+      "utilization": 0.24796374476355532,
+      "mean_wait_time": 0.008236329673558189,
+      "var_wait_time": 0.0004735395789051672,
+      "mean_service_time": 0.0247431766465653,
+      "var_service_time": 0.0006263481545165378,
+      "mean_response_time": 0.03297950632012361,
+      "var_response_time": 0.0011003793913297174,
       "in_queue_at_end": 0,
       "in_service_at_end": 0
     },
@@ -133,23 +133,23 @@
         "discipline": "FIFO",
         "overflow_policy": "DROP"
       },
-      "arrivals": 1200,
-      "admitted": 1200,
-      "completed_services": 1200,
+      "arrivals": 2499,
+      "admitted": 2499,
+      "completed_services": 2499,
       "dropped": 0,
       "loss_probability": 0.0,
-      "area_q": 0.03961924161967545,
-      "area_busy": 12.430062913936816,
-      "mean_queue_length": 1.9809620809837724e-05,
-      "mean_occupancy": 0.006234841077778245,
-      "mean_busy_servers": 0.006215031456968408,
-      "utilization": 0.006215031456968408,
-      "mean_wait_time": 3.3016034683062876e-05,
-      "var_wait_time": 7.118709453379985e-07,
-      "mean_service_time": 0.010358385761612436,
-      "var_service_time": 0.00010229141959803542,
-      "mean_response_time": 0.010391401796297077,
-      "var_response_time": 0.0001029554555331638,
+      "area_q": 0.406281032822406,
+      "area_busy": 25.18539833218627,
+      "mean_queue_length": 0.000203140516411203,
+      "mean_occupancy": 0.012795839682504338,
+      "mean_busy_servers": 0.012592699166093135,
+      "utilization": 0.012592699166093135,
+      "mean_wait_time": 0.00016257744410660505,
+      "var_wait_time": 3.71919935148933e-06,
+      "mean_service_time": 0.010078190609118926,
+      "var_service_time": 9.509622480743903e-05,
+      "mean_response_time": 0.01024076805322476,
+      "var_response_time": 9.845055447007191e-05,
       "in_queue_at_end": 0,
       "in_service_at_end": 0
     },
@@ -164,36 +164,41 @@
         "discipline": "FIFO",
         "overflow_policy": "DROP"
       },
-      "arrivals": 3001,
-      "admitted": 3001,
-      "completed_services": 3000,
+      "arrivals": 3014,
+      "admitted": 3014,
+      "completed_services": 3012,
       "dropped": 0,
       "loss_probability": 0.0,
-      "area_q": 4490.994705646284,
-      "area_busy": 1530.546818254097,
-      "mean_queue_length": 2.245497352823142,
-      "mean_occupancy": 3.010770761950191,
-      "mean_busy_servers": 0.7652734091270484,
-      "utilization": 0.7652734091270484,
-      "mean_wait_time": 1.4964994020813973,
-      "var_wait_time": 3.445249838560138,
-      "mean_service_time": 0.5101371770590781,
-      "var_service_time": 0.2505940360010659,
-      "mean_response_time": 2.0071574730754844,
-      "var_response_time": 3.7196507314097587,
-      "in_queue_at_end": 0,
+      "area_q": 4563.341111393322,
+      "area_busy": 1533.4619938588348,
+      "mean_queue_length": 2.2816705556966608,
+      "mean_occupancy": 3.0484015526260784,
+      "mean_busy_servers": 0.7667309969294174,
+      "utilization": 0.7667309969294174,
+      "mean_wait_time": 1.5145277154727552,
+      "var_wait_time": 3.443862172401082,
+      "mean_service_time": 0.509217864982334,
+      "var_service_time": 0.25024494124911845,
+      "mean_response_time": 2.0240099646848786,
+      "var_response_time": 3.708488749648539,
+      "in_queue_at_end": 1,
       "in_service_at_end": 1,
       "branch_stats": {
-        "total_completed_branches": 3000,
+        "total_completed_branches": 3012,
         "counts": {
-          "retry_S5": 164,
-          "escalate_S4": 197,
-          "success_S3": 2639
+          "retry_S5": 177,
+          "escalate_S4": 1496,
+          "success_S3": 1339
         },
         "empirical_probs": {
-          "p55_empirical": 0.05466666666666667,
-          "p54_empirical": 0.06566666666666666,
-          "p53_empirical": 0.8796666666666667
+          "p55_empirical": 0.05876494023904383,
+          "p54_empirical": 0.49667994687915007,
+          "p53_empirical": 0.4445551128818061
+        },
+        "limit_triggers": {
+          "timeout_exceeded": 1496,
+          "retry_exceeded": 0,
+          "both_exceeded": 0
         }
       }
     },
@@ -208,75 +213,115 @@
         "discipline": "FIFO",
         "overflow_policy": "DROP"
       },
-      "arrivals": 22155,
-      "admitted": 22155,
-      "completed_services": 22153,
+      "arrivals": 22154,
+      "admitted": 22154,
+      "completed_services": 22152,
       "dropped": 0,
       "loss_probability": 0.0,
-      "area_q": 572.1382028239666,
-      "area_busy": 4412.9520736586,
-      "mean_queue_length": 0.2860691014119833,
-      "mean_occupancy": 2.4925451382412835,
-      "mean_busy_servers": 2.2064760368293,
-      "utilization": 0.551619009207325,
-      "mean_wait_time": 0.025824337748768522,
-      "var_wait_time": 0.00497155054450901,
-      "mean_service_time": 0.19919948406202173,
-      "var_service_time": 0.03952678149194279,
-      "mean_response_time": 0.225005389914183,
-      "var_response_time": 0.04433656281493132,
+      "area_q": 576.097912482929,
+      "area_busy": 4412.848299833094,
+      "mean_queue_length": 0.2880489562414645,
+      "mean_occupancy": 2.4944731061580114,
+      "mean_busy_servers": 2.206424149916547,
+      "utilization": 0.5516060374791367,
+      "mean_wait_time": 0.026004239075694185,
+      "var_wait_time": 0.005420838352548894,
+      "mean_service_time": 0.199201865163114,
+      "var_service_time": 0.03952844013849184,
+      "mean_response_time": 0.2251869399619288,
+      "var_response_time": 0.04498670487754832,
       "in_queue_at_end": 0,
-      "in_service_at_end": 2
+      "in_service_at_end": 2,
+      "branch_stats": {
+        "total_completed_branches": 22152,
+        "counts": {
+          "retry_S6": 1173,
+          "cancelled": 0,
+          "success_to_sink": 20041,
+          "success_to_S5": 938
+        },
+        "empirical_probs": {
+          "p66_retry": 0.052952329360780065,
+          "p6_cancelled": 0.0,
+          "p6_to_sink": 0.9047038642109064,
+          "p6_to_S5": 0.04234380642831347
+        },
+        "limit_triggers": {
+          "timeout_exceeded": 0,
+          "retry_exceeded": 0,
+          "both_exceeded": 0
+        },
+        "by_flow_class": {
+          "upstream": {
+            "total": 21162,
+            "retry_S6": 1121,
+            "cancelled": 0,
+            "success_to_sink": 20041,
+            "timeout_exceeded": 0,
+            "retry_exceeded": 0,
+            "both_exceeded": 0
+          },
+          "downstream": {
+            "total": 990,
+            "retry_S6": 52,
+            "cancelled": 0,
+            "success_to_S5": 938,
+            "timeout_exceeded": 0,
+            "retry_exceeded": 0,
+            "both_exceeded": 0
+          }
+        }
+      }
     }
   },
   "sink_stats": {
     "lp_id": 99,
-    "completed_count": 20042,
-    "throughput": 10.021,
-    "mean_sojourn_time": 0.6937686731078794,
-    "var_sojourn_time": 1.1663038447050558,
+    "completed_count": 20041,
+    "throughput": 10.0205,
+    "mean_sojourn_time": 0.698389008192264,
+    "var_sojourn_time": 1.1776389727242704,
     "sensor_total": 20143,
-    "sensor_completed": 19105,
-    "sensor_unfinished": 4,
+    "sensor_completed": 19104,
+    "sensor_unfinished": 5,
     "outcomes": {
       "O1": 1034,
       "O2": 0,
-      "O3": 121,
+      "O3": 1009,
       "O4": 0,
       "O5": 0,
-      "O6": 695,
-      "O7": 18289
+      "O6": 0,
+      "O7": 18095
     },
     "outcome_probs": {
       "O1": 0.051332969269721494,
       "O2": 0.0,
-      "O3": 0.00600704959539294,
+      "O3": 0.05009184332026014,
       "O4": 0.0,
       "O5": 0.0,
-      "O6": 0.03450330139502557,
-      "O7": 0.9079580995879462
+      "O6": 0.0,
+      "O7": 0.8983269622201261
     },
-    "goodput": 9.1445,
+    "goodput": 9.0475,
     "T_react": {
-      "count": 2902,
-      "mean": 1.4971991092933825,
-      "variance": 3.4587832974563417,
-      "p95": 5.640288588131745,
-      "p99": 8.12563681243887
+      "count": 2901,
+      "mean": 1.5227618929855218,
+      "variance": 3.444360149364281,
+      "p95": 5.309624037853837,
+      "p99": 8.264585640419341
     },
     "T_total": {
-      "count": 19105,
-      "mean": 0.5967096036847471,
-      "variance": 0.8282620445631954,
-      "p95": 1.9435121543199099,
-      "p99": 5.340520881507205
+      "count": 19104,
+      "mean": 0.6008865794124364,
+      "variance": 0.8369040701122358,
+      "p95": 2.0167196031533785,
+      "p99": 5.261743566581806
     },
     "T_loop": {
       "count": 937,
-      "mean": 2.4011901826066193,
-      "variance": 3.8813161830171787,
-      "p95": 6.389164111463696,
-      "p99": 8.686048359374881
+      "mean": 2.4112434872229764,
+      "variance": 3.9316670313279793,
+      "p95": 6.278356637852185,
+      "p99": 9.317031946403464
     },
     "cmd_stats": {
       "total": 938,
@@ -292,8 +337,8 @@
     "causality_ok": true,
     "conservation_ok": true,
     "n_generated": 21081,
-    "n_terminal": 21076,
-    "n_waiting": 0,
+    "n_terminal": 21075,
+    "n_waiting": 1,
     "n_in_service": 5,
     "n_in_transit": 0
   }

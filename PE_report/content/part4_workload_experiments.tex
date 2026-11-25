@@ -1,0 +1,289 @@
+% ============================================================
+\part{Workload và Thiết kế Thực nghiệm (Workload and Experimental Design)}
+\label{part:workload-experiments}
+% ============================================================
+
+\section{Mục tiêu và Câu hỏi Nghiên cứu}
+\label{sec:research-questions}
+
+Thiết kế thực nghiệm nhằm định lượng hiệu năng của implementation thay vì chỉ kiểm tra
+chương trình có chạy hay không. Các câu hỏi nghiên cứu được xác định như sau:
+\begin{enumerate}[label=\textbf{RQ\arabic*.}]
+  \item Cấu hình baseline đạt throughput, goodput, phân phối outcome và độ trễ nào;
+        station nào có utilization và loss lớn nhất?
+  \item Khi tăng số worker Edge AI $c_2$ trong implementation hiện tại, năng lực tại
+        $S_2$, ingress loss và response time thay đổi như thế nào?
+  \item Dung lượng $K_5$ tạo trade-off nào giữa từ chối lệnh can thiệp, queueing delay
+        và goodput?
+  \item Chất lượng WAN/Cloud $(\mu_6,p_{66})$ ảnh hưởng khác nhau ra sao đến phản ứng
+        cục bộ $T_{react}$ và vòng điều khiển từ xa $T_{loop}$?
+  \item MMPP-2 anomaly storm làm thay đổi outcome, loss, latency và bottleneck so với
+        nominal Poisson workload như thế nào?
+\end{enumerate}
+
+Các câu hỏi này được trả lời bằng controlled experiments: tại mỗi nhóm factor, chỉ các
+tham số ghi trong factor được thay đổi; các tham số Gateway còn lại lấy từ baseline.
+
+\section{Mô tả Workload}
+\label{sec:phase2-workload}
+
+Workload gồm hai lớp request cùng cạnh tranh tài nguyên tại $S_5$ và $S_6$:
+\code{SENSOR/LOG\_UPLINK} mô tả telemetry từ vườn và
+\code{CMD/CMD\_DOWNLINK} mô tả lệnh điều khiển từ Cloud. Mỗi source có arrival stream
+riêng; service time tại các station tuân theo phân phối mũ với rate trong config.
+
+\subsection{Nominal Telemetry Workload}
+
+Nominal SENSOR workload là homogeneous Poisson process với
+$\lambda_{sensor}=5.0$ job/s. Interarrival time thỏa
+\begin{equation}
+  A_n\sim\operatorname{Exp}(5.0),\qquad E[A_n]=0.2\text{ s}.
+\end{equation}
+Sau $S_2$, job dùng branch profile baseline
+$(p_{23},p_{24},p_{25})=(0.85,0.05,0.10)$, tương ứng với NORMAL, ALERT và
+INTERVENTION. Đây là workload dùng cho baseline và cả ba nhóm study factor.
+
+\subsection{Anomaly Storm Workload}
+
+Storm workload dùng MMPP-2. Trạng thái môi trường $J(t)\in\{0,1\}$ có generator
+\begin{equation}
+  Q=\begin{bmatrix}-0.05&0.05\\0.20&-0.20\end{bmatrix},
+\end{equation}
+initial state bằng 0 và arrival rates $(\lambda_0,\lambda_1)=(5,25)$ job/s. Phân phối
+dừng là $(0.8,0.2)$, nên mean rate dài hạn theo mô hình là 9 job/s. Branch profile cũng
+phụ thuộc trạng thái:
+\begin{align}
+  \mathbf{p}_0&=(0.85,0.05,0.10),\\
+  \mathbf{p}_1&=(0.10,0.40,0.50).
+\end{align}
+Như vậy pha storm đồng thời tăng arrival rate và tỷ lệ job cần cảnh báo/can thiệp. Mỗi
+job lưu \code{markov\_state} và branch profile tại thời điểm được tạo, bảo đảm quyết
+định tại $S_2$ dùng đúng chế độ tải đã sinh job đó.
+
+\subsection{Remote Command Workload}
+
+CMD workload là Poisson process độc lập với rate $\lambda_{cmd}=0.5$ command/s trong
+cả nominal và storm config. Lệnh vào $S_6$ dưới lớp \code{CMD\_DOWNLINK}; sau lần
+truyền Cloud thành công, lệnh đi tới $S_5$. Kết thúc thao tác tại $S_5$ tạo
+$t_{cmd\_done\_s5}$ để tính $T_{loop}$, sau đó log của lệnh đi qua
+$S_3\to S_6\to$ Sink. Vì CMD và SENSOR dùng chung $S_5$, thay đổi chất lượng Cloud có
+thể gián tiếp thay đổi mức cạnh tranh tại $S_5$; do đó $T_{react}$ được giả thuyết là
+\emph{ít nhạy hơn}, không được giả định hoàn toàn độc lập với Cloud.
+
+\section{Baseline và Các Biến Kiểm soát}
+\label{sec:experiment-baseline-controls}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}L{3.0cm} L{4.3cm} L{6.9cm}@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Baseline} & \textbf{Vai trò kiểm soát} \\
+\midrule
+Arrival & $\lambda_{sensor}=5$, $\lambda_{cmd}=0.5$ & Giữ nguyên ở các factor
+nominal; chỉ SENSOR workload thay đổi trong storm case. \\
+Service & $(\mu_1,\ldots,\mu_6)=(50,12.5,40,100,2,5)$ & Rate tính theo mỗi
+server/worker; chỉ $\mu_6$ thay đổi ở Factor 3. \\
+Server & $(c_1,\ldots,c_6)=(1,2,1,1,1,4)$ & Chỉ $c_2$ thay đổi ở Factor 1. \\
+Capacity & $K_{1,2,3,5}=(32,16,64,8)$; $K_4=K_6=\infty$ & Chỉ $K_5$ thay đổi ở
+Factor 2. \\
+Routing/error & $p_{err}=0.05$; $(p_{23},p_{24},p_{25})=(0.85,0.05,0.10)$;
+$(p_{55},p_{54},p_{53})=(0.10,0.15,0.75)$; $p_{66}=0.05$ & $p_{66}$ thay đổi cùng
+$\mu_6$ ở Factor 3; branch profile thay đổi theo state ở storm. \\
+Limits/deadlines & $(r_v,T_v)=(3,1.5\text{ s})$; $(r_c,T_c)=(2,3.0\text{ s})$;
+$(D_{react},D_{total})=(2.0,5.0)\text{ s}$ & Giữ cố định trong toàn bộ experiment
+matrix. \\
+Run control & $H=1000$ s; master seed $=42$ & Mỗi case dùng cùng horizon và tập
+replication index để so sánh công bằng. \\
+\bottomrule
+\end{tabular}
+\caption{Baseline và các biến kiểm soát của thực nghiệm.}
+\label{tab:phase2-baseline-controls}
+\end{table}
+
+Discipline của mọi station là FIFO và overflow policy là DROP. Link delay trong các
+config Gateway bằng 0; toàn bộ service/queueing delay được tạo ở station tương ứng.
+
+\section{Study Factors và Các Mức Giá trị}
+\label{sec:experiment-factors-levels}
+
+\subsection{Yếu tố 1: Phân bổ Worker Edge AI}
+
+Batch runner hiện thay đổi $c_2\in\{1,2,4\}$ nhưng giữ $\mu_2=12.5$ job/s cho mỗi
+worker. Vì vậy các level thực sự được chạy là
+\begin{equation}
+  (c_2,\mu_2,c_2\mu_2)\in
+  \{(1,12.5,12.5),(2,12.5,25),(4,12.5,50)\}.
+\end{equation}
+Đây là \textbf{capacity-scaling experiment}: tăng $c_2$ đồng thời tăng tổng năng lực
+AI. Nó trả lời RQ2 về lợi ích của việc bổ sung worker, nhưng không cô lập ảnh hưởng của
+song song hóa trên phần cứng có tổng năng lực cố định.
+
+Phase~1 đã đề xuất $(c_2,\mu_2)\in\{(1,25),(2,12.5),(4,6.25)\}$ để giữ
+$c_2\mu_2=25$. Hai thiết kế không tương đương; do đó mọi kết quả sinh bởi source hiện
+tại phải được gắn nhãn capacity scaling. Nếu triển khai lại fixed-capacity design, cần
+thay cả \code{servers} và \code{mu} rồi chạy lại toàn bộ Factor~1 trước khi so sánh.
+
+\subsection{Yếu tố 2: Dung lượng Buffer tại \texorpdfstring{$S_5$}{S5}}
+
+Factor 2 thay $K_5\in\{2,4,8,16\}$ và giữ $c_5=1$, $\mu_5=2$. $K_5=8$ là control
+baseline. Buffer nhỏ có thể tăng $P(O_2)$ và CMD rejection; buffer lớn tiếp nhận nhiều
+job hơn nhưng có thể làm tăng waiting time và khiến action hoàn tất muộn. Các response
+chính là $P(O_2)$, loss tại $S_5$, goodput, $T_{react}$ và utilization $\rho_5$.
+
+\subsection{Yếu tố 3: Chất lượng Kết nối Cloud}
+
+Factor 3 thay đồng thời service rate và network-error probability tại $S_6$:
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}L{3.2cm} c c L{6.5cm}@{}}
+\toprule
+\textbf{Level} & $\mu_6$ (s$^{-1}$/worker) & $p_{66}$ & \textbf{Diễn giải} \\
+\midrule
+Strong 4G & 10.0 & 0.01 & Service mean 0.1 s và xác suất retry thấp. \\
+Medium 4G & 5.0 & 0.05 & Control, trùng cấu hình baseline. \\
+Weak 4G & 2.0 & 0.20 & Service mean 0.5 s và xác suất retry cao. \\
+\bottomrule
+\end{tabular}
+\caption{Các level của Factor 3.}
+\label{tab:factor3-levels}
+\end{table}
+So sánh tập trung vào $T_{loop}$, throughput/goodput, cancellation, $\rho_6$ và
+$T_{react}$. Do $S_6$ phục vụ cả uplink và downlink, Factor 3 đồng thời tác động đến
+đường hoàn tất SENSOR và thời điểm CMD đến tài nguyên dùng chung $S_5$.
+
+\section{Ma trận Các Trường hợp Thực nghiệm}
+\label{sec:experiment-matrix}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{3.0cm} L{3.9cm} L{2.4cm} L{4.8cm}@{}}
+\toprule
+\textbf{Scenario group} & \textbf{Các level} & \textbf{Số case} & \textbf{Control/biến thay đổi} \\
+\midrule
+Baseline & Nominal baseline & 1 & Không thay đổi. \\
+Factor 1 & $c_2=1,2,4$ & 3 & $c_2=2$ là baseline; $\mu_2$ hiện giữ 12.5. \\
+Factor 2 & $K_5=2,4,8,16$ & 4 & $K_5=8$ là baseline. \\
+Factor 3 & Strong, Medium, Weak 4G & 3 & Medium là baseline; thay $(\mu_6,p_{66})$. \\
+Storm & MMPP-2 anomaly storm & 1 & Thay SENSOR arrival process và branch profile. \\
+\midrule
+\textbf{Tổng} & & \textbf{12} & Mỗi case chạy 5 replication mặc định. \\
+\bottomrule
+\end{tabular}
+\caption{Ma trận case được sinh bởi batch experiment runner.}
+\label{tab:phase2-experiment-matrix}
+\end{table}
+
+Với cấu hình mặc định, runner thực hiện $12\times5=60$ lượt mô phỏng. Các label
+\code{Nominal Baseline}, \code{c2=2}, \code{K5=8} và \code{medium\_4g} có cùng bộ
+tham số, được lặp lại như control nội bộ của từng biểu đồ. Chúng không được xem là bốn
+cấu hình độc lập khi tổng hợp kết luận.
+
+\section{Horizon, Replication, Seed và Khoảng Tin cậy}
+\label{sec:experiment-method}
+
+Mỗi lượt có horizon $H=1000$ s. Experiment mặc định dùng master seed 42 và năm
+replication index $r=0,1,2,3,4$. Seed con của từng stream là hàm SHA-256 của
+$(42,r,\text{stream name})$. Nhờ vậy, một replication có thể chạy lại chính xác, trong
+khi các replication khác nhau không dùng cùng PRNG state.
+
+Với metric $Y$ có $n$ giá trị replication hợp lệ, report dùng sample mean
+\begin{equation}
+  \bar{Y}=\frac{1}{n}\sum_{i=1}^{n}Y_i
+\end{equation}
+và khoảng tin cậy hai phía 95\%
+\begin{equation}
+  \bar{Y}\ \pm\ t_{0.975,n-1}\frac{s_Y}{\sqrt{n}}.
+\end{equation}
+Với $n=5$, implementation dùng $t_{0.975,4}=2.776$. Cách dùng Student-$t$ phù hợp
+khi phương sai tổng thể chưa biết và số replication nhỏ \cite{jain1991}. CI được tính
+trên estimate của từng replication, kể cả khi estimate đó là percentile nội bộ của một
+lượt chạy.
+
+Simulation không loại warm-up interval. Vì vậy estimate là finite-horizon estimate
+trên $[0,H]$, khởi đầu từ hệ thống rỗng. Job chưa terminal tại $H$ được thống kê riêng;
+không kéo dài lượt chạy để ép mọi job hoàn tất.
+
+\section{Các Metric Thu thập}
+\label{sec:experiment-metrics}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}L{3.2cm} L{4.9cm} L{6.1cm}@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Metric} & \textbf{Ý nghĩa/nguồn} \\
+\midrule
+Completion & Throughput, goodput & Job tới Sink trên một giây; SENSOR $O_7$ trên một
+giây. \\
+Outcome & $P(O_1),\ldots,P(O_7)$ & Outcome count chia tổng SENSOR được sinh; unfinished
+được báo riêng trong run summary. \\
+Latency & Mean, p95, p99 của $T_{react}$, $T_{total}$, $T_{loop}$ & Tính từ timestamp
+của từng job đã có đủ mốc tương ứng. \\
+CMD & Success rate; completed, rejected, cancelled, log-dropped, unfinished & Đánh giá
+riêng lớp lệnh từ xa. \\
+Node load & $\rho_2,\rho_3,\rho_5,\rho_6$ & Utilization time-weighted tại các node liên
+quan trực tiếp đến study factors và bottleneck hypothesis. \\
+Loss & Loss probability tại $S_2,S_5$ & \code{dropped/arrivals} tại AI và valve queue. \\
+Verification & Causality và conservation & Mỗi replication phải qua cả hai assertion
+trước khi được đưa vào aggregation. \\
+\bottomrule
+\end{tabular}
+\caption{Các metric được batch runner trích xuất và tổng hợp.}
+\label{tab:phase2-experiment-metrics}
+\end{table}
+
+Một lượt simulation còn ghi mean queue length, mean occupancy, mean busy servers và
+mean/variance của wait/service/response time cho mọi station. Tuy nhiên phiên bản
+\code{experiments.py} hiện chỉ aggregate subset trong
+Bảng~\ref{tab:phase2-experiment-metrics}; các metric node còn lại chỉ có trong
+\code{summary.json} của lượt chạy đơn hoặc \code{node\_samples.json}. Part kết quả
+không được trình bày CI cho metric chưa được batch runner tổng hợp.
+
+\section{Quy trình Chạy và Thu thập Dữ liệu}
+\label{sec:data-collection-procedure}
+
+Quy trình batch được cố định như sau:
+\begin{enumerate}
+  \item Đọc \code{gateway\_baseline.json} và \code{gateway\_storm\_mmpp2.json} làm
+        template bất biến.
+  \item Dùng deep copy để tạo từng case, chỉ thay các field của factor tương ứng.
+  \item Với mỗi replication, đặt master seed, replication index, horizon; tắt event
+        trace và node sample list để giảm bộ nhớ nhưng vẫn dùng \code{RunningStats}.
+  \item Gọi lại validator trước khi chạy case. Sau simulation, assert
+        \code{causality\_ok} và \code{conservation\_ok}; case vi phạm không được âm
+        thầm đưa vào kết quả.
+  \item Trích metric của replication, tính mean/standard deviation/CI 95\% theo từng
+        case.
+  \item Ghi \code{experiments\_summary.json}, \code{experiments\_summary.csv} và các
+        plot Factor 1, Factor 2, Factor 3, nominal--storm vào thư mục output đã chọn.
+\end{enumerate}
+
+Batch runner không ghi lại toàn bộ \code{summary.json} của từng replication vì gọi
+\code{run\_from\_config(write\_outputs=False)}. JSON/CSV tổng hợp là bằng chứng chính
+của experiment; khi cần audit sâu một replication, phải chạy lại đúng seed và
+replication index vào một thư mục riêng.
+
+\section{Phương pháp Phân tích Thống kê}
+\label{sec:statistical-analysis-method}
+
+Phân tích sử dụng ba mức bằng chứng. Thứ nhất, kiểm tra tính hợp lệ của từng lượt bằng
+causality/conservation. Thứ hai, so sánh point estimate và CI 95\% giữa các level trong
+cùng factor, luôn đối chiếu với control của nhóm. Thứ ba, giải thích đồng thời metric
+kết quả và metric tài nguyên: ví dụ goodput phải được đọc cùng loss, utilization và
+latency để tránh kết luận rằng throughput cao hơn luôn là cấu hình tốt hơn.
+
+Các percentile p95/p99 được tính trong từng replication bằng nội suy tuyến tính trên
+sample đã sắp xếp, sau đó batch runner tính mean và CI của các percentile replication.
+Không gộp toàn bộ job của năm replication thành một sample duy nhất, vì thao tác đó sẽ
+làm mất cấu trúc replication và đánh giá thấp độ bất định giữa các lượt.
+
+Kết luận về bottleneck dựa trên nhiều dấu hiệu: utilization cao, queue/loss tăng và
+response time nhạy với tải. Một station chỉ là điểm hội tụ về topology không đủ để kết
+luận nó là bottleneck. Tương tự, kết luận về tính độc lập của $T_{react}$ với Cloud
+không được suy ra chỉ từ đường đi logic, vì CMD và SENSOR còn chia sẻ $S_5$.

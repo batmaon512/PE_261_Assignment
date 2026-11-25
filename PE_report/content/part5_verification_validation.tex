@@ -1,0 +1,204 @@
+% ============================================================
+\part{Kiểm chứng và Xác thực (Verification and Validation)}
+\label{part:verification-validation}
+% ============================================================
+
+\section{Chiến lược Verification và Validation}
+\label{sec:vv-strategy}
+
+Verification trả lời câu hỏi ``implementation có thực hiện đúng đặc tả và các bất biến nội bộ hay không'', còn validation trả lời câu hỏi ``mô hình có tái tạo được hành vi kỳ vọng của hệ thống hàng đợi hay không''. Hai lớp bằng chứng được dùng trong báo cáo gồm:
+
+\begin{enumerate}
+    \item \textbf{Kiểm tra xác định và bất biến}: schema, validator, thứ tự timestamp, bảo toàn job, trace đã tính tay, tính tái lập và các nhánh đặc thù của Gateway.
+    \item \textbf{Đối chiếu thống kê}: so sánh trung bình của nhiều replication với công thức giải tích của sáu họ hàng đợi đơn, Jackson flow balance và Little's Law. Với các case Gateway không có nghiệm đóng đơn giản, validation dùng limiting case và các quan hệ định tính có thể dự đoán trước.
+\end{enumerate}
+
+Mọi phép so sánh hiệu năng ở Part~VI chỉ được thực hiện sau khi từng replication vượt cả \code{causality\_ok} và \code{conservation\_ok}. Cách làm này tách lỗi mô hình khỏi biến thiên thống kê theo khuyến nghị chung về simulation study~\cite{jain1991}.
+
+\section{Verification của Bộ Mô phỏng}
+\label{sec:phase2-verification}
+
+\subsection{Component và Integration Tests}
+
+Bộ kiểm thử được chạy từ thư mục \code{TN01-02\_apps} bằng lệnh
+
+\begin{commandbox}
+python -m unittest discover -s tests -v
+\end{commandbox}
+
+Kết quả audit ngày 24/11/2026 là \textbf{20/20 test đạt}, thời gian wall-clock 137.407~s trên môi trường được mô tả ở Part~VII. Phạm vi kiểm thử được tóm tắt trong Bảng~\ref{tab:test-suite-summary}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{L{3.1cm} c L{9.0cm}}
+        \toprule
+        Tệp & Số test & Phạm vi chính \\
+        \midrule
+        \code{test\_phase0.py} & 7 & Job schema, config hợp lệ/không hợp lệ, DTMC, PRNG stream, bucket width và runner. \\
+        \code{test\_phase1\_vv.py} & 10 & Trace xác định, sáu họ queue, Jackson network, OVERWRITE, finite population, RunningStats và visualization. \\
+        \code{test\_phase2\_gateway.py} & 3 & Flow balance Gateway, reproducibility, outcome/branch invariants, MMPP-2 và decision chain. \\
+        \midrule
+        \textbf{Tổng} & \textbf{20} & \textbf{Tất cả đạt.} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Phạm vi và kết quả bộ kiểm thử tự động.}
+    \label{tab:test-suite-summary}
+\end{table}
+
+\subsection{Kiểm tra Causality}
+
+Mỗi lần tracker ghi event, timestamp mới được so với timestamp trước. Nếu thời gian giảm quá sai số số học, cờ \code{causality\_ok} bị hạ. Test baseline còn đọc trực tiếp \code{trace.jsonl} và kiểm tra
+
+\begin{equation}
+    t_{i+1} \ge t_i - 10^{-12}, \qquad \forall i.
+\end{equation}
+
+Tất cả test và toàn bộ 60 lượt trong batch experiment đều vượt assertion causality. Điều này đồng thời xác nhận scheduler tiến virtual time theo event calendar; wall-clock timer và \code{asyncio.sleep(0)} không tham gia xác định timestamp mô phỏng.
+
+\subsection{Bảo toàn Thực thể và Bất biến Trạng thái}
+
+Cuối mỗi lượt chạy, runner phân hoạch toàn bộ job đã sinh thành bốn tập loại trừ nhau:
+
+\begin{equation}
+    N_{generated} = N_{terminal}+N_{waiting}+N_{service}+N_{transit}.
+    \label{eq:conservation-check}
+\end{equation}
+
+Job bị DROP/OVERWRITE vẫn là terminal, còn job chưa hoàn tất tại horizon phải nằm trong queue, service hoặc transit. Gateway sink kiểm tra thêm
+
+\begin{equation}
+    \sum_{k=1}^{7}N_{O_k}+N_{sensor,unfinished}=N_{sensor,total}.
+\end{equation}
+
+Các bộ đếm nhánh ở $S_5$ và $S_6$ cũng phải bằng tổng số service completion tương ứng. Số escalation/cancellation được đối chiếu với hợp của hai trigger timeout và retry, tránh đếm đôi khi cả hai giới hạn cùng bị vượt. Các invariant này đều đạt trong test baseline và các case V\&V.
+
+\subsection{Deterministic Trace Walkthrough}
+
+Một queue một server được cấp hai arrival xác định: job~1 tới tại $t=1$ với service time 2~s; job~2 tới tại $t=2$ với service time 1~s; horizon bằng 5~s. Trace tính tay cho kết quả:
+
+\begin{equation}
+    A_q=1,\quad \bar L_q=A_q/H=0.2,\quad
+    A_{busy}=3,\quad \rho=0.6,\quad \bar T=2.0\;\text{s}.
+\end{equation}
+
+Simulator trả đúng các giá trị trên đến chín chữ số thập phân và hoàn tất đúng hai job. Test này kiểm tra đồng thời admission, queue order, END\_SERVICE, tích phân area và Sink timestamp mà không phụ thuộc vào lấy mẫu ngẫu nhiên.
+
+\subsection{Reproducibility}
+
+Test chạy baseline hai lần với cùng config, master seed và replication index. Hai tệp \code{jobs.jsonl} và \code{trace.jsonl} giống nhau theo byte; hai summary giống nhau sau khi bỏ phần dispatcher wall-clock. Test PRNG riêng còn xác nhận việc lấy mẫu ở một named stream không làm dịch chuyển state của stream khác. Do đó, khóa tái lập của một lượt chạy là bộ
+
+\begin{equation}
+    (\text{config},\ \text{master seed},\ \text{replication index}).
+\end{equation}
+
+\section{Validation Các Mô hình Hàng đợi Đơn}
+\label{sec:single-queue-validation}
+
+Các queue chuẩn được chạy 5 replication dài với seed khác nhau theo replication index. Bảng~\ref{tab:queue-validation} nêu đại lượng đối chiếu và tiêu chí trong test. Tất cả sai số tương đối đều nhỏ hơn 5\%; riêng Little's Law của $M/M/1$ nhỏ hơn 2\%.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{L{2.5cm} L{4.4cm} L{5.3cm} c}
+        \toprule
+        Mô hình & Cấu hình validation & Đại lượng giải tích & Kết quả \\
+        \midrule
+        $M/M/1$ & $\lambda=4,\mu=5,H=8000$ & $\rho,L,L_q,W$; Little's Law & PASS \\
+        $M/M/1/K$ & $\lambda=4,\mu=5,K=5$ & $P_B,L,\rho$ & PASS \\
+        $M/M/\infty$ & $\lambda=6,\mu=2$ & $E[N]=3,L_q=0,W=0.5$ & PASS \\
+        $M/M/n/n$ & $\lambda=6,\mu=2,n=4$ & Erlang-B: $P_B,L,L_q=0$ & PASS \\
+        $M/M/c$ & $\lambda=8,\mu=3,c=4$ & Erlang-C: $L,L_q,\rho$ & PASS \\
+        $M/M/c/K$ & $\lambda=8,\mu=3,c=3,K=6$ & Birth--death: $P_B,L,\rho$ & PASS \\
+        \bottomrule
+    \end{tabular}
+    \caption{Validation sáu họ hàng đợi đơn.}
+    \label{tab:queue-validation}
+\end{table}
+
+Kết quả không chứng minh mọi cấu hình đều đúng, nhưng bao phủ các nhánh quan trọng: không buffer, buffer hữu hạn, vô hạn server, loss system, hàng đợi nhiều server hữu hạn và vô hạn.
+
+\section{Validation Mạng Hàng đợi Tham chiếu}
+\label{sec:network-validation}
+
+\subsection{Jackson Flow Balance}
+
+Mạng tham chiếu có external arrival $\lambda=2$ job/s và vòng lặp qua CPU. Từ routing matrix, nghiệm flow balance tại node~2 là
+
+\begin{equation}
+    \Lambda_2=\frac{\lambda}{0.48}=4.1667\ \text{job/s},
+    \qquad X_{sink}=\lambda=2\ \text{job/s}.
+\end{equation}
+
+Năm replication với $H=5000$ đều giữ causality và conservation; trung bình tốc độ đến node~2 và throughput Sink lệch dưới 5\% so với hai giá trị trên. Kết quả xác thực routing lặp, visit ID và việc một job có thể qua cùng node nhiều lần.
+
+\subsection{Little's Law}
+
+Với test $M/M/1$, $\rho=0.8$ nên lý thuyết cho $L=4$, $L_q=3.2$ và $W=1$~s. Ngoài so sánh từng metric, test kiểm tra độc lập
+
+\begin{equation}
+    \frac{|\bar L-\bar X\bar W|}{\bar L}<0.02.
+\end{equation}
+
+Việc đạt điều kiện cho thấy area-based occupancy và job-based sojourn time nhất quán ở cấp toàn hệ thống.
+
+\section{Validation Mạng IoT Edge AI Gateway}
+\label{sec:gateway-validation}
+
+Bốn config V\&V chạy horizon $H=10000$ nhằm kiểm tra quan hệ định tính. Đây là các lượt dài đơn lẻ dùng cho limiting-case validation, không được dùng thay cho replication/CI trong Part~VI. Các config case~1--4 dùng $p_{55}=0.25$ và $p_{53}=0.75$, khác baseline experiment $p_{55}=0.10$.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{L{3.6cm} r r r r c}
+        \toprule
+        Case & Throughput & $\rho_5$ & Loss $S_5$ & $P(O_3)$ & Causality/Conservation \\
+        \midrule
+        1: Không timeout & 5.2780 & 0.6562 & 0 & 0 & PASS/PASS \\
+        2: Escalate ngay & 5.2782 & 0.4966 & 0 & 0.0403 & PASS/PASS \\
+        3: Realistic invariant & 5.2732 & 0.5922 & 0.0036 & 0.0346 & PASS/PASS \\
+        4: Buffer vô hạn & 5.2776 & 0.5942 & 0 & 0.0348 & PASS/PASS \\
+        \bottomrule
+    \end{tabular}
+    \caption{Kết quả các case validation Gateway, $H=10000$.}
+    \label{tab:gateway-vv-cases}
+\end{table}
+
+\subsection{Limiting Case 1: Không Timeout và Buffer Vô hạn}
+
+$r_v,r_c,T_v,T_c$ được đặt bằng 1000 và mọi capacity là vô hạn. Theo kỳ vọng, không node nào mất job và $P(O_3)=0$ vì escalation theo giới hạn bị loại bỏ. Flow-balance test riêng còn đối chiếu tốc độ đến tại cả sáu trạm với nghiệm đóng, sai số tương đối dưới 5\%.
+
+\subsection{Limiting Case 2: Escalate Ngay sau Retry Thất bại}
+
+Case~2 đặt $r_v=0$. Retry đầu tiên làm counter vượt giới hạn và chuyển job sang $S_4$. Vì vậy $P(O_3)$ tăng từ 0 lên 4.03\%, trong khi utilization $S_5$ giảm từ 65.62\% xuống 49.66\%. Dấu thay đổi đúng với logic ``kiểm tra/tăng retry rồi escalate'', đồng thời không xuất hiện loss do buffer vô hạn.
+
+\subsection{Realistic Invariant Case}
+
+Case~3 khôi phục buffer hữu hạn và giới hạn thực tế. Kết quả vẫn bảo toàn toàn bộ 55,250 job đã sinh: 55,247 terminal, một job đang chờ và hai job đang service tại horizon. Loss tại $S_5$ bằng 0.36\% và $P(O_3)=3.46\%$, cho thấy DROP và escalation được phân loại thành hai cơ chế riêng.
+
+\subsection{M/M/c với Buffer Vô hạn trên Toàn mạng}
+
+Case~4 giữ logic Gateway nhưng đặt capacity mọi trạm là vô hạn. Tất cả loss probability trở về 0, trong khi retry, timeout và outcome vẫn hoạt động. Tại horizon có 55,248 terminal và hai job đang service; phương trình bảo toàn vẫn đúng. So với Case~3, việc loại buffer chỉ xóa loss chứ không xóa $O_3$, phù hợp vì $O_3$ là kết quả escalation theo giới hạn.
+
+\section{Tiêu chí Nghiệm thu}
+\label{sec:acceptance-criteria}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{L{5.4cm} L{6.7cm} c}
+        \toprule
+        Tiêu chí & Bằng chứng & Trạng thái \\
+        \midrule
+        Không đi ngược virtual time & Trace monotonic và \code{causality\_ok} & Đạt \\
+        Không tạo/mất job ngoài policy & Phương trình~\ref{eq:conservation-check} trong test và 60 experiment run & Đạt \\
+        Kết quả tái lập & JSONL byte-identical, named streams độc lập & Đạt \\
+        Queue primitives đúng & Sáu họ queue lệch dưới 5\% lý thuyết & Đạt \\
+        Network routing đúng & Jackson flow balance và Little's Law & Đạt \\
+        Gateway semantics đúng & Outcome, retry/timeout, MMPP-2 và limiting cases & Đạt \\
+        Công cụ chạy end-to-end & Runner, output, plot và batch experiment được test/chạy thật & Đạt \\
+        \bottomrule
+    \end{tabular}
+    \caption{Ma trận nghiệm thu implementation.}
+    \label{tab:acceptance-matrix}
+\end{table}

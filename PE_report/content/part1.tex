@@ -12,12 +12,19 @@
 \end{itemize}
 
 \subsection{Ranh giới hệ thống (System Boundaries)}
-Hệ thống tiếp nhận sự kiện từ hai nguồn độc lập: (1) gói tin cảm biến ngoài vườn (\textit{Orchard Sensor Nodes} \textendash{} Source 1) chạm giao diện thu sóng của Gateway tại $S_1$, và (2) lệnh điều khiển từ xa (\textit{Cloud / User App} \textendash{} Source 2) phát sinh từ tầng Cloud đi vào trạm $S_6$. Chu trình kết thúc tại \textit{Completed / Sleep} (Sink) sau khi hoàn tất các tác vụ cảnh báo, điều khiển tưới, lưu trữ và đồng bộ Cloud.
+Hệ thống được đánh giá (SUT) là Edge AI Gateway cùng đường truyền 4G/WAN và Cloud, mô hình hóa thành sáu trạm $S_1,\dots,S_6$ và Sink. Có hai cổng vào, một cổng ra:
 
-\subsubsection*{Nằm trong phạm vi (SUT).} Hai nguồn phát tải (Source 1, Source 2), sáu trạm $S_1,\dots,S_6$ và Sink(Complete/Sleep), cùng các vòng phản hồi giữa chúng.
+\begin{itemize}
+    \item \textbf{Cổng vào 1 (cảm biến):} gói tin sự kiện từ các node cảm biến ngoài vườn (Source 1) chạm giao diện thu sóng của Gateway tại $S_1$ ($t_{\text{arr}}$).
+    \item \textbf{Cổng vào 2 (lệnh từ xa):} lệnh điều khiển từ Cloud / User App (Source 2) đi vào $S_6$ ($t_{\text{cmd}}$).
+    \item \textbf{Cổng ra:} sự kiện tới Completed / Sleep (Sink); kết quả cuối được ghi nhận tại đây.
+\end{itemize}
+
+\subsubsection*{Nằm trong phạm vi (SUT).} Sáu trạm $S_1,\dots,S_6$ và Sink(Complete/Sleep), cùng các vòng phản hồi giữa chúng.
 
 \subsubsection*{Nằm ngoài phạm vi.}
 \begin{itemize}
+    \item \textbf{Hai nguồn phát tải} (Source 1, Source 2): chỉ đóng vai bộ sinh workload với tốc độ $\lambda$, $\lambda_{\mathrm{cmd}}$; trong bộ mô phỏng được hiện thực bằng các Source LP nhưng không thuộc hệ thống được đo.
     \item \textbf{Độ chính xác của mô hình AI} (bỏ sót bất thường -- false negative, báo nhầm -- false positive): $S_2$ được xem là một trạm phục vụ; việc sự kiện có bất thường hay không được biểu diễn bằng các xác suất phân loại $p_{23}, p_{24}, p_{25}$ cho trước, không đánh giá đúng/sai so với thực tế. Mọi kết quả đều xét theo \emph{quyết định mà Edge AI đã đưa ra}.
     \item Kênh truyền vật lý LoRa và hoạt động lấy mẫu bên trong node cảm biến.
     \item Giao diện ứng dụng người dùng và xử lý nội bộ bên trong Cloud (được gộp thành trạm truyền dẫn \& xử lý $S_6$).
@@ -36,40 +43,70 @@ Hệ thống tiếp nhận sự kiện từ hai nguồn độc lập: (1) gói t
     \setlength{\tabcolsep}{4pt}
     \begin{tabular}{@{}p{0.9cm} p{3.4cm} p{1.6cm} p{7.1cm}@{}}
         \toprule
-        \textbf{Mã} & \textbf{Dịch vụ}               & \textbf{Trạm}              & \textbf{Mô tả}                                                                                                     \\
+        \textbf{Mã} & \textbf{Dịch vụ}               & \textbf{Trạm}              & \textbf{Mô tả}                                                                                             \\
         \midrule
-        $D_1$       & Thu nhận gói không chặn        & $S_1$                      & Nhận gói LoRaWAN từ Source 1, giải mã, đưa vào hàng đợi và giải phóng kênh ngay (non-blocking reception).          \\
-        $D_2$       & Phát hiện bất thường           & $S_2$                      & Chạy mô hình AI/rule engine, phân loại sự kiện và chọn đúng một trong ba nhánh sau.                                \\
-        $D_3$       & Can thiệp tưới                 & $S_5$                      & Đóng/mở van, điều khiển bơm; chờ ACK từ thiết bị chấp hành, gửi lại lệnh khi chưa có ACK.                          \\
-        $D_4$       & Cảnh báo tại chỗ               & $S_4$                      & Kích hoạt Buzzer và đèn; đồng thời là đích leo thang khi $D_3$ thất bại.                                           \\
-        $D_5$       & Lưu trữ cục bộ                 & $S_3$                      & Ghi sự kiện và cả log của Buzzer/Valve xuống Flash cục bộ trước khi đồng bộ; là điểm hội tụ trước Cloud.           \\
-        $D_6$       & Đồng bộ bản ghi Cloud          & $S_6$                      & Nhận bản ghi (\texttt{LOG}) từ $S_3$, truyền qua mạng diện rộng và lưu trên Cloud, gửi lại khi lỗi mạng.           \\
-        $D_7$       & Thực thi lệnh điều khiển từ xa & Source 2 $\to S_6 \to S_5$ & Cloud / User App phát lệnh điều khiển (\texttt{CMD}) qua kênh truyền $S_6$ xuống Valve \& Pump Controller ($S_5$). \\
+        $D_1$       & Thu nhận gói không chặn        & $S_1$                      & Nhận gói LoRaWAN từ Source 1, giải mã, đưa vào hàng đợi và giải phóng kênh ngay (non-blocking reception).  \\
+        $D_2$       & Phát hiện bất thường           & $S_2$                      & Chạy mô hình AI/rule engine, phân loại sự kiện và chọn đúng một trong ba nhánh sau.                        \\
+        $D_3$       & Can thiệp tưới                 & $S_5$                      & Đóng/mở van, điều khiển bơm; chờ ACK từ thiết bị chấp hành, gửi lại lệnh khi chưa có ACK.                  \\
+        $D_4$       & Cảnh báo tại chỗ               & $S_4$                      & Kích hoạt Buzzer và đèn; đồng thời là đích leo thang khi can thiệp tưới($D_3$) thất bại.                   \\
+        $D_5$       & Lưu trữ cục bộ                 & $S_3$                      & Ghi sự kiện và cả log của Buzzer/Valve xuống Flash cục bộ trước khi đồng bộ; là điểm hội tụ trước Cloud.   \\
+        $D_6$       & Đồng bộ bản ghi Cloud          & $S_6$                      & Nhận bản ghi (\texttt{LOG}) từ $S_3$, truyền qua mạng diện rộng và lưu trên Cloud, gửi lại khi lỗi mạng.   \\
+        $D_7$       & Thực thi lệnh điều khiển từ xa & Source 2 $\to S_6 \to S_5$ & User App phát lệnh điều khiển (\texttt{CMD}) qua kênh truyền $S_6$ xuống Valve \& Pump Controller ($S_5$). \\
         \bottomrule
     \end{tabular}
     \caption{Danh sách dịch vụ và trạm thực hiện.}
 \end{table}
 
 \subsection{Kết quả của từng dịch vụ (Outcomes per service)}
-
 \begin{table}[H]
     \centering
-    \small
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{@{}p{2.6cm} p{5.6cm} p{5.6cm}@{}}
-        \toprule
-        \textbf{Dịch vụ}     & \textbf{Kết quả có thể}                                                    & \textbf{Điều kiện}                                                                                                       \\
-        \midrule
-        $D_1$ Thu nhận       & Nhận thành công; mất do lỗi giải mã/nhiễu; mất do hàng đợi đầy             & Xác suất $p_{\mathrm{err}}$; đủ $B_1$ gói trong hệ thống                                                                 \\
-        $D_2$ Phát hiện      & Xử lý xong và chọn nhánh; mất do hàng suy luận đầy                         & Đủ $B_2$ gói trong hệ thống                                                                                              \\
-        $D_3$ Can thiệp tưới & Thành công ngay; thành công sau gửi lại; leo thang sang Buzzer; bị từ chối & Có ACK trước hạn $T_v$; vượt $r_v$ lần gửi lại hoặc hạn $T_v$ thì leo thang; đủ $B_5$ lệnh trong hệ thống thì bị từ chối \\
-        $D_4$ Cảnh báo       & Buzzer/đèn hoạt động                                                       & Không giới hạn hàng ($M/M/1$)                                                                                            \\
-        $D_5$ Lưu trữ        & Đã ghi; mất bản ghi (kể cả log do $S_4$, $S_5$ gửi tới)                    & Đủ $B_3$ bản ghi chờ                                                                                                     \\
-        $D_6$ Đồng bộ Cloud  & Xử lý xong và tới Completed / Sleep; hủy do quá hạn                        & Vượt $r_c$ lần gửi lại hoặc hạn $T_c$                                                                                    \\
-        $D_7$ Lệnh từ xa     & Truyền tới $S_5$ (đi theo $D_3$); hủy đường truyền; bị từ chối tại $S_5$   & Vượt $r_c$ lần truyền lại hoặc hạn $T_c$ tại $S_6$; hoặc đủ $B_5$ lệnh tại $S_5$                                         \\
-        \bottomrule
-    \end{tabular}
     \caption{Kết quả có thể xảy ra của từng dịch vụ.}
+    \label{tab:service-outcomes}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\textwidth}{p{3.4cm} X X}
+        \toprule
+        \textbf{Dịch vụ} & \textbf{Kết quả có thể}                  & \textbf{Điều kiện}                                           \\
+        \midrule
+        \multirow{3}{3.4cm}{$D_1$ Thu nhận ($S_1$)}
+                         & Nhận thành công                          & Hệ thống chưa đầy ($< B_1$) và giải mã đúng                  \\
+        \cmidrule(lr){2-3}
+                         & Mất do lỗi giải mã/nhiễu                 & Lỗi vật lý với xác suất $p_{\text{err}}$                     \\
+        \cmidrule(lr){2-3}
+                         & Mất do hàng đợi đầy                      & Đủ $B_1$ gói trong hệ thống                                  \\
+        \midrule
+        \multirow{2}{3.4cm}{$D_2$ Phát hiện ($S_2$)}
+                         & Xử lý xong và chọn nhánh                 & Hệ thống chưa đầy ($< B_2$)                                  \\
+        \cmidrule(lr){2-3}
+                         & Mất do hàng suy luận đầy                 & Đủ $B_2$ gói trong hệ thống                                  \\
+        \midrule
+        \multirow{3}{3.4cm}{$D_3$ Can thiệp tưới ($S_5$)}
+                         & Can thiệp thành công (kể cả sau gửi lại) & Có ACK trong $\le r_v$ lần thử và trước hạn $T_v$            \\
+        \cmidrule(lr){2-3}
+                         & Leo thang sang Buzzer                    & Vượt $r_v$ lần gửi lại hoặc quá hạn $T_v$                    \\
+        \cmidrule(lr){2-3}
+                         & Bị từ chối                               & Đủ $B_5$ lệnh trong hệ thống                                 \\
+        \midrule
+        $D_4$ Cảnh báo ($S_4$)
+                         & Buzzer/đèn hoạt động                     & Không giới hạn hàng đợi ($M/M/1$), luôn tiếp nhận            \\
+        \midrule
+        \multirow{2}{3.4cm}{$D_5$ Lưu trữ ($S_3$)}
+                         & Đã ghi bản ghi                           & Hệ thống chưa đầy ($< B_3$)                                  \\
+        \cmidrule(lr){2-3}
+                         & Mất bản ghi (kể cả log từ $S_4, S_5$)    & Đủ $B_3$ bản ghi trong hệ thống                              \\
+        \midrule
+        \multirow{2}{3.4cm}{$D_6$ Đồng bộ Cloud ($S_6$)}
+                         & Đồng bộ xong tới Completed / Sleep       & Truyền thành công trong $\le r_c$ lần thử và trước hạn $T_c$ \\
+        \cmidrule(lr){2-3}
+                         & Hủy do quá hạn                           & Vượt $r_c$ lần gửi lại hoặc quá hạn $T_c$                    \\
+        \midrule
+        \multirow{3}{3.4cm}{$D_7$ Lệnh từ xa                                                                                       \\ ($\text{Source } 2 \to S_6 \to S_5$)}
+                         & Truyền tới $S_5$ (đi theo $D_3$)         & Qua $S_6$ thành công và $S_5$ chưa đầy                       \\
+        \cmidrule(lr){2-3}
+                         & Hủy trên đường truyền                    & Vượt $r_c$ lần thử hoặc quá hạn $T_c$ tại $S_6$              \\
+        \cmidrule(lr){2-3}
+                         & Bị từ chối tại $S_5$                     & Đủ $B_5$ lệnh tại $S_5$                                      \\
+        \bottomrule
+    \end{tabularx}
 \end{table}
 
 Việc \emph{gửi lại} (retransmit, vòng $p_{55}$ và $p_{66}$) là \textbf{sự kiện trung gian}, tác vụ vẫn còn sống, nên không được xem là kết quả cuối. Số lần gửi lại được ghi nhận như một metric riêng.
@@ -105,7 +142,7 @@ Với thứ tự ưu tiên này, mỗi sự kiện cảm biến gốc thuộc đ
 \begin{equation}
     \sum_{k=1}^{7} P(O_k) = 1
 \end{equation}
-\textit{(Ghi chú: Các lệnh điều khiển từ xa phát sinh từ Source 2 được thống kê tách biệt theo tỷ lệ truyền thành công tới $S_5$, tỷ lệ bị từ chối do tràn $B_5$, và thời gian đáp ứng $T_{\text{loop}}$).}
+
 % ============================================================
 \section{Mô hình Mạng Hàng đợi (Queueing Network Model)}
 % ============================================================
@@ -245,14 +282,7 @@ Công cụ mô phỏng dùng một lớp Server tổng quát; ánh xạ sang tha
 
 \end{itemize}
 
-\subsection{Danh sách ký hiệu cần gán giá trị}
-\begin{itemize}
-    \item Tốc độ đến và phục vụ: $\lambda,\ \lambda_{\text{cmd}},\ \mu_1,\dots,\mu_6$.
-    \item Cấu hình hàng: $B_1, B_2, B_3, B_5$; $c_2, c_6$.
-    \item Định tuyến: $p_{24},\ p_{25}$ (với $p_{23}=1-p_{24}-p_{25}$), $p_{54},\ p_{55},\ p_{53},\ p_{66}$ (và $p_{36}=p_{43}=1$).
-    \item Lỗi và giới hạn: $p_{\text{err}}$; $r_v, T_v$ (Valve); $r_c, T_c$ (Cloud).
-    \item Hạn thời gian: $D_{\text{react}}, D_{\text{total}}$.
-\end{itemize}
+
 
 % ============================================================
 \section{Các Chỉ số Hiệu năng Lựa chọn (Selected Performance Metrics)}
@@ -362,9 +392,10 @@ Hệ thống chỉ số hiệu năng được chia thành bốn nhóm định l�
                                        & $c_6$                  & 4 workers                                                & Năng lực xử lý đồng thời tại Cloud Server                                                                                \\
         Routing prob.                  & $p_{\text{err}}$       & $0.05$ ($5\%$)                                           & Tỷ lệ mất gói vô tuyến do suy hao kênh                                                                                   \\
                                        & $p_{23},p_{24},p_{25}$ & $0.85,0.05,0.10$                                         & $85\%$ bình thường, $5\%$ cảnh báo, $10\%$ tưới                                                                          \\
-        Loop \& error                  & $p_{\text{retry}}$     & $0.15$ ($15\%$)                                          & Tỷ lệ lỗi cần thử lại cơ sở tại $S_5$ ($p_{\text{success}} = 1 - p_{\text{retry}} = 0.85$)                              \\
+                                       & $p_{\text{retry}}$     & $0.15$ ($15\%$)                                          & Tỷ lệ lỗi cần thử lại cơ sở tại $S_5$ ($p_{\text{success}} = 1 - p_{\text{retry}} = 0.85$)                               \\
+                                       & $p_{55},p_{54},p_{53}$ & $\approx 0.12,0.15,0.73$                                 & Xác suất rẽ nhánh hiệu dụng tại $S_5$ (retry $\approx 12\%$, escalate $\approx 15\%$, xong $\approx 73\%$)               \\
                                        & $p_{66}$               & $0.05$ ($5\%$)                                           & Tỷ lệ lỗi mạng 4G cần retransmit ($1-p_{66}=0.95$)                                                                       \\
-                                       & $r_v,T_v$              & 3 lần, $1.5\text{ s}$                                    & Giới hạn retry và timeout tại van/bơm ($S_5$)                                                                            \\
+        Loop control                   & $r_v,T_v$              & 3 lần, $1.5\text{ s}$                                    & Giới hạn retry và timeout tại van/bơm ($S_5$)                                                                            \\
                                        & $r_c,T_c$              & 2 lần, $3.0\text{ s}$                                    & Giới hạn retry và timeout kết nối Cloud ($S_6$)                                                                          \\
         Deadlines                      & $D_{\text{react}}$     & $2.0\text{ s}$                                           & Ngưỡng trễ can thiệp khẩn cấp tại chỗ                                                                                    \\
                                        & $D_{\text{total}}$     & $5.0\text{ s}$                                           & Ngưỡng trễ End-to-End cho phép                                                                                           \\

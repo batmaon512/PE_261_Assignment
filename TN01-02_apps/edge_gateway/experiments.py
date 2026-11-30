@@ -6,6 +6,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 import copy
 import csv
+import itertools
 import json
 import math
 import os
@@ -32,6 +33,23 @@ _T_CRIT_95: Dict[int, float] = {
 
 _CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 _FIXED_AI_CAPACITY = 25.0
+_WORKLOAD_LEVELS: Tuple[str, ...] = ("nominal", "storm")
+_C2_LEVELS: Tuple[int, ...] = (1, 2, 4)
+_K5_LEVELS: Tuple[int, ...] = (2, 4, 8, 16)
+_CLOUD_LEVELS: Tuple[Tuple[str, float, float], ...] = (
+    ("strong_4g", 10.0, 0.01),
+    ("medium_4g", 5.0, 0.05),
+    ("weak_4g", 2.0, 0.20),
+)
+_ANOVA_METRICS: Tuple[str, ...] = (
+    "goodput",
+    "P_O7",
+    "T_react_mean",
+    "T_total_mean",
+    "T_loop_mean",
+    "loss_S5",
+    "cmd_success_rate",
+)
 
 
 def _ci95(values: List[float]) -> Dict[str, Optional[float]]:
@@ -116,41 +134,189 @@ def _execute_single_rep(
 def _build_experiment_cases(
     baseline_raw: Dict[str, Any],
     storm_raw: Dict[str, Any],
-) -> List[Tuple[str, str, Any, Dict[str, Any]]]:
-    """Return list of (scenario_group, label, param_value, raw_config_dict)."""
-    cases: List[Tuple[str, str, Any, Dict[str, Any]]] = []
+) -> List[Tuple[str, str, Any, Dict[str, Any], Optional[Dict[str, Any]]]]:
+    """Return list of (scenario_group, label, param_value, raw_config_dict, factors)."""
+    cases: List[Tuple[str, str, Any, Dict[str, Any], Optional[Dict[str, Any]]]] = []
 
     # Scenario 1: Baseline (Nominal Poisson)
-    cases.append(("baseline", "Nominal Baseline", "baseline", copy.deepcopy(baseline_raw)))
+    cases.append(("baseline", "Nominal Baseline", "baseline", copy.deepcopy(baseline_raw), None))
 
     # Scenario 2: Study Factor 1 - fixed hardware capacity C_AI = c2 * mu2 = 25.0 s^-1
-    for c2 in (1, 2, 4):
+    for c2 in _C2_LEVELS:
         mu2 = _FIXED_AI_CAPACITY / float(c2)
         cfg = copy.deepcopy(baseline_raw)
         _set_node_field(cfg, 2, "servers", c2)
         _set_node_field(cfg, 2, "mu", mu2)
-        cases.append(("factor1_c2", f"c2={c2} (mu2={mu2})", c2, cfg))
+        cases.append(("factor1_c2", f"c2={c2} (mu2={mu2})", c2, cfg, None))
 
     # Scenario 3: Study Factor 2 - K5 in {2, 4, 8, 16}
-    for k5 in (2, 4, 8, 16):
+    for k5 in _K5_LEVELS:
         cfg = copy.deepcopy(baseline_raw)
         _set_node_field(cfg, 5, "capacity", k5)
-        cases.append(("factor2_k5", f"K5={k5}", k5, cfg))
+        cases.append(("factor2_k5", f"K5={k5}", k5, cfg, None))
 
     # Scenario 4: Study Factor 3 - (mu6, p66)
-    for tag, mu6, p66 in (
-        ("strong_4g", 10.0, 0.01),
-        ("medium_4g", 5.0, 0.05),
-        ("weak_4g", 2.0, 0.20),
-    ):
+    for tag, mu6, p66 in _CLOUD_LEVELS:
         cfg = copy.deepcopy(baseline_raw)
         _set_node_field(cfg, 6, "mu", mu6)
         cfg["gateway"]["p66"] = p66
-        cases.append(("factor3_cloud", f"{tag} (mu6={mu6}, p66={p66})", tag, cfg))
+        cases.append(("factor3_cloud", f"{tag} (mu6={mu6}, p66={p66})", tag, cfg, None))
 
     # Scenario 5: Anomaly Storm (MMPP-2)
-    cases.append(("storm_mmpp2", "Anomaly Storm (MMPP-2)", "storm", copy.deepcopy(storm_raw)))
+    cases.append(("storm_mmpp2", "Anomaly Storm (MMPP-2)", "storm", copy.deepcopy(storm_raw), None))
+
+    # Scenario 6: Multi-factor interactions under Anomaly Storm (MMPP-2)
+    for c2 in _C2_LEVELS:
+        mu2 = _FIXED_AI_CAPACITY / float(c2)
+        cfg = copy.deepcopy(storm_raw)
+        _set_node_field(cfg, 2, "servers", c2)
+        _set_node_field(cfg, 2, "mu", mu2)
+        cases.append(("storm_factor1_c2", f"storm c2={c2} (mu2={mu2})", c2, cfg, None))
+
+    for k5 in _K5_LEVELS:
+        cfg = copy.deepcopy(storm_raw)
+        _set_node_field(cfg, 5, "capacity", k5)
+        cases.append(("storm_factor2_k5", f"storm K5={k5}", k5, cfg, None))
+
+    for tag, mu6, p66 in _CLOUD_LEVELS:
+        cfg = copy.deepcopy(storm_raw)
+        _set_node_field(cfg, 6, "mu", mu6)
+        cfg["gateway"]["p66"] = p66
+        cases.append(("storm_factor3_cloud", f"storm {tag} (mu6={mu6}, p66={p66})", tag, cfg, None))
+
+    # Scenario 7: Complete 72-case Full Factorial Grid (2 Workload x 3 c2 x 4 K5 x 3 Cloud)
+    for w_tag, base_tpl in (("nominal", baseline_raw), ("storm", storm_raw)):
+        for c2 in _C2_LEVELS:
+            mu2 = _FIXED_AI_CAPACITY / float(c2)
+            for k5 in _K5_LEVELS:
+                for cloud_tag, mu6, p66 in _CLOUD_LEVELS:
+                    cfg = copy.deepcopy(base_tpl)
+                    _set_node_field(cfg, 2, "servers", c2)
+                    _set_node_field(cfg, 2, "mu", mu2)
+                    _set_node_field(cfg, 5, "capacity", k5)
+                    _set_node_field(cfg, 6, "mu", mu6)
+                    cfg["gateway"]["p66"] = p66
+                    label = f"{w_tag} | c2={c2} | K5={k5} | {cloud_tag}"
+                    param_val = f"{w_tag}_c{c2}_k{k5}_{cloud_tag}"
+                    factors = {
+                        "workload": w_tag,
+                        "c2": c2,
+                        "mu2": mu2,
+                        "K5": k5,
+                        "cloud": cloud_tag,
+                        "mu6": mu6,
+                        "p66": p66,
+                    }
+                    cases.append(("factorial_72", label, param_val, cfg, factors))
     return cases
+
+
+def _compute_4way_anova(
+    cell_reps: Dict[Tuple[str, int, int, str], List[float]],
+    metric_name: str,
+) -> Optional[Dict[str, Any]]:
+    """Compute exact balanced 4-way fixed-effects ANOVA via orthogonal decomposition."""
+    factor_names = ("W", "c2", "K5", "Cloud")
+    level_tuples: Tuple[Tuple[Any, ...], ...] = (
+        _WORKLOAD_LEVELS,
+        _C2_LEVELS,
+        _K5_LEVELS,
+        tuple(tag for tag, _, _ in _CLOUD_LEVELS),
+    )
+    dims = [len(lv) for lv in level_tuples]
+    expected_keys = list(itertools.product(*level_tuples))
+    if any(k not in cell_reps for k in expected_keys):
+        return None
+
+    rep_counts = {len(cell_reps[k]) for k in expected_keys}
+    if len(rep_counts) != 1:
+        return None
+    r = next(iter(rep_counts))
+    if r < 2:
+        return None
+
+    all_vals: List[float] = []
+    for k in expected_keys:
+        vals = cell_reps[k]
+        if any(v is None or math.isnan(v) for v in vals):
+            return None
+        all_vals.extend(vals)
+
+    n_total = len(expected_keys) * r
+    grand_mean = statistics.fmean(all_vals)
+    ss_total = sum((v - grand_mean) ** 2 for v in all_vals)
+    df_total = n_total - 1
+
+    ss_error = 0.0
+    for k in expected_keys:
+        vals = cell_reps[k]
+        cmean = statistics.fmean(vals)
+        ss_error += sum((v - cmean) ** 2 for v in vals)
+    df_error = len(expected_keys) * (r - 1)
+    ms_error = ss_error / df_error
+
+    # Compute R(S) = sum n_S * (marginal_mean - grand_mean)^2 for each non-empty subset S
+    r_sums: Dict[Tuple[int, ...], float] = {}
+    all_subsets: List[Tuple[int, ...]] = []
+    for order in range(1, 5):
+        for subset in itertools.combinations(range(4), order):
+            all_subsets.append(subset)
+            groups: Dict[Tuple[Any, ...], List[float]] = {}
+            for k in expected_keys:
+                g_key = tuple(k[i] for i in subset)
+                groups.setdefault(g_key, []).extend(cell_reps[k])
+            n_s = n_total // math.prod(dims[i] for i in subset)
+            r_sums[subset] = sum(
+                n_s * (statistics.fmean(g_vals) - grand_mean) ** 2
+                for g_vals in groups.values()
+            )
+
+    # Exact orthogonal SS(S) via inclusion-exclusion over non-empty subsets T <= S
+    effects: List[Dict[str, Any]] = []
+    for subset in all_subsets:
+        ss_val = 0.0
+        for sub_len in range(1, len(subset) + 1):
+            for t in itertools.combinations(subset, sub_len):
+                sign = 1.0 if ((len(subset) - sub_len) % 2 == 0) else -1.0
+                ss_val += sign * r_sums[t]
+        assert ss_val >= -1e-9, f"Negative SS ({ss_val}) in {metric_name} for {subset}"
+        if abs(ss_val) < 1e-12 or ss_val < 0.0:
+            ss_val = 0.0
+        df_s = math.prod(dims[i] - 1 for i in subset)
+        ms_s = ss_val / df_s
+        f_stat = (ms_s / ms_error) if ms_error > 0.0 else None
+        pct_var = (100.0 * ss_val / ss_total) if ss_total > 0.0 else 0.0
+        effects.append(
+            {
+                "effect": "*".join(factor_names[i] for i in subset),
+                "order": len(subset),
+                "df": df_s,
+                "ss": ss_val,
+                "ms": ms_s,
+                "pct_var": pct_var,
+                "f_stat": f_stat,
+            }
+        )
+
+    explained_ss = sum(e["ss"] for e in effects)
+    assert abs(explained_ss + ss_error - ss_total) <= 1e-6 * max(1.0, ss_total), (
+        f"ANOVA orthogonality check failed for {metric_name}: "
+        f"{explained_ss} + {ss_error} != {ss_total}"
+    )
+
+    return {
+        "metric": metric_name,
+        "N": n_total,
+        "r": r,
+        "grand_mean": grand_mean,
+        "ss_total": ss_total,
+        "df_total": df_total,
+        "ss_error": ss_error,
+        "df_error": df_error,
+        "ms_error": ms_error,
+        "error_pct_var": (100.0 * ss_error / ss_total) if ss_total > 0.0 else 0.0,
+        "effects": effects,
+    }
 
 
 def run_experiments(
@@ -213,11 +379,11 @@ def run_experiments(
         allowed = set(selected_scenarios)
         all_cases = [c for c in all_cases if c[0] in allowed]
 
-    # Deduplicate identical deterministic configs (e.g. shared control baseline across groups)
+    # Deduplicate identical deterministic configs (e.g. OFAT/Storm slices already inside factorial_72)
     unique_tasks: List[Tuple[str, str, Dict[str, Any], int, int, Optional[float]]] = []
     seen_runs: set[Tuple[str, int]] = set()
     case_keys: List[str] = []
-    for _group, label, _param_val, template in all_cases:
+    for _group, label, _param_val, template, _factors in all_cases:
         dedup_key = json.dumps(template, sort_keys=True)
         case_keys.append(dedup_key)
         for rep in range(replications):
@@ -225,7 +391,12 @@ def run_experiments(
                 seen_runs.add((dedup_key, rep))
                 unique_tasks.append((dedup_key, label, template, seed, rep, horizon))
 
-    max_workers = workers if workers is not None else min(os.cpu_count() or 1, 6)
+    unique_configs = len(set(case_keys))
+    max_workers = workers if workers is not None else min(os.cpu_count() or 1, 12)
+    print(
+        f"Running {len(unique_tasks)} unique simulation runs "
+        f"({unique_configs} unique configs x {replications} reps) on {max_workers} workers..."
+    )
     cached_metrics: Dict[Tuple[str, int], Dict[str, Optional[float]]] = {}
     if max_workers <= 1 or len(unique_tasks) <= 1:
         for task in unique_tasks:
@@ -239,35 +410,59 @@ def run_experiments(
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     results: List[Dict[str, Any]] = []
+    factorial_cell_reps: Dict[str, Dict[Tuple[str, int, int, str], List[float]]] = {
+        m: {} for m in _ANOVA_METRICS
+    }
 
-    for (group, label, param_val, template), dedup_key in zip(all_cases, case_keys):
+    for (group, label, param_val, template, factors), dedup_key in zip(all_cases, case_keys):
         rep_metrics = [cached_metrics[(dedup_key, rep)] for rep in range(replications)]
         metric_keys = list(rep_metrics[0].keys())
         agg = {
             m: _ci95([rm[m] for rm in rep_metrics if rm[m] is not None])  # type: ignore[arg-type]
             for m in metric_keys
         }
-        results.append(
-            {
-                "scenario": group,
-                "label": label,
-                "param_value": param_val,
-                "replications": replications,
-                "horizon": float(horizon if horizon is not None else template["run"]["H"]),
-                "metrics": agg,
-            }
-        )
+        entry: Dict[str, Any] = {
+            "scenario": group,
+            "label": label,
+            "param_value": param_val,
+            "replications": replications,
+            "horizon": float(horizon if horizon is not None else template["run"]["H"]),
+            "metrics": agg,
+        }
+        if factors is not None:
+            entry["factors"] = factors
+            cell_key = (factors["workload"], int(factors["c2"]), int(factors["K5"]), factors["cloud"])
+            for m in _ANOVA_METRICS:
+                vals = [rm[m] for rm in rep_metrics]
+                if all(v is not None for v in vals):
+                    factorial_cell_reps[m][cell_key] = [float(v) for v in vals]  # type: ignore[arg-type]
+        results.append(entry)
         print(f"Completed: [{group}] {label} ({replications} reps)")
 
-    payload = {
+    anova_results: Dict[str, Any] = {}
+    if replications >= 2:
+        for m in _ANOVA_METRICS:
+            res = _compute_4way_anova(factorial_cell_reps[m], m)
+            if res is not None:
+                anova_results[m] = res
+
+    payload: Dict[str, Any] = {
         "seed": seed,
         "replications": replications,
+        "unique_configs": unique_configs,
+        "unique_runs": len(unique_tasks),
         "results": results,
     }
+    if anova_results:
+        payload["anova"] = anova_results
     write_json_atomic(out_path / "experiments_summary.json", payload)
     _write_csv_summary(out_path / "experiments_summary.csv", results)
-    plots = _generate_plots(out_path / "plots", results)
+    _write_factorial_csv(out_path / "experiments_factorial_72.csv", results)
+    if anova_results:
+        _write_anova_csv(out_path / "experiments_anova.csv", anova_results)
+    plots = _generate_plots(out_path / "plots", results, anova_results)
     payload["plots"] = [str(p) for p in plots]
+    write_json_atomic(out_path / "experiments_summary.json", payload)
     return payload
 
 
@@ -297,7 +492,90 @@ def _write_csv_summary(csv_path: Path, results: List[Dict[str, Any]]) -> None:
             writer.writerow(vals)
 
 
-def _generate_plots(plots_dir: Path, results: List[Dict[str, Any]]) -> List[Path]:
+def _write_factorial_csv(csv_path: Path, results: List[Dict[str, Any]]) -> None:
+    fact_rows = [r for r in results if r["scenario"] == "factorial_72" and "factors" in r]
+    if not fact_rows:
+        return
+    metric_keys = list(fact_rows[0]["metrics"].keys())
+    headers = ["workload", "c2", "mu2", "K5", "cloud", "mu6", "p66", "replications", "horizon"]
+    for m in metric_keys:
+        headers.extend([f"{m}_mean", f"{m}_ci95"])
+
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(headers)
+        for row in fact_rows:
+            f = row["factors"]
+            vals: List[Any] = [
+                f["workload"],
+                f["c2"],
+                f["mu2"],
+                f["K5"],
+                f["cloud"],
+                f["mu6"],
+                f["p66"],
+                row["replications"],
+                row["horizon"],
+            ]
+            for m in metric_keys:
+                st = row["metrics"][m]
+                vals.extend([st["mean"], st["ci95_half"]])
+            writer.writerow(vals)
+
+
+def _write_anova_csv(csv_path: Path, anova_results: Dict[str, Any]) -> None:
+    if not anova_results:
+        return
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["metric", "effect", "order", "df", "ss", "ms", "pct_var", "f_stat"])
+        for metric_name, anova in anova_results.items():
+            for eff in anova["effects"]:
+                writer.writerow(
+                    [
+                        metric_name,
+                        eff["effect"],
+                        eff["order"],
+                        eff["df"],
+                        eff["ss"],
+                        eff["ms"],
+                        eff["pct_var"],
+                        eff["f_stat"],
+                    ]
+                )
+            writer.writerow(
+                [
+                    metric_name,
+                    "Error",
+                    0,
+                    anova["df_error"],
+                    anova["ss_error"],
+                    anova["ms_error"],
+                    anova["error_pct_var"],
+                    "",
+                ]
+            )
+            writer.writerow(
+                [
+                    metric_name,
+                    "Total",
+                    -1,
+                    anova["df_total"],
+                    anova["ss_total"],
+                    "",
+                    100.0,
+                    "",
+                ]
+            )
+
+
+def _generate_plots(
+    plots_dir: Path,
+    results: List[Dict[str, Any]],
+    anova_results: Optional[Dict[str, Any]] = None,
+) -> List[Path]:
     plots_dir.mkdir(parents=True, exist_ok=True)
     saved: List[Path] = []
     by_group: Dict[str, List[Dict[str, Any]]] = {}
@@ -444,6 +722,198 @@ def _generate_plots(plots_dir: Path, results: List[Dict[str, Any]]) -> List[Path
         plt.close(fig)
         saved.append(p)
 
+    # 5. Multi-factor Interaction: Nominal vs Storm across c2, K5, and Cloud
+    if (
+        "factor1_c2" in by_group
+        and "storm_factor1_c2" in by_group
+        and "factor2_k5" in by_group
+        and "storm_factor2_k5" in by_group
+    ):
+        has_cloud = "factor3_cloud" in by_group and "storm_factor3_cloud" in by_group
+        if has_cloud:
+            fig, axes = plt.subplots(1, 3, figsize=(14.2, 4.3))
+            ax1, ax2, ax3 = axes
+        else:
+            fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.3))
+            ax1, ax2 = axes
+            ax3 = None
+        fig.suptitle(
+            "Multi-Factor Interaction: Study Factors under Nominal vs Anomaly Storm (MMPP-2)",
+            fontsize=12.5,
+            fontweight="bold",
+        )
+
+        n_c2 = by_group["factor1_c2"]
+        s_c2 = by_group["storm_factor1_c2"]
+        xs_c2 = [f"c2={r['param_value']}\n(mu2={_FIXED_AI_CAPACITY / float(r['param_value']):g})" for r in n_c2]
+        ax1.errorbar(
+            xs_c2,
+            [r["metrics"]["T_total_mean"]["mean"] for r in n_c2],
+            yerr=[r["metrics"]["T_total_mean"]["ci95_half"] for r in n_c2],
+            marker="o", capsize=4, label="Nominal E[T_total]",
+        )
+        ax1.errorbar(
+            xs_c2,
+            [r["metrics"]["T_total_mean"]["mean"] for r in s_c2],
+            yerr=[r["metrics"]["T_total_mean"]["ci95_half"] for r in s_c2],
+            marker="s", capsize=4, linestyle="--", label="Storm E[T_total]",
+        )
+        ax1.set_xlabel("Edge AI Allocation (C_AI = 25.0 s^-1)")
+        ax1.set_ylabel("Mean End-to-End Delay (s)")
+        ax1.set_title("c2 x Workload Interaction")
+        ax1.legend()
+        ax1.grid(alpha=0.3)
+
+        n_k5 = by_group["factor2_k5"]
+        s_k5 = by_group["storm_factor2_k5"]
+        xs_k5 = [str(r["param_value"]) for r in n_k5]
+        ax2.plot(
+            xs_k5,
+            [r["metrics"]["loss_S5"]["mean"] * 100.0 for r in n_k5],
+            marker="o", label="Nominal Loss S5 (%)",
+        )
+        ax2.plot(
+            xs_k5,
+            [r["metrics"]["loss_S5"]["mean"] * 100.0 for r in s_k5],
+            marker="s", linestyle="--", label="Storm Loss S5 (%)",
+        )
+        ax2.set_xlabel("Valve Buffer Capacity K5")
+        ax2.set_ylabel("S5 Loss Probability (%)")
+        ax2.set_title("K5 x Workload Interaction")
+        ax2.legend()
+        ax2.grid(alpha=0.3)
+
+        if ax3 is not None:
+            cloud_label_map = {
+                "strong_4g": "Strong 4G\n(10, 0.01)",
+                "medium_4g": "Medium 4G\n(5, 0.05)",
+                "weak_4g": "Weak 4G\n(2, 0.20)",
+            }
+            n_cl = by_group["factor3_cloud"]
+            s_cl = by_group["storm_factor3_cloud"]
+            xs_cl = [cloud_label_map.get(str(r["param_value"]), str(r["param_value"])) for r in n_cl]
+            ax3.errorbar(
+                xs_cl,
+                [r["metrics"]["P_O7"]["mean"] * 100.0 for r in n_cl],
+                yerr=[r["metrics"]["P_O7"]["ci95_half"] * 100.0 for r in n_cl],
+                marker="o", capsize=4, label="Nominal P(O7) (%)",
+            )
+            ax3.errorbar(
+                xs_cl,
+                [r["metrics"]["P_O7"]["mean"] * 100.0 for r in s_cl],
+                yerr=[r["metrics"]["P_O7"]["ci95_half"] * 100.0 for r in s_cl],
+                marker="s", capsize=4, linestyle="--", label="Storm P(O7) (%)",
+            )
+            ax3.set_xlabel("WAN/Cloud Regime (mu6, p66)")
+            ax3.set_ylabel("Completion Rate P(O7) (%)")
+            ax3.set_title("Cloud x Workload Interaction")
+            ax3.legend()
+            ax3.grid(alpha=0.3)
+
+        fig.tight_layout(rect=(0, 0, 1, 0.92))
+        p = plots_dir / "interaction_storm_factors.png"
+        fig.savefig(p, dpi=140)
+        plt.close(fig)
+        saved.append(p)
+
+    # 6. 72-Case Full Factorial Heatmap & 4-Way ANOVA Allocation of Variation
+    if "factorial_72" in by_group and anova_results:
+        fact_rows = [r for r in by_group["factorial_72"] if "factors" in r]
+        cloud_order = [tag for tag, _, _ in _CLOUD_LEVELS]
+        cloud_titles = {"strong_4g": "Strong 4G", "medium_4g": "Medium 4G", "weak_4g": "Weak 4G"}
+        regime_rows = [(w, cl) for w in _WORKLOAD_LEVELS for cl in cloud_order]
+
+        grid: List[List[float]] = []
+        for w, cl in regime_rows:
+            row_vals: List[float] = []
+            for k5 in _K5_LEVELS:
+                vals = [
+                    r["metrics"]["P_O7"]["mean"] * 100.0
+                    for r in fact_rows
+                    if r["factors"]["workload"] == w
+                    and r["factors"]["cloud"] == cl
+                    and int(r["factors"]["K5"]) == k5
+                ]
+                row_vals.append(statistics.fmean(vals) if vals else float("nan"))
+            grid.append(row_vals)
+
+        fig, (ax1, ax2) = plt.subplots(
+            1, 2, figsize=(13.8, 5.2), gridspec_kw={"width_ratios": [1.05, 1.25]}
+        )
+        fig.suptitle(
+            "72-Case Full Factorial: P(O7) Regime Heatmap & 4-Way ANOVA Allocation of Variation",
+            fontsize=12.5,
+            fontweight="bold",
+        )
+
+        im = ax1.imshow(grid, cmap="RdYlGn", vmin=0.0, vmax=100.0, aspect="auto")
+        ax1.set_xticks(list(range(len(_K5_LEVELS))))
+        ax1.set_xticklabels([f"K5={k5}" for k5 in _K5_LEVELS])
+        ax1.set_yticks(list(range(len(regime_rows))))
+        ax1.set_yticklabels([f"{w.capitalize()} | {cloud_titles[cl]}" for w, cl in regime_rows])
+        ax1.set_xlabel("Valve Buffer Capacity K5")
+        ax1.set_title("Mean P(O7) (%) Averaged Across c2")
+        for i, row_vals in enumerate(grid):
+            for j, val in enumerate(row_vals):
+                txt_color = "white" if (val < 22.0 or val > 90.0) else "black"
+                ax1.text(j, i, f"{val:.1f}%", ha="center", va="center", color=txt_color, fontsize=9.5, fontweight="bold")
+        cbar = fig.colorbar(im, ax=ax1, fraction=0.046, pad=0.04)
+        cbar.set_label("P(O7) (%)")
+
+        metric_labels = {
+            "goodput": "Goodput",
+            "P_O7": "P(O7)",
+            "T_react_mean": "E[T_react]",
+            "T_total_mean": "E[T_total]",
+            "T_loop_mean": "E[T_loop]",
+            "loss_S5": "Loss S5",
+            "cmd_success_rate": "CMD success",
+        }
+        present_metrics = [m for m in _ANOVA_METRICS if m in anova_results]
+        buckets = [
+            ("W", "Workload (W)", "#4e79a7"),
+            ("Cloud", "Cloud (S6)", "#e15759"),
+            ("K5", "Buffer (K5)", "#59a14f"),
+            ("c2", "Edge AI (c2)", "#edc948"),
+            ("W*Cloud", "W x Cloud", "#b07aa1"),
+            ("W*K5", "W x K5", "#76b7b2"),
+            ("other", "Other Interactions", "#ff9da7"),
+            ("error", "Replication Error", "#bab0ac"),
+        ]
+        y_pos = list(range(len(present_metrics)))
+        left_vals = [0.0] * len(present_metrics)
+        primary_names = {"W", "Cloud", "K5", "c2", "W*Cloud", "W*K5"}
+
+        for key, disp_label, color in buckets:
+            widths: List[float] = []
+            for m in present_metrics:
+                anova = anova_results[m]
+                pct_map = {e["effect"]: e["pct_var"] for e in anova["effects"]}
+                if key == "other":
+                    val = sum(v for k, v in pct_map.items() if k not in primary_names)
+                elif key == "error":
+                    val = anova["error_pct_var"]
+                else:
+                    val = pct_map.get(key, 0.0)
+                widths.append(val)
+            ax2.barh(y_pos, widths, left=left_vals, color=color, label=disp_label, edgecolor="white", linewidth=0.5)
+            left_vals = [lv + wv for lv, wv in zip(left_vals, widths)]
+
+        ax2.set_yticks(y_pos)
+        ax2.set_yticklabels([metric_labels.get(m, m) for m in present_metrics])
+        ax2.invert_yaxis()
+        ax2.set_xlim(0.0, 100.0)
+        ax2.set_xlabel("Percentage of Total Sum of Squares (%)")
+        ax2.set_title("4-Way ANOVA Allocation of Variation")
+        ax2.grid(axis="x", alpha=0.3)
+        ax2.legend(loc="upper center", bbox_to_anchor=(0.48, -0.14), ncol=4, fontsize=8.2, frameon=True)
+
+        fig.tight_layout(rect=(0, 0.06, 1, 0.92))
+        p = plots_dir / "factorial_anova_heatmap.png"
+        fig.savefig(p, dpi=140)
+        plt.close(fig)
+        saved.append(p)
+
     return saved
 
 
@@ -457,12 +927,22 @@ def main(argv: Optional[List[str]] = None) -> int:
         "--workers",
         type=int,
         default=None,
-        help="Parallel worker processes (default: min(CPU count, 6)).",
+        help="Parallel worker processes (default: min(CPU count, 12)).",
     )
     parser.add_argument(
         "--scenarios",
         nargs="*",
-        choices=["baseline", "factor1_c2", "factor2_k5", "factor3_cloud", "storm_mmpp2"],
+        choices=[
+            "baseline",
+            "factor1_c2",
+            "factor2_k5",
+            "factor3_cloud",
+            "storm_mmpp2",
+            "storm_factor1_c2",
+            "storm_factor2_k5",
+            "storm_factor3_cloud",
+            "factorial_72",
+        ],
         default=None,
         help="Optional subset of scenarios to run.",
     )

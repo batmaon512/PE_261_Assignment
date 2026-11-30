@@ -133,7 +133,7 @@ PNG mặc định được lưu ở \code{<run\_dir>/plots/}. Có thể chỉ đ
 \section{Chạy Batch Experiments}
 \label{sec:experiment-run-guide}
 
-Chạy toàn bộ 12 case với horizon mặc định $H = 10000\;\text{s}$, mỗi case 5 replication (chạy song song theo \code{--workers}):
+Chạy toàn bộ ma trận gồm Full Factorial 72 tổ hợp và 22 lát cắt đơn yếu tố/Storm (tổng 94 dòng báo cáo, khử trùng lặp còn 72 cấu hình duy nhất $\times$ 5 replication $= 360$ lượt chạy song song theo \code{--workers}) với horizon mặc định $H = 10000\;\text{s}$:
 
 \begin{commandbox}
 python -m edge_gateway.experiments \
@@ -150,7 +150,7 @@ python -m edge_gateway.experiments \
   --output-dir output/experiments_h2000_r10
 \end{commandbox}
 
-Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{factor2\_k5}, \code{factor3\_cloud} và \code{storm\_mmpp2}. Runner tự kiểm tra causality/conservation trước khi aggregate. Không trộn hai batch khác seed, horizon hoặc replication count trong cùng một kết luận nếu chưa chuẩn hóa thiết kế.
+Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{factor2\_k5}, \code{factor3\_cloud}, \code{storm\_mmpp2}, \code{storm\_factor1\_c2}, \code{storm\_factor2\_k5}, \code{storm\_factor3\_cloud} và \code{factorial\_72}. Runner tự kiểm tra causality/conservation trước khi aggregate và tự động tính 4-Way ANOVA khi chạy đủ 72 ô với $r \ge 2$. Không trộn hai batch khác seed, horizon hoặc replication count trong cùng một kết luận nếu chưa chuẩn hóa thiết kế.
 
 \section{Đọc và Diễn giải Các Tệp Output}
 \label{sec:output-guide}
@@ -158,7 +158,7 @@ Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{fac
 \begin{table}[htbp]
     \centering
     \small
-    \begin{tabular}{L{4.0cm} L{9.0cm}}
+    \begin{tabular}{L{4.4cm} L{8.6cm}}
         \toprule
         Tệp & Nội dung/cách dùng \\
         \midrule
@@ -166,9 +166,11 @@ Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{fac
         \code{jobs.jsonl} & Một JSON record cho mỗi job: loại luồng, timestamp, retry, lifecycle và outcome. \\
         \code{trace.jsonl} & Thứ tự event khi bật trace; dùng audit causality và walkthrough. \\
         \code{node\_samples.json} & Danh sách wait/service/response time theo node; đầu vào của visualization. \\
-        \code{experiments\_summary.json} & Mean, standard deviation và CI half-width của mọi case/metric. \\
-        \code{experiments\_summary.csv} & Cùng kết quả aggregate ở dạng bảng để nhập spreadsheet. \\
-        \code{plots/*.png} & Biểu đồ factor và workload comparison. \\
+        \code{experiments\_summary.json} & Mean, standard deviation, CI half-width của mọi case/metric và bảng 4-Way ANOVA. \\
+        \code{experiments\_summary.csv} & Cùng kết quả aggregate cho toàn bộ 94 dòng kịch bản. \\
+        \code{experiments\_factorial\_72.csv} & Bảng 72 tổ hợp $2\times 3\times 4\times 3$ kèm cột nhân tố tường minh. \\
+        \code{experiments\_anova.csv} & Bảng phân bổ phương sai 4-Way ANOVA ($df, SS, MS, \%_{\text{var}}, F$) cho 7 metric. \\
+        \code{plots/*.png} & Sáu biểu đồ factor, workload comparison, tương tác và 4-Way ANOVA/heatmap. \\
         \bottomrule
     \end{tabular}
     \caption{Ý nghĩa các tệp output.}
@@ -203,7 +205,7 @@ Một thay đổi code chỉ nên được dùng tạo kết quả báo cáo sau
     \item \textbf{Thiếu \code{node\_samples.json}:} chạy lại vào output directory mới và bật lưu node samples.
     \item \textbf{Matplotlib không ghi được cache}: đặt biến \nolinkurl{MPLCONFIGDIR=/tmp/pe261-mpl-cache}, rồi chạy lại lệnh plot/test.
     \item \textbf{Output cũ bị thay}: runner dùng tên tệp cố định; luôn chọn \code{-o} hoặc \code{run.output\_dir} mới trước khi chạy case audit.
-    \item \textbf{Kết quả khác báo cáo}: xác nhận đúng config, seed 42, replication index, $H=1000$ và version source. Named streams không bù được khác biệt config/code.
+    \item \textbf{Kết quả khác báo cáo}: xác nhận đúng config, seed 42, replication index, $H=10000$ và version source. Named streams không bù được khác biệt config/code.
     \item \textbf{LaTeX không tìm thấy font}: cài Times New Roman hoặc đổi font có chủ đích; không build bằng pdfLaTeX vì report dùng \code{fontspec}.
 \end{itemize}
 
@@ -226,7 +228,7 @@ Gói \code{Spe-Ass-final-<GroupName>.zip} cần giữ cấu trúc đủ để t�
     \item Phase~1 submission gốc.
     \item PDF cuối và LaTeX source của \code{PE\_report}; các ảnh architecture/class diagram.
     \item Toàn bộ \code{TN01-02\_apps/edge\_gateway}, \code{bkitevsim}, \code{configs} và \code{tests}.
-    \item \code{output/experiments/experiments\_summary.json}, CSV và bốn plot dùng trong Part~VI.
+    \item \code{output/experiments/experiments\_summary.json}, các tệp CSV (\code{summary}, \code{factorial\_72}, \code{anova}) và sáu plot dùng trong Phần~VI.
     \item Một tệp hướng dẫn lệnh chạy hoặc trỏ rõ tới Part~VII của báo cáo.
 \end{enumerate}
 

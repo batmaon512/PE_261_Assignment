@@ -41,7 +41,7 @@ PE_report/build/
 tai_docs/
 
 # Simulation output artifacts
-TN01-02_apps/output/
+#TN01-02_apps/output/
 
 # Python cache
 __pycache__/

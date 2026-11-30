@@ -1,4 +1,4 @@
-This is LuaHBTeX, Version 1.22.0 (TeX Live 2025)  (format=lualatex 2025.7.25)  26 NOV 2026 02:45
+This is LuaHBTeX, Version 1.22.0 (TeX Live 2025)  (format=lualatex 2025.7.25)  30 NOV 2026 12:14
  restricted system commands enabled.
 **main.tex
 (./main.tex
@@ -1614,6 +1614,13 @@ Package pdfcol Info: New color stack `tcb@breakable' = 1 on input line 23.
 \tcb@totalupperbox=\box264
 \tcb@totallowerbox=\box265
 ))
+(c:/texlive/2025/texmf-dist/tex/latex/multirow/multirow.sty
+Package: multirow 2024/11/12 v2.9 Span multiple rows of a table
+\multirow@colwidth=\skip101
+\multirow@cntb=\count471
+\multirow@dima=\skip102
+\bigstrutjot=\dimen420
+)
 luaotfload | cache : Lookup cache loaded from C:/texlive/2025/texmf-var/luatex-c
 ache/generic/names/luaotfload-lookup-cache.luc.
 
@@ -1649,38 +1656,38 @@ Package fontspec Info:
 (fontspec)             Roman/BI:mode=node;script=latn;language=dflt;+tlig;+smcp
 ;"
 
-Package hyperref Info: Option `hypertexnames' set `false' on input line 9.
+Package hyperref Info: Option `hypertexnames' set `false' on input line 10.
 
 (c:/texlive/2025/texmf-dist/tex/generic/pgf/libraries/pgflibraryarrows.meta.cod
 e.tex
 File: pgflibraryarrows.meta.code.tex 2023-01-15 v3.1.10 (3.1.10)
-\pgfarrowinset=\dimen420
-\pgfarrowlength=\dimen421
-\pgfarrowwidth=\dimen422
-\pgfarrowlinewidth=\dimen423
+\pgfarrowinset=\dimen421
+\pgfarrowlength=\dimen422
+\pgfarrowwidth=\dimen423
+\pgfarrowlinewidth=\dimen424
 ) (c:/texlive/2025/texmf-dist/tex/latex/tcolorbox/tcblistings.code.tex
 Library (tcolorbox): 'tcblistings.code.tex' version '6.7.1'
 (c:/texlive/2025/texmf-dist/tex/latex/listings/listings.sty
-\lst@mode=\count471
+\lst@mode=\count472
 \lst@gtempboxa=\box266
 \lst@token=\toks61
-\lst@length=\count472
-\lst@currlwidth=\dimen424
-\lst@column=\count473
-\lst@pos=\count474
-\lst@lostspace=\dimen425
-\lst@width=\dimen426
-\lst@newlines=\count475
-\lst@lineno=\count476
-\lst@maxwidth=\dimen427
+\lst@length=\count473
+\lst@currlwidth=\dimen425
+\lst@column=\count474
+\lst@pos=\count475
+\lst@lostspace=\dimen426
+\lst@width=\dimen427
+\lst@newlines=\count476
+\lst@lineno=\count477
+\lst@maxwidth=\dimen428
 
 (c:/texlive/2025/texmf-dist/tex/latex/listings/lstpatch.sty
 File: lstpatch.sty 2024/09/23 1.10c (Carsten Heinz)
 )
 (c:/texlive/2025/texmf-dist/tex/latex/listings/lstmisc.sty
 File: lstmisc.sty 2024/09/23 1.10c (Carsten Heinz)
-\c@lstnumber=\count477
-\lst@skipnumbers=\count478
+\c@lstnumber=\count478
+\lst@skipnumbers=\count479
 \lst@framebox=\box267
 )
 (c:/texlive/2025/texmf-dist/tex/latex/listings/listings.cfg
@@ -1695,39 +1702,39 @@ Package csquotes Info: Redefining alias 'default' -> 'english'.
  (./main.aux)
 \openout1 = main.aux
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for TU/lmr/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 72.
-LaTeX Font Info:    ... okay on input line 72.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for TU/lmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
 
 (c:/texlive/2025/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
 [Loading MPS to PDF converter (version 2006.09.02).]
-\scratchcounter=\count479
-\scratchdimen=\dimen428
+\scratchcounter=\count480
+\scratchdimen=\dimen429
 \scratchbox=\box268
-\nofMPsegments=\count480
-\nofMParguments=\count481
+\nofMPsegments=\count481
+\nofMParguments=\count482
 \everyMPshowfont=\toks62
-\MPscratchCnt=\count482
-\MPscratchDim=\dimen429
-\MPnumerator=\count483
-\makeMPintoPDFobject=\count484
+\MPscratchCnt=\count483
+\MPscratchDim=\dimen430
+\MPnumerator=\count484
+\makeMPintoPDFobject=\count485
 \everyMPtoPDFconversion=\toks63
 ) (c:/texlive/2025/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
 Package: epstopdf-base 2020-01-24 v2.11 Base part for package epstopdf
@@ -1745,63 +1752,63 @@ Package fontspec Info:
 
 \symlegacymaths=\mathgroup6
 LaTeX Font Info:    Overwriting symbol font `legacymaths' in version `bold'
-(Font)                  OT1/cmr/m/n --> OT1/cmr/bx/n on input line 72.
-LaTeX Font Info:    Redeclaring math accent \acute on input line 72.
-LaTeX Font Info:    Redeclaring math accent \grave on input line 72.
-LaTeX Font Info:    Redeclaring math accent \ddot on input line 72.
-LaTeX Font Info:    Redeclaring math accent \tilde on input line 72.
-LaTeX Font Info:    Redeclaring math accent \bar on input line 72.
-LaTeX Font Info:    Redeclaring math accent \breve on input line 72.
-LaTeX Font Info:    Redeclaring math accent \check on input line 72.
-LaTeX Font Info:    Redeclaring math accent \hat on input line 72.
-LaTeX Font Info:    Redeclaring math accent \dot on input line 72.
-LaTeX Font Info:    Redeclaring math accent \mathring on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Gamma on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Delta on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Theta on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Lambda on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Xi on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Pi on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Sigma on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Upsilon on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Phi on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Psi on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \Omega on input line 72.
-LaTeX Font Info:    Redeclaring math symbol \mathdollar on input line 72.
-LaTeX Font Info:    Redeclaring symbol font `operators' on input line 72.
+(Font)                  OT1/cmr/m/n --> OT1/cmr/bx/n on input line 73.
+LaTeX Font Info:    Redeclaring math accent \acute on input line 73.
+LaTeX Font Info:    Redeclaring math accent \grave on input line 73.
+LaTeX Font Info:    Redeclaring math accent \ddot on input line 73.
+LaTeX Font Info:    Redeclaring math accent \tilde on input line 73.
+LaTeX Font Info:    Redeclaring math accent \bar on input line 73.
+LaTeX Font Info:    Redeclaring math accent \breve on input line 73.
+LaTeX Font Info:    Redeclaring math accent \check on input line 73.
+LaTeX Font Info:    Redeclaring math accent \hat on input line 73.
+LaTeX Font Info:    Redeclaring math accent \dot on input line 73.
+LaTeX Font Info:    Redeclaring math accent \mathring on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Gamma on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Delta on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Theta on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Lambda on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Xi on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Pi on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Sigma on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Upsilon on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Phi on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Psi on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \Omega on input line 73.
+LaTeX Font Info:    Redeclaring math symbol \mathdollar on input line 73.
+LaTeX Font Info:    Redeclaring symbol font `operators' on input line 73.
 LaTeX Font Info:    Encoding `OT1' has changed to `TU' for symbol font
-(Font)              `operators' in the math version `normal' on input line 72.
+(Font)              `operators' in the math version `normal' on input line 73.
 LaTeX Font Info:    Overwriting symbol font `operators' in version `normal'
 (Font)                  OT1/cmr/m/n --> TU/TimesNewRoman(0)/m/n on input line 7
-2.
+3.
 LaTeX Font Info:    Encoding `OT1' has changed to `TU' for symbol font
-(Font)              `operators' in the math version `bold' on input line 72.
+(Font)              `operators' in the math version `bold' on input line 73.
 LaTeX Font Info:    Overwriting symbol font `operators' in version `bold'
 (Font)                  OT1/cmr/bx/n --> TU/TimesNewRoman(0)/m/n on input line 
-72.
+73.
 LaTeX Font Info:    Overwriting symbol font `operators' in version `normal'
 (Font)                  TU/TimesNewRoman(0)/m/n --> TU/TimesNewRoman(0)/m/n on 
-input line 72.
+input line 73.
 LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `normal'
 (Font)                  OT1/cmr/m/it --> TU/TimesNewRoman(0)/m/it on input line
- 72.
+ 73.
 LaTeX Font Info:    Overwriting math alphabet `\mathbf' in version `normal'
 (Font)                  OT1/cmr/bx/n --> TU/TimesNewRoman(0)/b/n on input line 
-72.
+73.
 LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `normal'
-(Font)                  OT1/cmss/m/n --> TU/lmss/m/n on input line 72.
+(Font)                  OT1/cmss/m/n --> TU/lmss/m/n on input line 73.
 LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `normal'
-(Font)                  OT1/cmtt/m/n --> TU/lmtt/m/n on input line 72.
+(Font)                  OT1/cmtt/m/n --> TU/lmtt/m/n on input line 73.
 LaTeX Font Info:    Overwriting symbol font `operators' in version `bold'
 (Font)                  TU/TimesNewRoman(0)/m/n --> TU/TimesNewRoman(0)/b/n on 
-input line 72.
+input line 73.
 LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `bold'
 (Font)                  OT1/cmr/bx/it --> TU/TimesNewRoman(0)/b/it on input lin
-e 72.
+e 73.
 LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `bold'
-(Font)                  OT1/cmss/bx/n --> TU/lmss/b/n on input line 72.
+(Font)                  OT1/cmss/bx/n --> TU/lmss/b/n on input line 73.
 LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `bold'
-(Font)                  OT1/cmtt/m/n --> TU/lmtt/b/n on input line 72.
+(Font)                  OT1/cmtt/m/n --> TU/lmtt/b/n on input line 73.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: luatex
@@ -1852,14 +1859,14 @@ File: translations-basic-dictionary-english.trsl (english translation file `tra
 nslations-basic-dictionary')
 )
 Package translations Info: loading dictionary `translations-basic-dictionary' f
-or `english'. on input line 72.
-Package hyperref Info: Link coloring ON on input line 72.
+or `english'. on input line 73.
+Package hyperref Info: Link coloring ON on input line 73.
  (./main.out) (./main.out)
 \@outlinefile=\write5
 
 \openout5 = main.out
-\c@lstlisting=\count485
-Package hyperref Info: Option `pageanchor' set `false' on input line 73.
+\c@lstlisting=\count486
+Package hyperref Info: Option `pageanchor' set `false' on input line 74.
 *geometry* verbose mode - [ newgeometry ] result:
 * driver: luatex
 * paper: a4paper
@@ -1892,18 +1899,18 @@ Package hyperref Info: Option `pageanchor' set `false' on input line 73.
 * \@reversemarginfalse
 * (1in=72.27pt=25.4mm, 1cm=28.453pt)
 
-<images/hcmut.png, id=469, 291.0072pt x 293.898pt>
+<images/hcmut.png, id=477, 291.0072pt x 293.898pt>
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 74.
+Package luatex.def Info: images/hcmut.png  used on input line 75.
 (luatex.def)             Requested size: 116.4008pt x 117.5571pt.
-LaTeX Font Info:    Trying to load font information for U+msa on input line 74.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 75.
 
 
 (c:/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 74.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 75.
 
 
 (c:/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd
@@ -1915,7 +1922,7 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 
 {c:/texlive/2025/texmf-var/fonts/map/pdftex/updmap/pdftex.map}<./images/hcmut.pn
 g>]
-Package hyperref Info: Option `pageanchor' set `true' on input line 76.
+Package hyperref Info: Option `pageanchor' set `true' on input line 77.
 
 
 [1
@@ -1927,7 +1934,7 @@ Package hyperref Info: Option `pageanchor' set `true' on input line 76.
 ]
 
 [3]
-Underfull \hbox (badness 1997) in paragraph at lines 71--71
+Underfull \hbox (badness 1997) in paragraph at lines 70--70
 [][][]\TU/TimesNewRoman(0)/b/n/14.4 V Work-load và Thiết kế Thực nghi
 ệm (Work-load and Ex-per-i-men-tal 
  []
@@ -1946,80 +1953,69 @@ Underfull \hbox (badness 1997) in paragraph at lines 71--71
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 22.
+Package luatex.def Info: images/hcmut.png  used on input line 28.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [1
 
 ]
-Underfull \hbox (badness 10000) in paragraph at lines 46--46
+Underfull \hbox (badness 10000) in paragraph at lines 53--53
 []|\TU/TimesNewRoman(0)/m/n/10.95 Đồng bộ bản ghi
  []
 
 
-Underfull \hbox (badness 6252) in paragraph at lines 47--47
+Underfull \hbox (badness 6252) in paragraph at lines 54--54
 []|\TU/TimesNewRoman(0)/m/n/10.95 Thực thi lệnh điều
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 47--47
+Underfull \hbox (badness 10000) in paragraph at lines 54--54
 []|\TU/TimesNewRoman(0)/m/n/10.95 Source 2
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 65--65
-[]|$\OML/cmm/m/it/10.95 D[]$ \TU/TimesNewRoman(0)/m/n/10.95 Can thiệp
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 68--68
-[]|$\OML/cmm/m/it/10.95 D[]$ \TU/TimesNewRoman(0)/m/n/10.95 Đồng bộ
- []
-
-
-Underfull \hbox (badness 1199) in paragraph at lines 69--69
-[]|\TU/TimesNewRoman(0)/m/n/10.95 Truyền tới $\OML/cmm/m/it/10.95 S[]$ \TU/
-TimesNewRoman(0)/m/n/10.95 (đi theo $\OML/cmm/m/it/10.95 D[]$\TU/TimesNewRoman
-(0)/m/n/10.95 ); hủy
  []
 
 
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 74.
+Package luatex.def Info: images/hcmut.png  used on input line 59.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [2]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 87.
+Package luatex.def Info: images/hcmut.png  used on input line 111.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [3]
-<images/QUEUE NETWORK.png, id=658, 1553.805pt x 511.9125pt>
-File: images/QUEUE NETWORK.png Graphic file (type png)
-<use images/QUEUE NETWORK.png>
-Package luatex.def Info: images/QUEUE NETWORK.png  used on input line 116.
-(luatex.def)             Requested size: 459.51054pt x 151.38782pt.
-
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 120.
+Package luatex.def Info: images/hcmut.png  used on input line 114.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [4]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 132.
+Package luatex.def Info: images/hcmut.png  used on input line 137.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[5<./images/QUEUE NETWORK.png>]
-Underfull \hbox (badness 5175) in paragraph at lines 154--154
+[5]
+<images/QUEUE NETWORK.png, id=687, 1553.805pt x 511.9125pt>
+File: images/QUEUE NETWORK.png Graphic file (type png)
+<use images/QUEUE NETWORK.png>
+Package luatex.def Info: images/QUEUE NETWORK.png  used on input line 153.
+(luatex.def)             Requested size: 459.51054pt x 151.38782pt.
+
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 164.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[6<./images/QUEUE NETWORK.png>]
+Underfull \hbox (badness 5175) in paragraph at lines 191--191
 []|$\OT1/cmr/m/n/10.95 1 \OMS/cmsy/m/n/10.95 ^^@ \OML/cmm/m/it/10.95 p[]$ \TU/T
 imesNewRoman(0)/m/it/10.95 (lớp
  []
 
 
-Underfull \hbox (badness 5175) in paragraph at lines 155--155
+Underfull \hbox (badness 5175) in paragraph at lines 192--192
 []|$\OT1/cmr/m/n/10.95 1 \OMS/cmsy/m/n/10.95 ^^@ \OML/cmm/m/it/10.95 p[]$ \TU/T
 imesNewRoman(0)/m/it/10.95 (lớp
  []
@@ -2028,16 +2024,22 @@ imesNewRoman(0)/m/it/10.95 (lớp
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 170.
-(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[6]
-
-File: images/hcmut.png Graphic file (type png)
-<use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 201.
+Package luatex.def Info: images/hcmut.png  used on input line 197.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [7]
-Underfull \hbox (badness 1540) in paragraph at lines 227--228
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 215.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[8]
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 240.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[9]
+Underfull \hbox (badness 1540) in paragraph at lines 264--265
 \TU/TimesNewRoman(0)/m/n/10.95 hình $\OML/cmm/m/it/10.95 c[] \OMS/cmsy/m/n/10.
 95 ! 1$ \TU/TimesNewRoman(0)/m/n/10.95 để thành
  []
@@ -2046,69 +2048,63 @@ Underfull \hbox (badness 1540) in paragraph at lines 227--228
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 232.
-(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[8]
-
-File: images/hcmut.png Graphic file (type png)
-<use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 242.
-(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[9]
-
-File: images/hcmut.png Graphic file (type png)
-<use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 270.
+Package luatex.def Info: images/hcmut.png  used on input line 271.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [10]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 292.
+Package luatex.def Info: images/hcmut.png  used on input line 296.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [11]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 317.
+Package luatex.def Info: images/hcmut.png  used on input line 318.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [12]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 371.
+Package luatex.def Info: images/hcmut.png  used on input line 345.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [13]
-File: images/hcmut.png Graphic file (type png)
-<use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 371.
-(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
- [14]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 388.
+Package luatex.def Info: images/hcmut.png  used on input line 369.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[15]
+[14]
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 402.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+ [15]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 413.
+Package luatex.def Info: images/hcmut.png  used on input line 417.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [16]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 436.
+Package luatex.def Info: images/hcmut.png  used on input line 438.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [17]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 466.
+Package luatex.def Info: images/hcmut.png  used on input line 467.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[18]) (./content/part2.tex
-<images/simulator-architecture.png, id=804, 4376.35pt x 1830.84pt>
+[18]
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 497.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[19]) (./content/part2.tex
+<images/simulator-architecture.png, id=820, 4376.35pt x 1830.84pt>
 File: images/simulator-architecture.png Graphic file (type png)
 <use images/simulator-architecture.png>
 Package luatex.def Info: images/simulator-architecture.png  used on input line 
@@ -2120,14 +2116,14 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 18.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[19]
+[20]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 25.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[20<./images/simulator-architecture.png>]
-<images/Internal_Architecture.png, id=825, 4625.28pt x 2131.965pt>
+[21<./images/simulator-architecture.png>]
+<images/Internal_Architecture.png, id=841, 4625.28pt x 2131.965pt>
 File: images/Internal_Architecture.png Graphic file (type png)
 <use images/Internal_Architecture.png>
 Package luatex.def Info: images/Internal_Architecture.png  used on input line 4
@@ -2139,26 +2135,26 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 53.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[21<./images/Internal_Architecture.png>]
+[22<./images/Internal_Architecture.png>]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 102.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[22]
+[23]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 111.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[23]
+[24]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 147.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[24]
-<images/flowcharSrcLP.png, id=856, 1514.65875pt x 3185.9025pt>
+[25]
+<images/flowcharSrcLP.png, id=872, 1514.65875pt x 3185.9025pt>
 File: images/flowcharSrcLP.png Graphic file (type png)
 <use images/flowcharSrcLP.png>
 Package luatex.def Info: images/flowcharSrcLP.png  used on input line 162.
@@ -2169,14 +2165,14 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 166.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[25]
+[26]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 173.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[26<./images/flowcharSrcLP.png>]
-<images/flowchartProcLP.png, id=878, 3412.75pt x 3300.33pt>
+[27<./images/flowcharSrcLP.png>]
+<images/flowchartProcLP.png, id=894, 3412.75pt x 3300.33pt>
 File: images/flowchartProcLP.png Graphic file (type png)
 <use images/flowchartProcLP.png>
 Package luatex.def Info: images/flowchartProcLP.png  used on input line 189.
@@ -2187,14 +2183,14 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 193.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[27]
+[28]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 211.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[28<./images/flowchartProcLP.png>]
-<images/flowchartSinkLP.png, id=900, 1477.52pt x 2296.58pt>
+[29<./images/flowchartProcLP.png>]
+<images/flowchartSinkLP.png, id=916, 1477.52pt x 2296.58pt>
 File: images/flowchartSinkLP.png Graphic file (type png)
 <use images/flowchartSinkLP.png>
 Package luatex.def Info: images/flowchartSinkLP.png  used on input line 236.
@@ -2205,19 +2201,19 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 240.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[29]
+[30]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 276.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[30<./images/flowchartSinkLP.png>]
+[31<./images/flowchartSinkLP.png>]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 297.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[31]
+[32]
 Underfull \hbox (badness 1264) in paragraph at lines 313--315
 []\TU/TimesNewRoman(0)/b/n/12 Stor-ageLP ($\OML/cmm/m/it/12 S[]$\TU/TimesNewRom
 an(0)/b/n/12 , $\OML/cmm/m/it/12 M\OT1/cmr/m/n/12 /\OML/cmm/m/it/12 M\OT1/cmr/m
@@ -2231,37 +2227,37 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 321.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[32]
+[33]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 351.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[33]
+[34]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 379.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[34]
+[35]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 408.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[35])
+[36])
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 110.
+Package luatex.def Info: images/hcmut.png  used on input line 111.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[36] (./content/part3_implementation.tex
+[37] (./content/part3_implementation.tex
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 57.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[37
+[38
 
 ]
 
@@ -2269,8 +2265,8 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 66.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[38]
-<images/class-diagram.png, id=987, 3124.67375pt x 1444.39626pt>
+[39]
+<images/class-diagram.png, id=1003, 3124.67375pt x 1444.39626pt>
 File: images/class-diagram.png Graphic file (type png)
 <use images/class-diagram.png>
 Package luatex.def Info: images/class-diagram.png  used on input line 69.
@@ -2281,44 +2277,44 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 88.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[39<./images/class-diagram.png>]
+[40<./images/class-diagram.png>]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 109.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[40]
+[41]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 137.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[41]
+[42]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 146.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[42]
+[43]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 166.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[43]
+[44]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 187.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[44])
+[45])
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 112.
+Package luatex.def Info: images/hcmut.png  used on input line 113.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[45] (./content/part5_verification_validation.tex
-<images/tai_image/verify_causality_trace.png, id=1062, 623.32875pt x 608.2725pt
+[46] (./content/part5_verification_validation.tex
+<images/tai_image/verify_causality_trace.png, id=1078, 623.32875pt x 608.2725pt
 >
 File: images/tai_image/verify_causality_trace.png Graphic file (type png)
 <use images/tai_image/verify_causality_trace.png>
@@ -2331,10 +2327,10 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 23.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[46
+[47
 
 ]
-<images/tai_image/verify_state_invariants.png, id=1076, 623.32875pt x 608.2725p
+<images/tai_image/verify_state_invariants.png, id=1093, 623.32875pt x 608.2725p
 t>
 File: images/tai_image/verify_state_invariants.png Graphic file (type png)
 <use images/tai_image/verify_state_invariants.png>
@@ -2347,13 +2343,13 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 37.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[47<./images/tai_image/verify_causality_trace.png>]
+[48<./images/tai_image/verify_causality_trace.png>]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 43.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[48<./images/tai_image/verify_state_invariants.png>]
+[49<./images/tai_image/verify_state_invariants.png>]
 File: images/QUEUE NETWORK.png Graphic file (type png)
 <use images/QUEUE NETWORK.png>
 Package luatex.def Info: images/QUEUE NETWORK.png  used on input line 55.
@@ -2364,25 +2360,25 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 63.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[49]
+[50]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 82.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[50]
+[51]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 106.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[51]
+[52]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 132.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[52]
+[53]
 Underfull \hbox (badness 10000) in paragraph at lines 147--147
 []|\TU/TimesNewRoman(0)/m/n/10.95 ar-rival_-rate, ef-fec-tive_-
  []
@@ -2458,7 +2454,7 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 162.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[53]
+[54]
 Underfull \hbox (badness 10000) in paragraph at lines 170--170
 []|\TU/TimesNewRoman(0)/b/n/10.95 Nhóm tham
  []
@@ -2532,7 +2528,7 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 189.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[54]
+[55]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                removing `math shift' on input line 190.
@@ -2579,19 +2575,19 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 193.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[55]
+[56]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 221.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[56]
+[57]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 264.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[57]
+[58]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                removing `math shift' on input line 264.
@@ -2646,7 +2642,7 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 288.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[58]
+[59]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                removing `math shift' on input line 312.
@@ -2701,19 +2697,19 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 318.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[59]
+[60]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 356.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[60]
+[61]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 398.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[61]
+[62]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                removing `math shift' on input line 399.
@@ -2765,75 +2761,87 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 416.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[62]
+[63]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 433.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[63])
+[64])
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 114.
+Package luatex.def Info: images/hcmut.png  used on input line 115.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[64] (./content/part4_workload_experiments.tex
+[65] (./content/part4_workload_experiments.tex
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 35.
+Package luatex.def Info: images/hcmut.png  used on input line 40.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[65
+[66
 
 ]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 73.
-(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[66]
-
-File: images/hcmut.png Graphic file (type png)
-<use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 109.
+Package luatex.def Info: images/hcmut.png  used on input line 78.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [67]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 146.
+Package luatex.def Info: images/hcmut.png  used on input line 114.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [68]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 186.
+Package luatex.def Info: images/hcmut.png  used on input line 151.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [69]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 232.
+Package luatex.def Info: images/hcmut.png  used on input line 182.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
 [70]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 249.
+Package luatex.def Info: images/hcmut.png  used on input line 192.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[71])
+[71]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 116.
+Package luatex.def Info: images/hcmut.png  used on input line 238.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[72] (./content/part6_results_evaluation.tex
+[72]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 44.
+Package luatex.def Info: images/hcmut.png  used on input line 255.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[73
+[73]
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 297.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[74])
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 117.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[75] (./content/part6_results_evaluation.tex
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 41.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[76
 
 ]
 
@@ -2841,8 +2849,8 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 73.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[74]
-<../TN01-02_apps/output/experiments/plots/factor1_c2_scaling.png, id=1389, 758.
+[77]
+<../TN01-02_apps/output/experiments/plots/factor1_c2_scaling.png, id=1421, 758.
 835pt x 310.761pt>
 File: ../TN01-02_apps/output/experiments/plots/factor1_c2_scaling.png Graphic f
 ile (type png)
@@ -2856,8 +2864,8 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 108.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[75<../TN01-02_apps/output/experiments/plots/factor1_c2_scaling.png>]
-<../TN01-02_apps/output/experiments/plots/factor2_k5_tradeoff.png, id=1401, 758
+[78<../TN01-02_apps/output/experiments/plots/factor1_c2_scaling.png>]
+<../TN01-02_apps/output/experiments/plots/factor2_k5_tradeoff.png, id=1432, 758
 .835pt x 303.534pt>
 File: ../TN01-02_apps/output/experiments/plots/factor2_k5_tradeoff.png Graphic 
 file (type png)
@@ -2871,9 +2879,9 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 139.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[76]
+[79]
 <../TN01-02_apps/output/experiments/plots/factor3_cloud_treact_vs_tloop.png, id
-=1409, 542.025pt x 317.988pt>
+=1440, 542.025pt x 317.988pt>
 File: ../TN01-02_apps/output/experiments/plots/factor3_cloud_treact_vs_tloop.pn
 g Graphic file (type png)
 <use ../TN01-02_apps/output/experiments/plots/factor3_cloud_treact_vs_tloop.png
@@ -2887,9 +2895,9 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 169.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[77<../TN01-02_apps/output/experiments/plots/factor2_k5_tradeoff.png>]
-<../TN01-02_apps/output/experiments/plots/workload_nominal_vs_storm.png, id=141
-9, 758.835pt x 303.534pt>
+[80<../TN01-02_apps/output/experiments/plots/factor2_k5_tradeoff.png>]
+<../TN01-02_apps/output/experiments/plots/workload_nominal_vs_storm.png, id=145
+0, 758.835pt x 303.534pt>
 File: ../TN01-02_apps/output/experiments/plots/workload_nominal_vs_storm.png Gr
 aphic file (type png)
 <use ../TN01-02_apps/output/experiments/plots/workload_nominal_vs_storm.png>
@@ -2902,25 +2910,67 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 205.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[78<../TN01-02_apps/output/experiments/plots/factor3_cloud_treact_vs_tloop.png>]
+[81<../TN01-02_apps/output/experiments/plots/factor3_cloud_treact_vs_tloop.png>]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 213.
+Package luatex.def Info: images/hcmut.png  used on input line 212.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[79<../TN01-02_apps/output/experiments/plots/workload_nominal_vs_storm.png>]
+[82<../TN01-02_apps/output/experiments/plots/workload_nominal_vs_storm.png>]
+<../TN01-02_apps/output/experiments/plots/interaction_storm_factors.png, id=147
+0, 1026.234pt x 310.761pt>
+File: ../TN01-02_apps/output/experiments/plots/interaction_storm_factors.png Gr
+aphic file (type png)
+<use ../TN01-02_apps/output/experiments/plots/interaction_storm_factors.png>
+Package luatex.def Info: ../TN01-02_apps/output/experiments/plots/interaction_s
+torm_factors.png  used on input line 241.
+(luatex.def)             Requested size: 474.02086pt x 143.53978pt.
+
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 231.
+Package luatex.def Info: images/hcmut.png  used on input line 249.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[80])
+[83<../TN01-02_apps/output/experiments/plots/interaction_storm_factors.png>]
+<../TN01-02_apps/output/experiments/plots/factorial_anova_heatmap.png, id=1482,
+ 997.326pt x 375.804pt>
+File: ../TN01-02_apps/output/experiments/plots/factorial_anova_heatmap.png Grap
+hic file (type png)
+<use ../TN01-02_apps/output/experiments/plots/factorial_anova_heatmap.png>
+Package luatex.def Info: ../TN01-02_apps/output/experiments/plots/factorial_ano
+va_heatmap.png  used on input line 281.
+(luatex.def)             Requested size: 474.02086pt x 178.6177pt.
+
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 118.
+Package luatex.def Info: images/hcmut.png  used on input line 285.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[81] (./content/part7_user_manual.tex
+[84]
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 294.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[85<../TN01-02_apps/output/experiments/plots/factorial_anova_heatmap.png>]
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 331.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[86]
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 344.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[87])
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 119.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[88] (./content/part7_user_manual.tex
 \g__tcobox_out_iow=\write7
 
 \openout7 = main.listing
@@ -2935,7 +2985,7 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 33.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[82
+[89
 
 ]
 
@@ -2943,7 +2993,7 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 89.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[83]
+[90]
 \openout7 = main.listing
  (./main.listing)
 \openout7 = main.listing
@@ -2955,7 +3005,7 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 113.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[84]
+[91]
 \openout7 = main.listing
  (./main.listing)
 \openout7 = main.listing
@@ -2969,15 +3019,7 @@ File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 151.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[85]
-
-File: images/hcmut.png Graphic file (type png)
-<use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 180.
-(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[86]
-\openout7 = main.listing
- (./main.listing)
+[92]
 \openout7 = main.listing
  (./main.listing)
 \openout7 = main.listing
@@ -2985,45 +3027,59 @@ Package luatex.def Info: images/hcmut.png  used on input line 180.
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 216.
+Package luatex.def Info: images/hcmut.png  used on input line 199.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[87])
+[93]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 120.
+Package luatex.def Info: images/hcmut.png  used on input line 199.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[88] (./content/part8_conclusion.tex
+[94]
+\openout7 = main.listing
+ (./main.listing)
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 231.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[95])
+
+File: images/hcmut.png Graphic file (type png)
+<use images/hcmut.png>
+Package luatex.def Info: images/hcmut.png  used on input line 121.
+(luatex.def)             Requested size: 23.28105pt x 23.51231pt.
+[96] (./content/part8_conclusion.tex
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 18.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[89
+[97
 
 ]
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 39.
+Package luatex.def Info: images/hcmut.png  used on input line 38.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[90]) (./content/references.tex
+[98]) (./content/references.tex
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
 Package luatex.def Info: images/hcmut.png  used on input line 1.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[91])
+[99])
 
 File: images/hcmut.png Graphic file (type png)
 <use images/hcmut.png>
-Package luatex.def Info: images/hcmut.png  used on input line 126.
+Package luatex.def Info: images/hcmut.png  used on input line 127.
 (luatex.def)             Requested size: 23.28105pt x 23.51231pt.
-[92
+[100
 
 ] 
 enddocument/afterlastpage (AED): lastpage setting LastPage.
-runsystem(latexminted cleantemp  --timestamp 20261126024521 FAD58DE7366495DB4650
+runsystem(latexminted cleantemp  --timestamp 20261130121454 FAD58DE7366495DB4650
 CFEFAC2FCD61)...executed.
 (./main.aux)
  ***********
@@ -3031,18 +3087,18 @@ LaTeX2e <2025-06-01> patch level 1
 L3 programming layer <2025-07-19>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 99D742E0CF86004FDA2BFF9D43C7E676;32263.
+(rerunfilecheck)             Checksum: BDB5FE3FE59FDD5ADEFCA2107FC6C0A1;33081.
 )
 
 Here is how much of LuaTeX's memory you used:
- 50116 strings out of 470133
+ 50258 strings out of 470133
  156266,1977958 words of node,token memory allocated
- 1410 words of node memory still in use:
-   7 hlist, 2 vlist, 2 rule, 17 glue, 4 kern, 2 sub_mlist, 1 glyph, 219 attribut
-e, 83 glue_spec, 111 attribute_list, 2 write, 2 pdf_action nodes
-   avail lists: 1:8,2:3077,3:767,4:215,5:2321,6:203,7:8072,8:90,9:4690,10:28,11:
-352
- 76445 multiletter control sequences out of 65536+600000
+ 1409 words of node memory still in use:
+   7 hlist, 2 vlist, 2 rule, 16 glue, 4 kern, 2 sub_mlist, 1 glyph, 221 attribut
+e, 83 glue_spec, 112 attribute_list, 2 write, 2 pdf_action nodes
+   avail lists: 1:6,2:3083,3:768,4:215,5:2321,6:196,7:8075,8:92,9:4692,10:28,11:
+392
+ 76533 multiletter control sequences out of 65536+600000
  132 fonts using 31618775 bytes
  140i,18n,128p,1580b,1659s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <c:/texlive/2025/texmf-dist/fonts/opentype/public/lm/lmmono10-italic.otf><c:/tex
@@ -3063,10 +3119,10 @@ fonts/cm/cmr7.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr
 8.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb><c:/
 texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb><c:/texlive/202
 5/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb>
-Output written on main.pdf (99 pages, 3475594 bytes).
+Output written on main.pdf (107 pages, 3730838 bytes).
 
-PDF statistics: 1679 PDF objects out of 1728 (max. 8388607)
- 1501 compressed objects within 16 object streams
- 476 named destinations out of 1000 (max. 131072)
- 936 words of extra memory for PDF output out of 10000 (max. 100000000)
+PDF statistics: 1761 PDF objects out of 2073 (max. 8388607)
+ 1571 compressed objects within 16 object streams
+ 495 named destinations out of 1000 (max. 131072)
+ 952 words of extra memory for PDF output out of 10000 (max. 100000000)
 

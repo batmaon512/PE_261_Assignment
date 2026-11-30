@@ -20,6 +20,11 @@ chương trình có chạy hay không. Các câu hỏi nghiên cứu được x�
         cục bộ $T_{react}$ và vòng điều khiển từ xa $T_{loop}$?
   \item MMPP-2 anomaly storm làm thay đổi outcome, loss, latency và bottleneck so với
         nominal Poisson workload như thế nào?
+  \item Khi mở rộng sang thiết kế giai thừa đầy đủ \textbf{Full Factorial 72 tổ hợp}
+        ($2\text{ Workload} \times 3\,c_2 \times 4\,K_5 \times 3\text{ Cloud}$), mỗi yếu tố
+        chính và tương tác đóng góp bao nhiêu phần trăm phương sai (4-Way ANOVA) vào
+        goodput, $P(O_7)$, độ trễ và tỷ lệ hoàn tất \code{CMD}; đâu là cấu hình $(c_2,K_5)$
+        tối ưu toàn cục cho từng chế độ vận hành?
 \end{enumerate}
 
 Các câu hỏi này được trả lời bằng controlled experiments: tại mỗi nhóm factor, chỉ các
@@ -163,18 +168,19 @@ Factor 1 & $(c_2,\mu_2)=(1,25),(2,12.5),(4,6.25)$ & 3 & $(2,12.5)$ là baseline;
 Factor 2 & $K_5=2,4,8,16$ & 4 & $K_5=8$ là baseline. \\
 Factor 3 & Strong, Medium, Weak 4G & 3 & Medium là baseline; thay $(\mu_6,p_{66})$. \\
 Storm & MMPP-2 anomaly storm & 1 & Thay SENSOR arrival process và branch profile. \\
+Storm $\times$ Factor 1 & $(c_2,\mu_2)$ dưới Storm & 3 & Quét $(1,25),(2,12.5),(4,6.25)$ trên MMPP-2. \\
+Storm $\times$ Factor 2 & $K_5=2,4,8,16$ dưới Storm & 4 & Quét dung lượng $S_5$ trên MMPP-2. \\
+Storm $\times$ Factor 3 & Strong, Medium, Weak 4G dưới Storm & 3 & Đối chiếu suy hao Cloud trên MMPP-2. \\
+Full Factorial 72 & $2\times 3\times 4\times 3$ tổ hợp & 72 & Quét đồng thời $(W,c_2,K_5,\text{Cloud})$ để tính 4-Way ANOVA. \\
 \midrule
-\textbf{Tổng} & & \textbf{12} & Mỗi case chạy 5 replication mặc định. \\
+\textbf{Tổng} & & \textbf{94} & 72 cấu hình duy nhất ($\times 5$ rep $= 360$ lượt chạy). \\
 \bottomrule
 \end{tabular}
 \caption{Ma trận case được sinh bởi batch experiment runner.}
 \label{tab:phase2-experiment-matrix}
 \end{table}
 
-Với cấu hình mặc định, runner thực hiện $12\times5=60$ lượt mô phỏng. Các label
-\code{Nominal Baseline}, \code{c2=2}, \code{K5=8} và \code{medium\_4g} có cùng bộ
-tham số, được lặp lại như control nội bộ của từng biểu đồ. Chúng không được xem là bốn
-cấu hình độc lập khi tổng hợp kết luận.
+Với cấu hình mặc định, ma trận xuất ra 94 dòng: 22 lát cắt đặt tên riêng (12 dòng đơn yếu tố nominal và 10 dòng dưới tải bão MMPP-2) cùng đầy đủ 72 tổ hợp của lưới giai thừa 4 chiều ($W \in \{\text{Nominal}, \text{Storm}\}$, $c_2 \in \{1,2,4\}$ với $c_2\mu_2 = 25.0\;\text{s}^{-1}$, $K_5 \in \{2,4,8,16\}$ và ba chế độ Cloud Strong, Medium, Weak 4G). Do mọi lát cắt đơn yếu tố và Storm đều nằm trọn trong lưới 72 tổ hợp, cơ chế khử trùng lặp theo hash cấu hình giúp hệ thống chỉ phải thực thi chính xác $72 \times 5 = 360$ lượt mô phỏng độc lập mà vẫn đảm bảo 100\% tính đối chiếu chéo cho mọi biểu đồ.
 
 \section{Horizon, Replication, Seed và Khoảng Tin cậy}
 \label{sec:experiment-method}
@@ -251,8 +257,10 @@ Quy trình batch được cố định như sau:
         thầm đưa vào kết quả.
   \item Trích metric của replication, tính mean/standard deviation/CI 95\% theo từng
         case.
-  \item Ghi \code{experiments\_summary.json}, \code{experiments\_summary.csv} và các
-        plot Factor 1, Factor 2, Factor 3, nominal--storm vào thư mục output đã chọn.
+  \item Ghi \code{experiments\_summary.json}, các tệp bảng CSV (\code{experiments\_summary.csv},
+        \code{experiments\_factorial\_72.csv}, \code{experiments\_anova.csv}) cùng sáu biểu đồ
+        (Factor 1--3, nominal--storm, tương tác đa yếu tố và heatmap/4-Way ANOVA) vào thư
+        mục output đã chọn.
 \end{enumerate}
 
 Batch runner không ghi lại toàn bộ \code{summary.json} của từng replication vì gọi
@@ -278,3 +286,18 @@ Kết luận về bottleneck dựa trên nhiều dấu hiệu: utilization cao, 
 response time nhạy với tải. Một station chỉ là điểm hội tụ về topology không đủ để kết
 luận nó là bottleneck. Tương tự, kết luận về tính độc lập của $T_{react}$ với Cloud
 không được suy ra chỉ từ đường đi logic, vì CMD và SENSOR còn chia sẻ $S_5$.
+
+Để lượng hóa chính xác tầm quan trọng tương đối của từng yếu tố và tương tác bậc cao trên
+toàn bộ không gian thiết kế 72 tổ hợp, nghiên cứu bổ sung \textbf{Phân tích Phương sai
+4 Chiều cố định (4-Way Fixed-Effects ANOVA / Allocation of Variation)} \cite{jain1991} trên lưới cân
+bằng $2 \times 3 \times 4 \times 3 = 72$ ô với $r=5$ replication mỗi ô ($N = 360$,
+$\text{df}_{\text{Total}} = 359$, $\text{df}_{\text{Error}} = 72(r-1) = 288$). Tổng bình
+phương sai lệch toàn phần của mỗi metric được phân rã trực giao thành 15 hiệu ứng chính và
+tương tác trên tập $\mathcal{F}=\{W, c_2, K_5, \text{Cloud}\}$ cộng phần dư replication:
+\begin{equation}
+  SS_{\text{Total}} = \sum_{\emptyset \neq S \subseteq \mathcal{F}} SS_S + SS_{\text{Error}},
+  \qquad \text{\% var}_S = 100 \cdot \frac{SS_S}{SS_{\text{Total}}},
+  \qquad F_S = \frac{SS_S / \text{df}_S}{SS_{\text{Error}} / \text{df}_{\text{Error}}}.
+\end{equation}
+Các $SS_S$ được tính chính xác bằng công thức bao hàm--loại trừ trên các trung bình biên và
+kiểm tra bảo toàn trực giao tự động với dung sai tương đối $10^{-6}$ trước khi xuất bảng.

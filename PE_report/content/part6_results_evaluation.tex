@@ -11,7 +11,7 @@ Kết quả trong phần này được tổng hợp từ tệp \code{experiments
     \text{mean}\ \pm\ \text{half-width của CI 95\%}.
 \end{equation}
 
-Khoảng tin cậy 95\% dùng phân phối Student-$t$ với 4 bậc tự do ($t_{0.975,4} = 2.776$). Baseline cũng xuất hiện làm control trong mỗi nhóm yếu tố; các dòng control dùng chung cấu hình và cùng bộ seed/replication nên thể hiện cùng một mốc đối chiếu tái lập. Xác suất outcome $P(O_k)$ lấy tổng số tác vụ \code{SENSOR} đã sinh làm mẫu số, còn throughput và goodput có đơn vị job/s. Toàn bộ 60 lượt mô phỏng đều vượt cả ba kiểm tra \code{causality\_ok}, \code{conservation\_ok} và \code{state\_invariants\_ok}.
+Khoảng tin cậy 95\% dùng phân phối Student-$t$ với 4 bậc tự do ($t_{0.975,4} = 2.776$). Baseline và Storm control cũng xuất hiện trong từng nhóm yếu tố để đối chiếu trực tiếp; các dòng control dùng chung cấu hình và bộ seed/replication nên là cùng một mốc đo tái lập. Xác suất outcome $P(O_k)$ lấy tổng số tác vụ \code{SENSOR} đã sinh làm mẫu số, còn throughput và goodput có đơn vị job/s. Toàn bộ 360 lượt mô phỏng duy nhất (72 cấu hình Full Factorial $\times$ 5 replication; toàn bộ 22 lát cắt đặt tên ở các mục dưới đều được trích trực tiếp từ cùng 360 lượt chạy nhờ khử trùng lặp) đều vượt cả ba kiểm tra \code{causality\_ok}, \code{conservation\_ok} và \code{state\_invariants\_ok}.
 
 \section{Kết quả Cấu hình Baseline}
 \label{sec:baseline-results}
@@ -205,32 +205,153 @@ Khi chuyển sang Weak 4G, trạm $S_6$ tiệm cận bão hòa ($\rho_6 = 87.57\
 
 Dưới tải bão MMPP-2, tốc độ đến kỳ vọng tăng từ $5.0$ lên $9.0$~gói/s đồng thời tỷ lệ cần cảnh báo/can thiệp tăng mạnh trong pha bão. Dù throughput tuyệt đối tăng lên $7.235$ job/s, chất lượng dịch vụ sụt giảm nghiêm trọng: $P(O_7)$ giảm $25.63$ điểm phần trăm xuống $67.84\%$, mất gói tại hàng đợi chấp hành $S_5$ vọt lên $52.19\%$ (đẩy $P(O_2)$ lên $18.36\pm0.52\%$ và $P(O_3)$ lên $7.36\pm0.15\%$), p95 $T_{total}$ tăng gấp ba lần ($1.126 \to 3.398$~s) và tỷ lệ hoàn tất lệnh từ xa giảm từ $99.90\%$ xuống $83.07\%$. Kết quả này minh họa rõ lý do không thể dùng throughput đơn độc để kết luận hiệu năng dưới quá tải.
 
+\section{Phân tích Tương tác Đa yếu tố và Full Factorial 72 Tổ hợp}
+\label{sec:interaction-results}
+
+Để kiểm chứng chéo tương tác giữa các yếu tố cấu hình và tải bão MMPP-2 như đề xuất ở Phần~I, Bảng~\ref{tab:interaction-results} và Hình~\ref{fig:interaction-results} tổng hợp các lát cắt quét đồng thời $c_2 \times \text{Storm}$, $K_5 \times \text{Storm}$ và $\text{Cloud} \times \text{Storm}$ (đủ cả ba mức Strong, Medium và Weak 4G).
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{@{}L{3.2cm} r r r r r r@{}}
+        \toprule
+        \textbf{Kịch bản tương tác} & \textbf{Goodput} & $P(O_7)$ (\%) & $P(O_3)/P(O_5)$ (\%) & Loss $S_5$ (\%) & $E[T_{react}]$ (s) & \textbf{CMD (\%)} \\
+        \midrule
+        Storm $c_2=1$ ($\mu_2=25$) & $6.143\pm0.074$ & $67.78\pm0.50$ & $7.36$ / $0.01$ & $52.36\pm0.77$ & $0.976\pm0.014$ & $83.10\pm1.65$ \\
+        Storm $c_2=2$ ($\mu_2=12.5$) & $6.148\pm0.065$ & $67.84\pm0.59$ & $7.36$ / $0.01$ & $52.19\pm0.91$ & $0.996\pm0.014$ & $83.07\pm1.39$ \\
+        Storm $c_2=4$ ($\mu_2=6.25$) & $6.119\pm0.071$ & $67.51\pm0.48$ & $7.39$ / $0.01$ & $52.19\pm0.90$ & $1.049\pm0.018$ & $83.12\pm1.13$ \\
+        \midrule
+        Storm $K_5=2$ & $6.449\pm0.083$ & $71.15\pm0.45$ & $1.07$ / $0.01$ & $60.74\pm0.62$ & $0.484\pm0.010$ & $72.17\pm1.23$ \\
+        Storm $K_5=4$ & $6.348\pm0.074$ & $70.04\pm0.51$ & $3.47$ / $0.01$ & $56.34\pm0.71$ & $0.655\pm0.013$ & $80.03\pm0.98$ \\
+        Storm $K_5=8$ & $6.148\pm0.065$ & $67.84\pm0.59$ & $7.36$ / $0.01$ & $52.19\pm0.91$ & $0.996\pm0.014$ & $83.07\pm1.39$ \\
+        Storm $K_5=16$ & $6.063\pm0.064$ & $66.90\pm0.52$ & $10.33$ / $0.01$ & $46.78\pm1.15$ & $1.745\pm0.027$ & $84.97\pm0.83$ \\
+        \midrule
+        Storm + Strong 4G & $6.145\pm0.067$ & $67.80\pm0.55$ & $7.39$ / $0.00$ & $52.26\pm0.77$ & $0.994\pm0.015$ & $82.94\pm0.92$ \\
+        Storm + Medium 4G & $6.148\pm0.065$ & $67.84\pm0.59$ & $7.36$ / $0.01$ & $52.19\pm0.91$ & $0.996\pm0.014$ & $83.07\pm1.39$ \\
+        Storm + Weak 4G & $1.245\pm0.236$ & $13.76\pm2.81$ & $7.29$ / $54.46$ & $55.57\pm1.17$ & $0.644\pm0.030$ & $18.56\pm3.63$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Kết quả tương tác đa yếu tố dưới tải bão MMPP-2 ($H = 10000\;\text{s}$, 5 replication).}
+    \label{tab:interaction-results}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{../TN01-02_apps/output/experiments/plots/interaction_storm_factors.png}
+    \caption{Tương tác giữa ba yếu tố cấu hình ($c_2$, $K_5$ và Cloud) với hai chế độ tải Nominal và Storm MMPP-2.}
+    \label{fig:interaction-results}
+\end{figure}
+
+Ba hiệu ứng tương tác phi tuyến nổi bật xuất hiện ngay trên các lát cắt trên:
+\begin{itemize}
+    \item \textbf{Tương tác $c_2 \times \text{Storm}$:} Ngay cả khi tải tăng lên $\rho_2 \approx 33.85\%$ dưới bão, phân bổ tập trung $(c_2=1, \mu_2=25.0)$ vẫn đạt $E[T_{total}] = 0.788\;\text{s}$ và $E[r_2] = 163.8\;\text{ms}$ thấp nhất (so với $0.812\;\text{s}$ ở $c_2=2$ và $0.872\;\text{s}$ ở $c_2=4$), đồng thời giữ tỷ lệ rớt tại $S_2$ thấp hơn ($1.44\%$ so với $1.81\%$ ở $c_2=4$).
+    \item \textbf{Hiệu ứng Bufferbloat đảo chiều ở $K_5 \times \text{Storm}$:} Trái ngược với tải nominal (nơi $K_5 \ge 8$ tốt nhất), dưới bão MMPP-2 việc nới rộng $K_5$ từ $2 \to 16$ làm \textbf{Goodput giảm từ $6.449$ xuống $6.063\;\text{job/s}$} và $P(O_7)$ giảm từ $71.15\%$ xuống $66.90\%$. Khi $S_5$ thiếu hụt năng lực phục vụ ($\mu_5 = 2.5\;\text{s}^{-1}$), hàng đợi sâu giữ gói chờ quá ngưỡng $T_v=1.5\;\text{s}$, đẩy tỷ lệ leo thang $P(O_3)$ tăng gần 10 lần (từ $1.07\%$ lên $10.33\%$) và đánh đổi trực tiếp vào goodput cảm biến.
+    \item \textbf{Sụp đổ cộng hưởng ở $\text{Weak 4G} \times \text{Storm}$:} Trong khi \code{Strong 4G} và \code{Medium 4G} dưới bão đạt kết quả gần như tương đương ($P(O_7) \approx 67.8\%$, $\rho_6$ lần lượt $19.57\%$ và $40.78\%$), chuyển sang \code{Weak 4G} đẩy $S_6$ chạm ngưỡng bão hòa ($\rho_6 = 97.97 \pm 0.43\%$), khiến tỷ lệ hủy Cloud $P(O_5)$ bùng phát lên $54.46 \pm 2.57\%$, $P(O_7)$ tụt xuống $13.76\%$ (Goodput $1.245\;\text{job/s}$) và tỷ lệ hoàn tất \code{CMD} chỉ còn $18.56\%$.
+\end{itemize}
+
+\subsection{Phân tích Phương sai 4 Chiều (4-Way ANOVA)}
+\label{sec:anova-4way-results}
+
+Từ trọn bộ $2\times 3\times 4\times 3 = 72$ cấu hình duy nhất ($N = 360$ lượt chạy ở $H=10000\;\text{s}$, $\text{df}_{\text{Error}}=288$), Bảng~\ref{tab:anova-4way} và Hình~\ref{fig:factorial-anova-heatmap} trình bày tỷ lệ phần trăm đóng góp phương sai (\code{experiments\_anova.csv}) của từng yếu tố và tương tác cho bảy chỉ số hiệu năng trọng tâm.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{2.8pt}
+    \begin{tabular}{@{}L{2.3cm} r r r r r r r r r@{}}
+        \toprule
+        \textbf{Metric} & $W$ & \textbf{Cloud} & $K_5$ & $c_2$ & $W\!\times\!\text{Cl}$ & $W\!\times\!K_5$ & $K_5\!\times\!\text{Cl}$ & \textbf{Khác} & \textbf{Error} \\
+        \midrule
+        Goodput         & $0.06$  & $57.89$ & $0.41$  & $0.00$ & $40.88$ & $0.40$  & $0.08$ & $0.06$ & $0.23$ \\
+        $P(O_7)$        & $54.02$ & $29.69$ & $0.19$  & $0.00$ & $15.75$ & $0.18$  & $0.04$ & $0.02$ & $0.11$ \\
+        $E[T_{react}]$  & $14.12$ & $6.51$  & $37.32$ & $1.41$ & $5.68$  & $23.37$ & $5.87$ & $5.48$ & $0.25$ \\
+        $E[T_{total}]$  & $14.01$ & $77.26$ & $3.75$  & $0.72$ & $0.06$  & $2.91$  & $0.52$ & $0.66$ & $0.11$ \\
+        $E[T_{loop}]$   & $12.94$ & $46.04$ & $20.32$ & $0.00$ & $0.73$  & $11.54$ & $3.99$ & $3.97$ & $0.46$ \\
+        Loss $S_5$      & $96.57$ & $0.05$  & $2.95$  & $0.00$ & $0.07$  & $0.31$  & $0.00$ & $0.00$ & $0.04$ \\
+        CMD success     & $35.10$ & $45.53$ & $1.64$  & $0.00$ & $16.10$ & $0.18$  & $0.80$ & $0.42$ & $0.23$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Phân bổ phương sai 4-Way ANOVA (\% trên $SS_{\text{Total}}$, $N=360$, $\text{df}_{\text{Error}}=288$). Cột ``Khác'' gộp các tương tác bậc 2--4 còn lại (chủ yếu là $W\!\times\!K_5\!\times\!\text{Cloud}$).}
+    \label{tab:anova-4way}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{../TN01-02_apps/output/experiments/plots/factorial_anova_heatmap.png}
+    \caption{Heatmap $P(O_7)$ trung bình theo $c_2$ trên 6 chế độ vận hành $\times$ 4 mức $K_5$ (trái) và phân bổ phương sai 4-Way ANOVA trên toàn bộ 72 tổ hợp (phải).}
+    \label{fig:factorial-anova-heatmap}
+\end{figure}
+
+Phân tích phương sai 4 chiều cho thấy sự phân tách vai trò rõ rệt và mức nhiễu replication cực thấp ($\text{Error} \le 0.46\%$ trên cả 7 chỉ số):
+\begin{itemize}
+    \item \textbf{Goodput, $P(O_7)$ và tỷ lệ CMD bị chi phối bởi $W$, Cloud và $W\times\text{Cloud}$:} Riêng bộ ba này giải thích $98.83\%$ phương sai của Goodput (Cloud $57.89\%$, $W\times\text{Cloud}$ $40.88\%$, $F=25901.8$), $99.46\%$ phương sai của $P(O_7)$ ($W$ $54.02\%$, Cloud $29.69\%$, $W\times\text{Cloud}$ $15.75\%$) và $96.73\%$ phương sai của \code{CMD success}. Trong khi đó, tác động của $c_2$ lên các chỉ số thông lượng và hoàn tất bằng $0.00\%$ ($F < 0.03$) do $c_2\mu_2$ cố định.
+    \item \textbf{Độ trễ cục bộ $E[T_{react}]$ do $K_5$ và tương tác bão quyết định:} $K_5$ đóng góp $37.32\%$ ($F=14232.3$) và tương tác $W\times K_5$ đóng góp $23.37\%$ ($F=8914.4$), lớn hơn chính tác động trực tiếp của $W$ ($14.12\%$). Đáng chú ý, hiệu ứng gián tiếp của Cloud ($6.51\%$), $K_5\times\text{Cloud}$ ($5.87\%$) và tương tác bậc ba $W\times K_5\times\text{Cloud}$ ($5.42\%$, nằm trong cột ``Khác'') xuất hiện rõ vì dưới \code{Storm + Weak 4G}, $S_6$ hủy bớt lệnh CMD trước khi chúng xuống cạnh tranh $S_5$. Yếu tố $c_2$ tuy không ảnh hưởng goodput nhưng giải thích $1.41\%$ phương sai $E[T_{react}]$ ($F=806.0$) và $0.72\%$ phương sai $E[T_{total}]$ ($F=977.2$).
+    \item \textbf{$E[T_{total}]$ thuộc về Cloud ($77.26\%$), còn Loss $S_5$ thuộc về Workload ($96.57\%$):} Hơn ba phần tư phương sai độ trễ End-to-End bắt nguồn từ kênh truyền $S_6$, còn $96.57\%$ biến thiên mất gói tại $S_5$ đến từ việc có hay không tải bão MMPP-2 ($K_5$ đóng góp $2.95\%$).
+    \item \textbf{Suy giảm nghiêm trọng khi tăng $K_5$ dưới \code{Storm + Weak 4G}:} Heatmap trên Hình~\ref{fig:factorial-anova-heatmap} cho thấy ở chế độ \code{Storm | Weak 4G}, việc tăng $K_5$ từ $2 \to 4 \to 8 \to 16$ làm $P(O_7)$ trung bình tụt hơn một nửa: từ $19.28\% \to 16.77\% \to 13.82\% \to 9.65\%$, do giữ quá nhiều gói tồn đọng tại $S_5$ làm tăng chuyển tiếp thất bại/timeout đổ dồn lên kênh $S_6$ đã bão hòa.
+\end{itemize}
+
+\subsection{Cấu hình Tối ưu Toàn cục theo 6 Chế độ Vận hành}
+\label{sec:global-optimum-72}
+
+Quét toàn bộ 12 tổ hợp nội tại $(c_2, K_5)$ trong mỗi chế độ $(W, \text{Cloud})$ của ma trận 72 cấu hình thu được Bảng~\ref{tab:global-optimum-72}.
+
+\begin{table}[htbp]
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{2.5pt}
+    \begin{tabular}{@{}L{2.35cm} c r r r r r L{1.85cm}@{}}
+        \toprule
+        \textbf{Chế độ $(W,\text{Cl})$} & \textbf{Tối ưu} & \textbf{Goodput} & $P(O_7)$ (\%) & $E[T_{react}]$ & $E[T_{total}]$ & \textbf{CMD (\%)} & \textbf{Kém nhất} \\
+        \midrule
+        Nominal | Strong & $(2, 4)$  & $4.678\pm0.017$ & $93.54\pm0.14$ & $0.600\pm0.020$ & $0.309\pm0.004$ & $97.88\pm0.47$ & $(2,2)$: $93.16\%$ \\
+        Nominal | Medium & $(1, 4)$  & $4.678\pm0.020$ & $93.53\pm0.13$ & $0.567\pm0.018$ & $0.387\pm0.004$ & $97.77\pm0.24$ & $(4,2)$: $93.14\%$ \\
+        Nominal | Weak   & $(2, 2)$  & $4.276\pm0.017$ & $85.49\pm0.55$ & $0.494\pm0.012$ & $1.232\pm0.026$ & $75.06\pm1.05$ & $(1,16)$: $84.64\%$ \\
+        \midrule
+        Storm | Strong   & $(2, 2)$  & $6.444\pm0.083$ & $71.10\pm0.52$ & $0.483\pm0.008$ & $0.421\pm0.004$ & $72.22\pm1.02$ & $(4,16)$: $66.60\%$ \\
+        Storm | Medium   & $(2, 2)$  & $6.449\pm0.083$ & $71.15\pm0.45$ & $0.484\pm0.010$ & $0.565\pm0.007$ & $72.17\pm1.23$ & $(4,16)$: $66.58\%$ \\
+        Storm | Weak     & $(4, 2)$  & $1.779\pm0.247$ & $19.65\pm3.04$ & $0.502\pm0.010$ & $1.667\pm0.024$ & $24.17\pm3.24$ & $(2,16)$: $9.38\%$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Cấu hình $(c_2, K_5)$ tối ưu theo $P(O_7)$ và cấu hình kém nhất trong 6 chế độ vận hành (từ \code{experiments\_factorial\_72.csv}, $H = 10000\;\text{s}$).}
+    \label{tab:global-optimum-72}
+\end{table}
+
+So sánh toàn không gian 72 tổ hợp rút ra hai quy luật chọn cấu hình nhất quán:
+\begin{enumerate}
+    \item \textbf{$c_2 = 1$ thống trị toàn cục về độ trễ:} Xét toàn bộ 24 lát cắt $(W, K_5, \text{Cloud})$, phương án tập trung một worker tốc độ cao $(c_2=1, \mu_2=25.0)$ đạt $E[T_{total}]$ thấp nhất trong \textbf{24/24 lát cắt}, trong khi các mức $P(O_7)$ giữa $c_2=1$ và $c_2=2$ chồng lấp trong sai số thống kê (ví dụ ở \code{Storm | Medium 4G}, $(1,2)$ đạt $71.09\pm0.44\%$ với $E[T_{total}]=0.538\;\text{s}$ so với $71.15\pm0.45\%$ và $0.565\;\text{s}$ của $(2,2)$).
+    \item \textbf{$K_5$ tối ưu dịch chuyển ngược chiều khi chuyển từ Nominal sang Storm hoặc Weak 4G:} Ở \code{Nominal | Strong/Medium 4G}, nếu ưu tiên cả lệnh điều khiển \code{CMD} ($\ge 99.9\%$), cấu hình $(c_2=1, K_5=8)$ vẫn đạt $P(O_7) \approx 93.46\%$ gần như tương đương đỉnh $(1,4)$ ($93.53\%$). Ngược lại, dưới \code{Storm | Strong/Medium 4G}, $K_5=2$ cho \code{SENSOR} $P(O_7)$ cao nhất ($71.10\text{--}71.15\%$, $E[T_{react}] < 0.49\;\text{s}$) còn $K_5=4$ cân bằng ở mức $P(O_7) \approx 70.0\%$ và \code{CMD} $80.0\%$; $K_5=16$ bị chi phối hoàn toàn về cảm biến. Đặc biệt ở \code{Storm | Weak 4G}, $K_5=2$ đồng thời tối ưu \textbf{cả} $P(O_7)$ lẫn tỷ lệ hoàn tất \code{CMD} ($24.17\%$ so với $12.59\%$ tại $(2,16)$).
+\end{enumerate}
+
 \section{Đánh giá Các Giả thuyết Ban đầu}
 \label{sec:hypothesis-evaluation}
 
 \begin{enumerate}
     \item \textbf{$S_3$ là bottleneck chính: bị bác bỏ ở baseline.} $\rho_3 \approx 13.10\%$ thấp hơn nhiều so với $\rho_5 \approx 44.60\%$; dưới bão MMPP-2, $\rho_3$ chỉ tăng lên $18.02\%$ trong khi $\rho_5$ lên tới $64.06\%$ và loss $S_5$ vượt $52\%$.
-    \item \textbf{Phân bổ worker AI dưới phần cứng cố định ($c_2\mu_2=25$): xác nhận giả thuyết phản trực giác của Phần~I.} Không phải cứ tăng $c_2$ là tốt hơn: vì tổng năng lực giữ nguyên $25\;\text{s}^{-1}$ và tải tại $S_2$ nhẹ ($\rho_2 \approx 19\%$), phương án một server tốc độ cao $(c_2=1, \mu_2=25.0)$ đạt $E[T_{total}]$ và $E[T_{react}]$ tốt nhất; tách thành $c_2=4$ làm $E[r_2]$ tăng hơn ba lần dù $\overline{L}_{q,2}$ giảm về gần 0.
-    \item \textbf{$K_5$ tạo trade-off loss--delay: được ủng hộ.} Bộ đệm nhỏ ($K_5=2$) làm loss $S_5$ tăng lên $10.72\%$ và từ chối $12.1\%$ lệnh \code{CMD}; $K_5=8$ gần như triệt tiêu mất gói ($0.043\%$) mà vẫn giữ goodput và độ trễ ổn định.
-    \item \textbf{Cloud chủ yếu tác động vòng điều khiển từ xa: được ủng hộ.} Weak 4G đẩy $\rho_6 \approx 87.57\%$, làm $E[T_{loop}]$ tăng $80.7\%$ và $P(O_5)$ tăng lên $8.90\%$, trong khi $E[T_{react}]$ giữ ổn định quanh $0.625\text{--}0.643$~s (chỉ giảm nhẹ gián tiếp do ít lệnh CMD xuống tranh chấp $S_5$).
-    \item \textbf{Storm làm lộ bottleneck chấp hành: được ủng hộ.} Loss $S_5$ tăng vọt lên $52.19\%$ và $O_2$ chiếm $18.36\%$ tổng lượng gói cảm biến, trong khi $S_2$ chỉ mất $1.52\%$.
+    \item \textbf{Phân bổ worker AI dưới phần cứng cố định ($c_2\mu_2=25$): xác nhận giả thuyết phản trực giác của Phần~I trên cả 72 tổ hợp.} Không phải cứ tăng $c_2$ là tốt hơn: 4-Way ANOVA khẳng định $c_2$ đóng góp $0.00\%$ phương sai vào Goodput/$P(O_7)$, trong khi cấu hình tập trung $(c_2=1, \mu_2=25.0)$ đạt $E[T_{total}]$ thấp nhất ở $24/24$ lát cắt $(W, K_5, \text{Cloud})$.
+    \item \textbf{$K_5$ tạo trade-off loss--delay phụ thuộc chế độ tải: được ủng hộ.} Ở nominal, $K_5=8$ giảm loss $S_5$ từ $10.72\%$ xuống $0.043\%$ và nâng \code{CMD} lên $99.90\%$; nhưng 4-Way ANOVA chỉ ra tương tác $W \times K_5$ chiếm tới $23.37\%$ phương sai $E[T_{react}]$ và khiến $K_5=16$ gây bufferbloat nặng dưới bão ($P(O_3)=10.33\%$).
+    \item \textbf{Cloud chi phối $E[T_{total}]$ và vòng điều khiển từ xa: được ủng hộ và định lượng.} 4-Way ANOVA chứng minh Cloud giải thích $77.26\%$ phương sai $E[T_{total}]$, $57.89\%$ phương sai Goodput và $46.04\%$ phương sai $E[T_{loop}]$, trong khi $E[T_{react}]$ dưới tải nominal giữ ổn định quanh mốc $0.625\text{--}0.643$~s.
+    \item \textbf{Storm và tương tác $W \times \text{Cloud}$ là nguồn biến thiên chủ đạo trên $P(O_7)$ và loss $S_5$: được ủng hộ.} Workload $W$ giải thích $96.57\%$ phương sai loss $S_5$ và $54.02\%$ phương sai $P(O_7)$; tương tác $W \times \text{Cloud}$ chiếm thêm $40.88\%$ phương sai Goodput và đẩy \code{Storm + Weak 4G} xuống ngưỡng sụp đổ ($P(O_7)=9.65\%$ nếu giữ $K_5=16$).
 \end{enumerate}
 
 \section{Thảo luận và Khuyến nghị Cấu hình}
 \label{sec:discussion-recommendations}
 
-Với nominal workload, cấu hình $(c_2=1, \mu_2=25.0)$ hoặc $(c_2=2, \mu_2=12.5)$ kết hợp $K_5=8$ và Medium 4G vận hành rất cân bằng: khi Edge AI không cần xử lý song song bắt buộc ở phần cứng, giữ một tiến trình inference tốc độ cao ($c_2=1, \mu_2=25.0$) giúp giảm độ trễ End-to-End trung bình xuống mức tối ưu ($0.395\;\text{s}$) mà vẫn đảm bảo $0\%$ mất gói tại $S_2$. Với $K_5$, mức $8$ là điểm chọn tối ưu cho tải nominal.
-
-Trong kịch bản Weak 4G, cần ưu tiên cải thiện băng thông/độ tin cậy tại $S_6$ do $\rho_6 \approx 87.6\%$ kéo theo $P(O_5)$ tăng mạnh. Trong kịch bản bão sự kiện MMPP-2, việc tăng dung lượng hàng đợi $K_5$ không giải quyết được độ thiếu hụt năng lực phục vụ tại $S_5$; giải pháp căn cơ là nâng năng lực chấp hành $c_5\mu_5$, bổ sung cơ chế admission control hoặc áp dụng kỷ luật hàng đợi ưu tiên cho các tác vụ khẩn cấp (lưu ý đây là định hướng thực nghiệm mở rộng tiếp theo, chưa chạy quét trong bộ batch hiện tại).
+Dựa trên kết quả toàn bộ lưới 72 cấu hình, khuyến nghị triển khai thực tế tách rõ theo điều kiện vận hành:
+\begin{itemize}
+    \item \textbf{Tải Nominal và kết nối Strong/Medium 4G:} Chọn $(c_2=1, \mu_2=25.0)$ cùng $K_5=8$ (hoặc $K_5=4$ nếu chỉ ưu tiên cảm biến biên). Khi không bắt buộc xử lý song song ở mức phần cứng, một tiến trình Edge AI tốc độ cao giúp tối ưu $E[T_{total}]$ ($0.395\;\text{s}$ tại $K_5=8$) trong khi $K_5=8$ giữ tỷ lệ hoàn tất \code{CMD} đạt $99.9\%$.
+    \item \textbf{Dưới bão sự kiện MMPP-2:} Không nới rộng $K_5$ lên $16$ để ``chứa thêm'' gói tin vì hàng đợi sâu làm tăng vượt hạn $T_v=1.5\;\text{s}$ và hạ goodput cảm biến. Nếu dùng cấu hình cố định phải chịu được bão trên đường truyền 4G ổn định, $(c_2=1, K_5=2\text{--}4)$ là vùng vận hành hợp lý nhất trước khi bổ sung giải pháp nâng năng lực chấp hành $c_5\mu_5$ hoặc hàng đợi ưu tiên (định hướng mở rộng tiếp theo, chưa chạy quét trong bộ 72 cấu hình hiện tại).
+    \item \textbf{Khi kênh Cloud suy giảm sang Weak 4G:} Cả Nominal lẫn Storm đều cho thấy $K_5=2$ (kết hợp $c_2=1$) hạn chế tối đa tắc nghẽn lan truyền lên $S_6$, đặc biệt cứu vãn gần gấp đôi $P(O_7)$ dưới \code{Storm + Weak 4G} ($19.17\text{--}19.65\%$ ở $K_5=2$ so với $9.38\text{--}9.65\%$ ở $K_5=16$); tuy nhiên giải pháp gốc vẫn là nâng băng thông/độ tin cậy $S_6$ do $\rho_6$ chạm $87.6\text{--}98.0\%$.
+\end{itemize}
 
 \section{Hạn chế và Nguy cơ đối với Tính Hợp lệ}
 \label{sec:threats-to-validity}
 
 \begin{itemize}
-    \item Dù horizon đã được nâng lên $H=10000$~s giúp CI rất hẹp trên hầu hết chỉ số, bộ thí nghiệm hiện vẫn khởi đầu từ hệ thống rỗng (không loại bỏ pha quá độ warm-up) và chỉ dùng 5 replication; trên cấu hình bão hoặc mất gói hiếm ($O_2$ ở baseline), phương sai mẫu vẫn còn tồn tại.
-    \item Batch runner chỉ aggregate một tập con đại diện trong \code{node\_stats}; nếu cần lập kế hoạch dung lượng cho toàn bộ 6 trạm dưới chế độ bão, cần trích xuất đầy đủ $\overline{L}_{q,i}$ và phân vị đáp ứng của tất cả trạm từ \code{summary.json}.
-    \item So sánh giữa các level dựa trên quan sát khoảng tin cậy 95\% chồng lấp/không chồng lấp trên cùng chuỗi số giả ngẫu nhiên (common random numbers), chưa áp dụng kiểm định paired-$t$ hay ANOVA tường minh.
+    \item Dù horizon $H=10000$~s và 4-Way ANOVA cho thấy nhiễu replication rất nhỏ ($\text{Error} \le 0.46\%$), các lượt mô phỏng vẫn khởi đầu từ hệ thống rỗng (chưa loại bỏ pha quá độ warm-up) và mới chạy 5 replication mỗi ô; trên trạng thái bão hòa sát biên (\code{Storm + Weak 4G}), phương sai giữa các lượt vẫn lớn hơn rõ rệt ($P(O_7)$ CI $\pm 2.8\text{--}3.0\%$).
+    \item Batch runner mới aggregate tập con đại diện trong \code{node\_stats}; nếu cần lập kế hoạch dung lượng chi tiết cho toàn bộ 6 trạm dưới chế độ bão, cần trích xuất đầy đủ $\overline{L}_{q,i}$ và phân vị đáp ứng của tất cả trạm từ \code{summary.json}.
+    \item Phân tích 4-Way ANOVA cố định đã lượng hóa trực giao đóng góp phương sai cho toàn bộ 72 tổ hợp bằng common random numbers, nhưng giả định phương sai đồng nhất (homoscedasticity) bị nới lỏng khi kết hợp trạng thái ổn định với trạng thái bão hòa \code{Storm + Weak 4G}; do đó luôn đọc song song từng ô qua khoảng tin cậy 95\% Student-$t$ nội bộ.
     \item Các phân phối mũ, xác suất rẽ nhánh và tham số bão MMPP-2 là mô hình giả định chuẩn hóa cho mục đích thiết kế, chưa được hiệu chỉnh (calibration) trực tiếp từ log phần cứng IoT ngoài vườn thật.
-    \item Với bộ đệm rất nhỏ ($K_5=2$), độ trễ trung bình chịu ảnh hưởng của survivor/selection bias vì chỉ đo trên các gói được tiếp nhận thành công; do đó luôn phải đọc song song loss và latency.
+    \item Với bộ đệm nhỏ ($K_5=2$), độ trễ trung bình chịu ảnh hưởng của survivor/selection bias vì chỉ đo trên các gói được tiếp nhận thành công; do đó luôn phải đọc song song loss, $P(O_7)$ và latency.
     \item Trường $p_{54}$ được giữ trong schema JSON để tương thích ngược nhưng không lấy mẫu trực tiếp ở $S_5$; hành vi leo thang hoàn toàn do giới hạn $(r_v, T_v)$ điều khiển.
 \end{itemize}

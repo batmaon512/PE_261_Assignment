@@ -3,6 +3,11 @@
   "replications": 5,
   "unique_configs": 72,
   "unique_runs": 360,
+  "workers": 12,
+  "wall_time_sec": 2308.483,
+  "wall_time_min": 38.47,
+  "sim_wall_time_sec": 2307.113,
+  "cumulative_cpu_time_sec": 27463.401,
   "results": [
     {
       "scenario": "baseline",
@@ -10,6 +15,12 @@
       "param_value": "baseline",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 40.5,
+        "sum": 202.501,
+        "min": 39.688,
+        "max": 41.343
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -187,6 +198,12 @@
       "param_value": 1,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 40.575,
+        "sum": 202.875,
+        "min": 39.656,
+        "max": 41.094
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -364,6 +381,12 @@
       "param_value": 2,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 40.5,
+        "sum": 202.501,
+        "min": 39.688,
+        "max": 41.343
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -541,6 +564,12 @@
       "param_value": 4,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 37.816,
+        "sum": 189.082,
+        "min": 35.102,
+        "max": 40.826
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -718,6 +747,12 @@
       "param_value": 2,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 36.072,
+        "sum": 180.358,
+        "min": 34.465,
+        "max": 37.863
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -895,6 +930,12 @@
       "param_value": 4,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 45.904,
+        "sum": 229.52,
+        "min": 36.241,
+        "max": 78.896
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -1072,6 +1113,12 @@
       "param_value": 8,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 40.5,
+        "sum": 202.501,
+        "min": 39.688,
+        "max": 41.343
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -1249,6 +1296,12 @@
       "param_value": 16,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 79.393,
+        "sum": 396.967,
+        "min": 78.343,
+        "max": 80.181
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -1426,6 +1479,12 @@
       "param_value": "strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 79.011,
+        "sum": 395.053,
+        "min": 78.624,
+        "max": 79.27
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -1603,6 +1662,12 @@
       "param_value": "medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 40.5,
+        "sum": 202.501,
+        "min": 39.688,
+        "max": 41.343
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -1780,6 +1845,12 @@
       "param_value": "weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 83.071,
+        "sum": 415.356,
+        "min": 82.793,
+        "max": 83.228
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -1957,6 +2028,12 @@
       "param_value": "storm",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 108.88,
+        "sum": 544.401,
+        "min": 107.751,
+        "max": 110.22
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -2134,6 +2211,12 @@
       "param_value": 1,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 88.988,
+        "sum": 444.94,
+        "min": 60.947,
+        "max": 108.331
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -2311,6 +2394,12 @@
       "param_value": 2,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 108.88,
+        "sum": 544.401,
+        "min": 107.751,
+        "max": 110.22
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -2488,6 +2577,12 @@
       "param_value": 4,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 57.562,
+        "sum": 287.808,
+        "min": 53.958,
+        "max": 62.354
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -2665,6 +2760,12 @@
       "param_value": 2,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 53.183,
+        "sum": 265.915,
+        "min": 52.537,
+        "max": 54.143
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -2842,6 +2943,12 @@
       "param_value": 4,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 56.38,
+        "sum": 281.899,
+        "min": 55.247,
+        "max": 58.675
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -3019,6 +3126,12 @@
       "param_value": 8,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 108.88,
+        "sum": 544.401,
+        "min": 107.751,
+        "max": 110.22
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -3196,6 +3309,12 @@
       "param_value": 16,
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 62.623,
+        "sum": 313.115,
+        "min": 60.734,
+        "max": 63.535
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -3373,6 +3492,12 @@
       "param_value": "strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 59.112,
+        "sum": 295.559,
+        "min": 57.373,
+        "max": 61.873
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -3550,6 +3675,12 @@
       "param_value": "medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 108.88,
+        "sum": 544.401,
+        "min": 107.751,
+        "max": 110.22
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -3727,6 +3858,12 @@
       "param_value": "weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 64.857,
+        "sum": 324.283,
+        "min": 54.718,
+        "max": 69.606
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -3904,6 +4041,12 @@
       "param_value": "nominal_c1_k2_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 36.441,
+        "sum": 182.206,
+        "min": 30.491,
+        "max": 58.787
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -4090,6 +4233,12 @@
       "param_value": "nominal_c1_k2_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 61.177,
+        "sum": 305.887,
+        "min": 60.097,
+        "max": 63.301
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -4276,6 +4425,12 @@
       "param_value": "nominal_c1_k2_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 67.719,
+        "sum": 338.597,
+        "min": 65.155,
+        "max": 70.006
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -4462,6 +4617,12 @@
       "param_value": "nominal_c1_k4_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 67.412,
+        "sum": 337.059,
+        "min": 67.001,
+        "max": 67.822
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -4648,6 +4809,12 @@
       "param_value": "nominal_c1_k4_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 68.433,
+        "sum": 342.164,
+        "min": 67.798,
+        "max": 68.81
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -4834,6 +5001,12 @@
       "param_value": "nominal_c1_k4_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 69.466,
+        "sum": 347.329,
+        "min": 69.143,
+        "max": 69.998
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -5020,6 +5193,12 @@
       "param_value": "nominal_c1_k8_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 67.26,
+        "sum": 336.299,
+        "min": 66.89,
+        "max": 67.725
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -5206,6 +5385,12 @@
       "param_value": "nominal_c1_k8_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 40.575,
+        "sum": 202.875,
+        "min": 39.656,
+        "max": 41.094
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -5392,6 +5577,12 @@
       "param_value": "nominal_c1_k8_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 70.4,
+        "sum": 351.998,
+        "min": 70.205,
+        "max": 71.03
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -5578,6 +5769,12 @@
       "param_value": "nominal_c1_k16_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 68.38,
+        "sum": 341.901,
+        "min": 67.867,
+        "max": 68.776
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -5764,6 +5961,12 @@
       "param_value": "nominal_c1_k16_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 68.902,
+        "sum": 344.512,
+        "min": 67.899,
+        "max": 69.804
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -5950,6 +6153,12 @@
       "param_value": "nominal_c1_k16_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 70.043,
+        "sum": 350.217,
+        "min": 69.329,
+        "max": 70.556
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -6136,6 +6345,12 @@
       "param_value": "nominal_c2_k2_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 67.139,
+        "sum": 335.693,
+        "min": 66.959,
+        "max": 67.35
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -6322,6 +6537,12 @@
       "param_value": "nominal_c2_k2_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 36.072,
+        "sum": 180.358,
+        "min": 34.465,
+        "max": 37.863
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -6508,6 +6729,12 @@
       "param_value": "nominal_c2_k2_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 68.855,
+        "sum": 344.273,
+        "min": 68.633,
+        "max": 69.156
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -6694,6 +6921,12 @@
       "param_value": "nominal_c2_k4_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 67.402,
+        "sum": 337.011,
+        "min": 67.004,
+        "max": 67.618
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -6880,6 +7113,12 @@
       "param_value": "nominal_c2_k4_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 45.904,
+        "sum": 229.52,
+        "min": 36.241,
+        "max": 78.896
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -7066,6 +7305,12 @@
       "param_value": "nominal_c2_k4_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 70.249,
+        "sum": 351.243,
+        "min": 69.786,
+        "max": 70.645
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -7252,6 +7497,12 @@
       "param_value": "nominal_c2_k8_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 79.011,
+        "sum": 395.053,
+        "min": 78.624,
+        "max": 79.27
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -7438,6 +7689,12 @@
       "param_value": "nominal_c2_k8_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 40.5,
+        "sum": 202.501,
+        "min": 39.688,
+        "max": 41.343
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -7624,6 +7881,12 @@
       "param_value": "nominal_c2_k8_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 83.071,
+        "sum": 415.356,
+        "min": 82.793,
+        "max": 83.228
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -7810,6 +8073,12 @@
       "param_value": "nominal_c2_k16_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 68.457,
+        "sum": 342.287,
+        "min": 67.668,
+        "max": 69.385
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -7996,6 +8265,12 @@
       "param_value": "nominal_c2_k16_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 79.393,
+        "sum": 396.967,
+        "min": 78.343,
+        "max": 80.181
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -8182,6 +8457,12 @@
       "param_value": "nominal_c2_k16_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 68.704,
+        "sum": 343.518,
+        "min": 58.654,
+        "max": 71.773
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -8368,6 +8649,12 @@
       "param_value": "nominal_c4_k2_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 55.749,
+        "sum": 278.744,
+        "min": 54.983,
+        "max": 56.827
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -8554,6 +8841,12 @@
       "param_value": "nominal_c4_k2_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 57.012,
+        "sum": 285.061,
+        "min": 55.918,
+        "max": 57.543
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -8740,6 +9033,12 @@
       "param_value": "nominal_c4_k2_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 70.0,
+        "sum": 350.001,
+        "min": 61.877,
+        "max": 72.92
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -8926,6 +9225,12 @@
       "param_value": "nominal_c4_k4_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 69.735,
+        "sum": 348.675,
+        "min": 69.489,
+        "max": 70.162
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -9112,6 +9417,12 @@
       "param_value": "nominal_c4_k4_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 71.711,
+        "sum": 358.555,
+        "min": 71.213,
+        "max": 71.923
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -9298,6 +9609,12 @@
       "param_value": "nominal_c4_k4_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 75.383,
+        "sum": 376.913,
+        "min": 74.874,
+        "max": 75.83
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -9484,6 +9801,12 @@
       "param_value": "nominal_c4_k8_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 72.91,
+        "sum": 364.548,
+        "min": 72.539,
+        "max": 73.027
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -9670,6 +9993,12 @@
       "param_value": "nominal_c4_k8_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 37.816,
+        "sum": 189.082,
+        "min": 35.102,
+        "max": 40.826
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -9856,6 +10185,12 @@
       "param_value": "nominal_c4_k8_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 72.365,
+        "sum": 361.826,
+        "min": 70.985,
+        "max": 74.031
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -10042,6 +10377,12 @@
       "param_value": "nominal_c4_k16_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 68.968,
+        "sum": 344.839,
+        "min": 68.469,
+        "max": 69.479
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -10228,6 +10569,12 @@
       "param_value": "nominal_c4_k16_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 70.134,
+        "sum": 350.67,
+        "min": 69.739,
+        "max": 70.645
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -10414,6 +10761,12 @@
       "param_value": "nominal_c4_k16_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 71.841,
+        "sum": 359.206,
+        "min": 71.207,
+        "max": 72.306
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -10600,6 +10953,12 @@
       "param_value": "storm_c1_k2_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 115.054,
+        "sum": 575.272,
+        "min": 113.529,
+        "max": 116.292
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -10786,6 +11145,12 @@
       "param_value": "storm_c1_k2_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 114.74,
+        "sum": 573.698,
+        "min": 113.035,
+        "max": 117.109
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -10972,6 +11337,12 @@
       "param_value": "storm_c1_k2_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 109.53,
+        "sum": 547.652,
+        "min": 107.265,
+        "max": 111.095
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -11158,6 +11529,12 @@
       "param_value": "storm_c1_k4_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 113.411,
+        "sum": 567.056,
+        "min": 111.72,
+        "max": 115.391
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -11344,6 +11721,12 @@
       "param_value": "storm_c1_k4_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 114.285,
+        "sum": 571.426,
+        "min": 113.073,
+        "max": 115.753
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -11530,6 +11913,12 @@
       "param_value": "storm_c1_k4_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 109.713,
+        "sum": 548.564,
+        "min": 107.439,
+        "max": 111.722
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -11716,6 +12105,12 @@
       "param_value": "storm_c1_k8_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 114.572,
+        "sum": 572.86,
+        "min": 112.507,
+        "max": 116.639
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -11902,6 +12297,12 @@
       "param_value": "storm_c1_k8_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 88.988,
+        "sum": 444.94,
+        "min": 60.947,
+        "max": 108.331
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -12088,6 +12489,12 @@
       "param_value": "storm_c1_k8_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 110.318,
+        "sum": 551.59,
+        "min": 108.2,
+        "max": 111.715
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -12274,6 +12681,12 @@
       "param_value": "storm_c1_k16_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 115.484,
+        "sum": 577.418,
+        "min": 113.608,
+        "max": 117.124
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -12460,6 +12873,12 @@
       "param_value": "storm_c1_k16_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 116.93,
+        "sum": 584.65,
+        "min": 114.597,
+        "max": 119.437
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -12646,6 +13065,12 @@
       "param_value": "storm_c1_k16_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 105.75,
+        "sum": 528.751,
+        "min": 102.069,
+        "max": 111.155
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -12832,6 +13257,12 @@
       "param_value": "storm_c2_k2_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 103.376,
+        "sum": 516.88,
+        "min": 101.165,
+        "max": 104.326
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -13018,6 +13449,12 @@
       "param_value": "storm_c2_k2_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 53.183,
+        "sum": 265.915,
+        "min": 52.537,
+        "max": 54.143
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -13204,6 +13641,12 @@
       "param_value": "storm_c2_k2_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 102.541,
+        "sum": 512.705,
+        "min": 98.392,
+        "max": 108.974
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -13390,6 +13833,12 @@
       "param_value": "storm_c2_k4_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 114.921,
+        "sum": 574.603,
+        "min": 113.165,
+        "max": 117.375
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -13576,6 +14025,12 @@
       "param_value": "storm_c2_k4_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 56.38,
+        "sum": 281.899,
+        "min": 55.247,
+        "max": 58.675
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -13762,6 +14217,12 @@
       "param_value": "storm_c2_k4_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 112.881,
+        "sum": 564.406,
+        "min": 110.08,
+        "max": 114.75
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -13948,6 +14409,12 @@
       "param_value": "storm_c2_k8_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 59.112,
+        "sum": 295.559,
+        "min": 57.373,
+        "max": 61.873
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -14134,6 +14601,12 @@
       "param_value": "storm_c2_k8_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 108.88,
+        "sum": 544.401,
+        "min": 107.751,
+        "max": 110.22
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -14320,6 +14793,12 @@
       "param_value": "storm_c2_k8_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 64.857,
+        "sum": 324.283,
+        "min": 54.718,
+        "max": 69.606
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -14506,6 +14985,12 @@
       "param_value": "storm_c2_k16_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 119.478,
+        "sum": 597.39,
+        "min": 115.772,
+        "max": 123.489
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -14692,6 +15177,12 @@
       "param_value": "storm_c2_k16_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 62.623,
+        "sum": 313.115,
+        "min": 60.734,
+        "max": 63.535
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -14878,6 +15369,12 @@
       "param_value": "storm_c2_k16_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 111.942,
+        "sum": 559.708,
+        "min": 109.837,
+        "max": 114.477
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -15064,6 +15561,12 @@
       "param_value": "storm_c4_k2_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 101.073,
+        "sum": 505.364,
+        "min": 89.442,
+        "max": 110.05
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -15250,6 +15753,12 @@
       "param_value": "storm_c4_k2_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 84.035,
+        "sum": 420.176,
+        "min": 82.837,
+        "max": 85.412
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -15436,6 +15945,12 @@
       "param_value": "storm_c4_k2_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 65.048,
+        "sum": 325.241,
+        "min": 56.729,
+        "max": 81.312
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -15622,6 +16137,12 @@
       "param_value": "storm_c4_k4_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 50.53,
+        "sum": 252.65,
+        "min": 49.181,
+        "max": 53.42
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -15808,6 +16329,12 @@
       "param_value": "storm_c4_k4_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 51.394,
+        "sum": 256.968,
+        "min": 49.251,
+        "max": 56.67
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -15994,6 +16521,12 @@
       "param_value": "storm_c4_k4_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 74.378,
+        "sum": 371.888,
+        "min": 55.637,
+        "max": 82.056
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -16180,6 +16713,12 @@
       "param_value": "storm_c4_k8_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 84.469,
+        "sum": 422.344,
+        "min": 83.829,
+        "max": 85.982
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -16366,6 +16905,12 @@
       "param_value": "storm_c4_k8_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 57.562,
+        "sum": 287.808,
+        "min": 53.958,
+        "max": 62.354
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -16552,6 +17097,12 @@
       "param_value": "storm_c4_k8_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 68.267,
+        "sum": 341.335,
+        "min": 47.57,
+        "max": 81.082
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -16738,6 +17289,12 @@
       "param_value": "storm_c4_k16_strong_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 49.24,
+        "sum": 246.198,
+        "min": 48.701,
+        "max": 49.935
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -16924,6 +17481,12 @@
       "param_value": "storm_c4_k16_medium_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 48.452,
+        "sum": 242.258,
+        "min": 46.855,
+        "max": 50.099
+      },
       "metrics": {
         "throughput": {
           "n": 5,
@@ -17110,6 +17673,12 @@
       "param_value": "storm_c4_k16_weak_4g",
       "replications": 5,
       "horizon": 10000.0,
+      "wall_time_sec": {
+        "mean": 34.697,
+        "sum": 173.486,
+        "min": 31.211,
+        "max": 40.341
+      },
       "metrics": {
         "throughput": {
           "n": 5,

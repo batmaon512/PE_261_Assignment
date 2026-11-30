@@ -47,7 +47,8 @@ python -c "import matplotlib, edge_gateway, bkitevsim"
         \code{configs/} & Baseline, storm, matrix sample và các config V\&V. \\
         \code{tests/} & 20 component/integration/validation tests. \\
         \code{output/<run>/} & Output của một lượt mô phỏng. \\
-        \code{output/experiments/} & JSON/CSV tổng hợp và plot của batch experiment. \\
+        \code{output/experiments/} & JSON/CSV tổng hợp và plot của batch experiment khi chạy mới. \\
+        \code{output/experiments\_sample/} & Kết quả mẫu đã chạy sẵn cho toàn bộ 72 tổ hợp (360 lượt, $H=10000\;\text{s}$) để đối chiếu nhanh. \\
         \code{../PE\_report/} & LaTeX source và PDF báo cáo. \\
         \bottomrule
     \end{tabular}
@@ -98,15 +99,13 @@ python -m edge_gateway.runner configs/gateway_baseline.json
 Ghi output sang thư mục khác và bật trace đầy đủ:
 
 \begin{commandbox}
-python -m edge_gateway.runner configs/gateway_baseline.json \
-  -o output/my_baseline --trace
+python -m edge_gateway.runner configs/gateway_baseline.json -o output/my_baseline --trace
 \end{commandbox}
 
-Nếu không cần các sample theo job, dùng \code{--no-node-samples} để giảm bộ nhớ và kích thước output:
+Nếu không cần các sample theo job, dùng \code{-{}-no-node-samples} để giảm bộ nhớ và kích thước output:
 
 \begin{commandbox}
-python -m edge_gateway.runner configs/gateway_baseline.json \
-  -o output/my_fast_run --no-node-samples
+python -m edge_gateway.runner configs/gateway_baseline.json -o output/my_fast_run --no-node-samples
 \end{commandbox}
 
 Khi thành công, CLI in \code{status=ok} và mode. Khi config không hợp lệ, exit code là 1 và \code{summary.json} chứa \code{status=invalid} cùng thông báo lỗi.
@@ -114,40 +113,33 @@ Khi thành công, CLI in \code{status=ok} và mode. Khi config không hợp lệ
 \section{Trực quan hóa Kết quả}
 \label{sec:visualization-guide}
 
-Visualization yêu cầu \code{node\_samples.json}; vì vậy không dùng \code{--no-node-samples} ở lượt cần vẽ. Vẽ cả wait/service/response time cho mọi node:
+Visualization yêu cầu \code{node\_samples.json}; vì vậy không dùng \code{-{}-no-node-samples} ở lượt cần vẽ. Vẽ cả wait/service/response time cho mọi node:
 
 \begin{commandbox}
-python -m edge_gateway.visualize output/gateway_baseline \
-  --all --metric all
+python -m edge_gateway.visualize output/gateway_baseline --all --metric all
 \end{commandbox}
 
 Chỉ vẽ response time của $S_2$ và $S_5$:
 
 \begin{commandbox}
-python -m edge_gateway.visualize output/gateway_baseline \
-  --nodes 2 5 --metric response
+python -m edge_gateway.visualize output/gateway_baseline --nodes 2 5 --metric response
 \end{commandbox}
 
-PNG mặc định được lưu ở \code{<run\_dir>/plots/}. Có thể chỉ định \code{--out-dir}; \code{--show} chỉ phù hợp khi môi trường có GUI.
+PNG mặc định được lưu ở \code{<run\_dir>/plots/}. Có thể chỉ định \code{-{}-out-dir}; \code{-{}-show} chỉ phù hợp khi môi trường có GUI.
 
 \section{Chạy Batch Experiments}
 \label{sec:experiment-run-guide}
 
-Chạy toàn bộ ma trận gồm Full Factorial 72 tổ hợp và 22 lát cắt đơn yếu tố/Storm (tổng 94 dòng báo cáo, khử trùng lặp còn 72 cấu hình duy nhất $\times$ 5 replication $= 360$ lượt chạy song song theo \code{--workers}) với horizon mặc định $H = 10000\;\text{s}$:
+Chạy toàn bộ ma trận gồm Full Factorial 72 tổ hợp và 22 lát cắt đơn yếu tố/Storm (tổng 94 dòng báo cáo, khử trùng lặp còn 72 cấu hình duy nhất $\times$ 5 replication $= 360$ lượt chạy song song theo \code{-{}-workers}) với horizon mặc định $H = 10000\;\text{s}$:
 
 \begin{commandbox}
-python -m edge_gateway.experiments \
-  --replications 5 -H 10000 --seed 42 \
-  --output-dir output/experiments
+python -m edge_gateway.experiments --replications 5 -H 10000 --seed 42 --output-dir output/experiments
 \end{commandbox}
 
-Chỉ chạy một số scenario và override horizon:
+\textbf{Lưu ý thời gian chạy (Wall-clock time) và kết quả mẫu có sẵn:} Chạy đủ 72 cấu hình $\times$ 5 replication $= 360$ lượt ở $H = 10000\;\text{s}$ mất khoảng \textbf{30 phút} (thực tế 1808~s trên 12 luồng song song: khoảng $16\text{--}20\;\text{s}$/lượt cho Nominal và $30\text{--}40\;\text{s}$/lượt cho Storm MMPP-2 do số lượng sự kiện và retry gấp đôi; trên máy 8 hoặc 4 luồng thời gian có thể lên khoảng 45 phút đến 1,5 giờ). Do thời gian chạy khá lâu, toàn bộ kết quả mẫu của đợt chạy đầy đủ này (gồm JSON tổng hợp, ba tệp CSV và sáu biểu đồ) đã được lưu sẵn tại \code{output/experiments\_sample/} để người đọc mở kiểm tra và đối chiếu trực tiếp mà không cần chạy lại. Nếu chỉ cần kiểm tra nhanh mã nguồn, nên thu gọn tập \code{-{}-scenarios} hoặc giảm \code{-H}/\code{-r} như ví dụ sau:
 
 \begin{commandbox}
-python -m edge_gateway.experiments \
-  --replications 10 --horizon 2000 --seed 42 \
-  --scenarios baseline factor2_k5 storm_mmpp2 \
-  --output-dir output/experiments_h2000_r10
+python -m edge_gateway.experiments -r 2 -H 1000 --seed 42 --scenarios baseline factor2_k5 storm_mmpp2 --output-dir output/experiments_quick
 \end{commandbox}
 
 Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{factor2\_k5}, \code{factor3\_cloud}, \code{storm\_mmpp2}, \code{storm\_factor1\_c2}, \code{storm\_factor2\_k5}, \code{storm\_factor3\_cloud} và \code{factorial\_72}. Runner tự kiểm tra causality/conservation trước khi aggregate và tự động tính 4-Way ANOVA khi chạy đủ 72 ô với $r \ge 2$. Không trộn hai batch khác seed, horizon hoặc replication count trong cùng một kết luận nếu chưa chuẩn hóa thiết kế.
@@ -166,7 +158,7 @@ Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{fac
         \code{jobs.jsonl} & Một JSON record cho mỗi job: loại luồng, timestamp, retry, lifecycle và outcome. \\
         \code{trace.jsonl} & Thứ tự event khi bật trace; dùng audit causality và walkthrough. \\
         \code{node\_samples.json} & Danh sách wait/service/response time theo node; đầu vào của visualization. \\
-        \code{experiments\_summary.json} & Mean, standard deviation, CI half-width của mọi case/metric và bảng 4-Way ANOVA. \\
+        \code{experiments\_summary.json} & Mean, standard deviation, CI half-width của mọi case/metric, bảng 4-Way ANOVA và thông số thời gian chạy thực tế (\code{wall\_time\_sec}, \code{wall\_time\_min}, \code{workers}). \\
         \code{experiments\_summary.csv} & Cùng kết quả aggregate cho toàn bộ 94 dòng kịch bản. \\
         \code{experiments\_factorial\_72.csv} & Bảng 72 tổ hợp $2\times 3\times 4\times 3$ kèm cột nhân tố tường minh. \\
         \code{experiments\_anova.csv} & Bảng phân bổ phương sai 4-Way ANOVA ($df, SS, MS, \%_{\text{var}}, F$) cho 7 metric. \\
@@ -206,30 +198,9 @@ Một thay đổi code chỉ nên được dùng tạo kết quả báo cáo sau
     \item \textbf{Matplotlib không ghi được cache}: đặt biến \nolinkurl{MPLCONFIGDIR=/tmp/pe261-mpl-cache}, rồi chạy lại lệnh plot/test.
     \item \textbf{Output cũ bị thay}: runner dùng tên tệp cố định; luôn chọn \code{-o} hoặc \code{run.output\_dir} mới trước khi chạy case audit.
     \item \textbf{Kết quả khác báo cáo}: xác nhận đúng config, seed 42, replication index, $H=10000$ và version source. Named streams không bù được khác biệt config/code.
-    \item \textbf{LaTeX không tìm thấy font}: cài Times New Roman hoặc đổi font có chủ đích; không build bằng pdfLaTeX vì report dùng \code{fontspec}.
-\end{itemize}
+   \end{itemize}
 
-Build báo cáo từ \code{PE\_report}:
 
-\begin{commandbox}
-env TEXMFVAR=/tmp/pe261-texmf-var \
-    TEXMFCACHE=/tmp/pe261-texmf-cache \
-    latexmk -lualatex -shell-escape main.tex
-\end{commandbox}
 
-PDF được tạo ở \code{PE\_report/build/main.pdf}.
 
-\section{Cấu trúc Gói Nộp}
-\label{sec:submission-package}
 
-Gói \code{Spe-Ass-final-<GroupName>.zip} cần giữ cấu trúc đủ để tái lập:
-
-\begin{enumerate}
-    \item Phase~1 submission gốc.
-    \item PDF cuối và LaTeX source của \code{PE\_report}; các ảnh architecture/class diagram.
-    \item Toàn bộ \code{TN01-02\_apps/edge\_gateway}, \code{bkitevsim}, \code{configs} và \code{tests}.
-    \item \code{output/experiments/experiments\_summary.json}, các tệp CSV (\code{summary}, \code{factorial\_72}, \code{anova}) và sáu plot dùng trong Phần~VI.
-    \item Một tệp hướng dẫn lệnh chạy hoặc trỏ rõ tới Part~VII của báo cáo.
-\end{enumerate}
-
-Trước khi đóng gói, giải nén thử vào thư mục khác, chạy test và build PDF. Không cần đưa Python cache, LaTeX auxiliary files hoặc output đơn lẻ dung lượng lớn nếu chúng không phải bằng chứng được trích dẫn; không loại bỏ các summary/plot dùng để tái lập kết luận.

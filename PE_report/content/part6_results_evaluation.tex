@@ -6,7 +6,7 @@
 \section{Quy ước Trình bày Kết quả}
 \label{sec:result-presentation}
 
-Kết quả trong phần này được tổng hợp từ tệp \code{experiments\_summary.json}\footnote{Nguồn dữ liệu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash experiments\textbackslash experiments\_summary.json}.} sau khi đồng bộ toàn bộ cấu hình baseline và Yếu tố~1 theo Phần~I. Mỗi cấu hình chạy 5 replication độc lập với horizon $H=10000$~s, master seed 42 và replication index 0--4. Mỗi đại lượng được trình bày dưới dạng:
+Kết quả trong phần này được tổng hợp từ tệp \code{experiments\_summary.json}\footnote{Nguồn dữ liệu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash experiments\_sample\textbackslash experiments\_summary.json}. Do thời gian chạy đủ 360 lượt khá lâu ($\approx 30$ phút trên 12 luồng), toàn bộ kết quả mẫu (JSON, ba tệp CSV và sáu biểu đồ) được lưu sẵn tại \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash experiments\_sample\textbackslash} để tiện kiểm tra và đối chiếu trực tiếp.} sau khi đồng bộ toàn bộ cấu hình baseline và Yếu tố~1 theo Phần~I. Mỗi cấu hình chạy 5 replication độc lập với horizon $H=10000$~s, master seed 42 và replication index 0--4. Mỗi đại lượng được trình bày dưới dạng:
 \begin{equation}
     \text{mean}\ \pm\ \text{half-width của CI 95\%}.
 \end{equation}
@@ -98,7 +98,7 @@ $S_5$ có utilization cao nhất ($44.60\%$), độ dài hàng đợi trung bìn
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments/plots/factor1_c2_scaling.png}
+    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments_sample/plots/factor1_c2_scaling.png}
     \caption{Độ trễ hệ thống ($E[T_{\text{react}}], E[T_{\text{total}}]$) và đánh đổi hàng chờ ($\overline{L}_{q,2}$ vs. $\rho_2$) khi phân bổ worker Edge AI với tổng năng lực cố định $C_{\text{AI}}=25.0\;\text{s}^{-1}$.}
     \label{fig:factor1-results}
 \end{figure}
@@ -132,7 +132,7 @@ Dữ liệu thực nghiệm tái tạo chính xác quy luật kinh điển của
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments/plots/factor2_k5_tradeoff.png}
+    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments_sample/plots/factor2_k5_tradeoff.png}
     \caption{Loss, reaction time và goodput theo $K_5$.}
     \label{fig:factor2-results}
 \end{figure}
@@ -162,7 +162,7 @@ Strong, Medium và Weak lần lượt cấu hình $(\mu_6,p_{66})=(10.0,0.01)$, 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.82\textwidth]{../TN01-02_apps/output/experiments/plots/factor3_cloud_treact_vs_tloop.png}
+    \includegraphics[width=0.82\textwidth]{../TN01-02_apps/output/experiments_sample/plots/factor3_cloud_treact_vs_tloop.png}
     \caption{Độ nhạy của phản ứng cục bộ ($T_{\text{react}}$) và vòng điều khiển Cloud ($T_{\text{loop}}$).}
     \label{fig:factor3-results}
 \end{figure}
@@ -198,7 +198,7 @@ Khi chuyển sang Weak 4G, trạm $S_6$ tiệm cận bão hòa ($\rho_6 = 87.57\
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments/plots/workload_nominal_vs_storm.png}
+    \includegraphics[width=0.92\textwidth]{../TN01-02_apps/output/experiments_sample/plots/workload_nominal_vs_storm.png}
     \caption{Thay đổi phân phối outcome và latency khi chuyển sang anomaly storm.}
     \label{fig:storm-results}
 \end{figure}
@@ -238,7 +238,7 @@ Dưới tải bão MMPP-2, tốc độ đến kỳ vọng tăng từ $5.0$ lên 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.98\textwidth]{../TN01-02_apps/output/experiments/plots/interaction_storm_factors.png}
+    \includegraphics[width=0.98\textwidth]{../TN01-02_apps/output/experiments_sample/plots/interaction_storm_factors.png}
     \caption{Tương tác giữa ba yếu tố cấu hình ($c_2$, $K_5$ và Cloud) với hai chế độ tải Nominal và Storm MMPP-2.}
     \label{fig:interaction-results}
 \end{figure}
@@ -278,7 +278,7 @@ Từ trọn bộ $2\times 3\times 4\times 3 = 72$ cấu hình duy nhất ($N = 3
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.98\textwidth]{../TN01-02_apps/output/experiments/plots/factorial_anova_heatmap.png}
+    \includegraphics[width=0.98\textwidth]{../TN01-02_apps/output/experiments_sample/plots/factorial_anova_heatmap.png}
     \caption{Heatmap $P(O_7)$ trung bình theo $c_2$ trên 6 chế độ vận hành $\times$ 4 mức $K_5$ (trái) và phân bổ phương sai 4-Way ANOVA trên toàn bộ 72 tổ hợp (phải).}
     \label{fig:factorial-anova-heatmap}
 \end{figure}

@@ -1,4 +1,14 @@
-"""Phase 3 Batch Experiment Runner: Study Factor Sweeps, 95% CI Aggregation, and Plots."""
+"""Batch Experiment Runner: 72-Case Full Factorial, 4-Way ANOVA, 95% CI Aggregation, and Plots.
+
+Runtime Notice (Wall-Clock Time):
+    The default full-factorial sweep executes 72 unique configurations x 5 replications
+    = 360 independent simulation runs at horizon H = 10000 s.
+    On 12 parallel workers (`min(os.cpu_count(), 12)`), this takes ~30 minutes
+    (~16-20 s/rep for Nominal Poisson, ~30-40 s/rep for Storm MMPP-2 due to ~2x event
+    volume and retries).
+    For quick verification or development checks, filter scenarios or shorten H/r:
+        python -m edge_gateway.experiments --scenarios baseline -r 2 -H 1000
+"""
 
 from __future__ import annotations
 
@@ -11,6 +21,7 @@ import json
 import math
 import os
 import statistics
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -112,9 +123,10 @@ def _set_node_field(raw: Dict[str, Any], node_id: int, field: str, value: Any) -
 
 def _execute_single_rep(
     task: Tuple[str, str, Dict[str, Any], int, int, Optional[float]],
-) -> Tuple[str, int, Dict[str, Optional[float]]]:
-    """Validate and run one replication in a worker process."""
+) -> Tuple[str, int, Dict[str, Optional[float]], float]:
+    """Validate and run one replication in a worker process, returning elapsed wall-clock seconds."""
     dedup_key, label, template, seed, rep, horizon = task
+    t0 = time.perf_counter()
     raw = copy.deepcopy(template)
     raw["run"]["seed"] = seed
     raw["run"]["replication"] = rep
@@ -128,7 +140,8 @@ def _execute_single_rep(
     assert ver["conservation_ok"], f"Conservation failed in {label} rep={rep}"
     assert ver["causality_ok"], f"Causality failed in {label} rep={rep}"
     assert ver["state_invariants_ok"], f"State invariants failed in {label} rep={rep}"
-    return dedup_key, rep, _extract_rep_metrics(summary)
+    wall_sec = time.perf_counter() - t0
+    return dedup_key, rep, _extract_rep_metrics(summary), wall_sec
 
 
 def _build_experiment_cases(
@@ -391,21 +404,39 @@ def run_experiments(
                 seen_runs.add((dedup_key, rep))
                 unique_tasks.append((dedup_key, label, template, seed, rep, horizon))
 
+    t_batch_start = time.perf_counter()
     unique_configs = len(set(case_keys))
     max_workers = workers if workers is not None else min(os.cpu_count() or 1, 12)
     print(
         f"Running {len(unique_tasks)} unique simulation runs "
         f"({unique_configs} unique configs x {replications} reps) on {max_workers} workers..."
     )
+    eff_horizon = (
+        float(horizon)
+        if horizon is not None
+        else (max(float(c[3]["run"]["H"]) for c in all_cases) if all_cases else 0.0)
+    )
+    if len(unique_tasks) >= 100 and eff_horizon >= 5000.0:
+        print(
+            "[Notice] Large batch at H >= 5000 s (~25-35 min wall-clock time on 12 workers for 360 runs). "
+            "Use --scenarios / -H / -r for quick checks."
+        )
+
+    t_sim_start = time.perf_counter()
     cached_metrics: Dict[Tuple[str, int], Dict[str, Optional[float]]] = {}
+    cached_wall: Dict[Tuple[str, int], float] = {}
     if max_workers <= 1 or len(unique_tasks) <= 1:
         for task in unique_tasks:
-            dk, rep, metrics = _execute_single_rep(task)
+            dk, rep, metrics, wall_sec = _execute_single_rep(task)
             cached_metrics[(dk, rep)] = metrics
+            cached_wall[(dk, rep)] = wall_sec
     else:
         with ProcessPoolExecutor(max_workers=max_workers) as pool:
-            for dk, rep, metrics in pool.map(_execute_single_rep, unique_tasks):
+            for dk, rep, metrics, wall_sec in pool.map(_execute_single_rep, unique_tasks):
                 cached_metrics[(dk, rep)] = metrics
+                cached_wall[(dk, rep)] = wall_sec
+    sim_wall_time_sec = time.perf_counter() - t_sim_start
+    cumulative_cpu_time_sec = sum(cached_wall.values())
 
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -416,6 +447,7 @@ def run_experiments(
 
     for (group, label, param_val, template, factors), dedup_key in zip(all_cases, case_keys):
         rep_metrics = [cached_metrics[(dedup_key, rep)] for rep in range(replications)]
+        rep_walls = [cached_wall[(dedup_key, rep)] for rep in range(replications)]
         metric_keys = list(rep_metrics[0].keys())
         agg = {
             m: _ci95([rm[m] for rm in rep_metrics if rm[m] is not None])  # type: ignore[arg-type]
@@ -427,6 +459,12 @@ def run_experiments(
             "param_value": param_val,
             "replications": replications,
             "horizon": float(horizon if horizon is not None else template["run"]["H"]),
+            "wall_time_sec": {
+                "mean": round(statistics.fmean(rep_walls), 3),
+                "sum": round(sum(rep_walls), 3),
+                "min": round(min(rep_walls), 3),
+                "max": round(max(rep_walls), 3),
+            },
             "metrics": agg,
         }
         if factors is not None:
@@ -451,18 +489,29 @@ def run_experiments(
         "replications": replications,
         "unique_configs": unique_configs,
         "unique_runs": len(unique_tasks),
+        "workers": max_workers,
+        "wall_time_sec": 0.0,
+        "wall_time_min": 0.0,
+        "sim_wall_time_sec": round(sim_wall_time_sec, 3),
+        "cumulative_cpu_time_sec": round(cumulative_cpu_time_sec, 3),
         "results": results,
     }
     if anova_results:
         payload["anova"] = anova_results
-    write_json_atomic(out_path / "experiments_summary.json", payload)
     _write_csv_summary(out_path / "experiments_summary.csv", results)
     _write_factorial_csv(out_path / "experiments_factorial_72.csv", results)
     if anova_results:
         _write_anova_csv(out_path / "experiments_anova.csv", anova_results)
     plots = _generate_plots(out_path / "plots", results, anova_results)
+    total_wall_sec = time.perf_counter() - t_batch_start
+    payload["wall_time_sec"] = round(total_wall_sec, 3)
+    payload["wall_time_min"] = round(total_wall_sec / 60.0, 2)
     payload["plots"] = [str(p) for p in plots]
     write_json_atomic(out_path / "experiments_summary.json", payload)
+    print(
+        f"Completed {len(unique_tasks)} unique runs in "
+        f"{total_wall_sec:.2f} s ({total_wall_sec / 60.0:.2f} min) on {max_workers} workers."
+    )
     return payload
 
 
@@ -918,7 +967,14 @@ def _generate_plots(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Run Phase 3 Gateway sensitivity experiments.")
+    parser = argparse.ArgumentParser(
+        description="Run Gateway 72-case full-factorial & sensitivity experiments.",
+        epilog=(
+            "Runtime note: default full batch (72 configs x 5 reps = 360 runs at H=10000 s) "
+            "takes ~30 min wall-clock time on 12 workers. Quick test example: "
+            "python -m edge_gateway.experiments --scenarios baseline -r 2 -H 1000"
+        ),
+    )
     parser.add_argument("-r", "--replications", type=int, default=5, help="Replications per configuration (default: 5).")
     parser.add_argument("-H", "--horizon", type=float, default=None, help="Override simulation horizon H.")
     parser.add_argument("--seed", type=int, default=42, help="Master PRNG seed (default: 42).")

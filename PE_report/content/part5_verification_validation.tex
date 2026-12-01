@@ -6,43 +6,76 @@
 \setlength{\emergencystretch}{2em}
 
 \section{Verification}
-Verification xác nhận phần mềm được cài đặt đúng với đặc tả thiết kế trên bốn tính chất cốt lõi: (1)~tính nhân quả theo thứ tự thời gian sự kiện, (2)~bảo toàn thực thể trong toàn mạng, (3)~bất biến trạng thái hàng đợi và server tại mỗi trạm, và (4)~đối chiếu vết thực thi xác định đơn node với kết quả tính tay. Quá trình kiểm chứng gồm hai bước: chạy cấu hình kiểm chứng Gateway cho ba tính chất đầu, và chạy bài kiểm thử đơn node xác định cho tính chất thứ tư.
+Giai đoạn \textbf{Verification} xác nhận bộ mô phỏng được cài đặt chính xác theo đặc tả vận hành của hệ thống thực tế đã thiết kế ở Phần~I và Phần~II --- từ hành vi riêng của từng tiến trình logic (Source~LP, Process~LP) đến tính nhất quán của toàn mạng hàng đợi. Việc kiểm chứng được thực hiện bằng cách phân tích trực tiếp các tệp nhật ký sự kiện (\code{trace.jsonl}), lịch sử thực thể (\code{jobs.jsonl}), mẫu thống kê (\code{node\_samples.json}) và báo cáo tổng hợp (\code{summary.json}, \code{experiments\_summary.json}).
 
-\textbf{Bước 1 — Chạy cấu hình kiểm chứng và kết quả thu được:}
-Thực thi mô phỏng trên cấu hình kiểm chứng Gateway\footnote{Tệp cấu hình: \code{.\textbackslash TN01-02\_apps\textbackslash configs\textbackslash verify\_gateway.json}.} với thời gian $H = 200\;\text{s}$, \code{seed = 42}, bật ghi vết sự kiện (\code{record\_trace = true}) và bộ đệm hữu hạn ($K_1=32, K_2=16, K_3=64, K_5=8$). Kết quả tổng hợp sau lượt chạy\footnote{Tệp kết quả: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash verify\_gateway\textbackslash summary.json} và vết sự kiện \code{trace.jsonl}.} ghi nhận: $N_{generated} = 1087$, $N_{terminal} = 1076$, $N_{waiting} = 7$, $N_{in\,service} = 4$, và $N_{in\,transit} = 0$.
+\subsection{Phạm vi Tham số, Workload và Bộ Mẫu Kiểm chứng}
+Để kiểm chứng đầy đủ các chế độ vận hành của hệ thống (bao gồm trạng thái ổn định, tràn bộ đệm \code{DROP}, vượt giới hạn thử lại $r_v$, hủy quá hạn tại Cloud và tải bão MMPP-2), bộ kiểm chứng sử dụng phạm vi tham số và ba nhóm mẫu đại diện sau:
 
-\textbf{Bước 2 — Chứng minh và kết luận từ kết quả chạy:}
+\begin{itemize}[beginpenalty=10000]
+  \item \textbf{Phạm vi tham số và workload:} Mạng Gateway 6 trạm $S_1 \dots S_6$ với hai nguồn tải độc lập (\code{SENSOR} $\lambda = 5.0\;\text{s}^{-1}$, \code{CMD} $\lambda_{\text{cmd}} = 0.5\;\text{s}^{-1}$ và kịch bản bão MMPP-2 $\lambda^{(1)}=5.0, \lambda^{(2)}=25.0\;\text{s}^{-1}$); tốc độ phục vụ $\mu_1=50.0, \mu_2=12.5, \mu_3=40.0, \mu_4=100.0, \mu_5 \in \{2.0, 2.5\}, \mu_6 \in \{2.0, 5.0, 10.0\}\;\text{s}^{-1}$; số kênh song song $c_2 \in \{1,2,4\}, c_6=4$ (các trạm còn lại $c_i=1$); dung lượng bộ đệm hữu hạn $B_1=32, B_2=16, B_3=64, B_5 \in \{2,4,8,16\}$, vô hạn $B_4=B_6=\infty$; ngưỡng lặp $(r_v=3, T_v=1.5\;\text{s})$ tại $S_5$ và $(r_c=2, T_c=3.0\;\text{s})$ tại $S_6$.
+  \item \textbf{Bộ mẫu cấu hình kiểm chứng:}
+  \begin{enumerate}
+    \item \textbf{Mẫu \code{verify\_gateway} ($H = 200\;\text{s}$, \code{seed = 42}):}\footnote{Nguồn dữ liệu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash verify\_gateway\textbackslash\{summary.json, trace.jsonl, jobs.jsonl\}}.} Ghi đầy đủ $11{,}073$ sự kiện và $1{,}087$ job ở chế độ bộ đệm hữu hạn ($B_1=32, B_2=16, B_3=64, B_5=8$), phục vụ truy vết thứ tự thời gian, bảo toàn thực thể, cân bằng luồng từng node LP và leo thang timeout $T_v$.
+    \item \textbf{Mẫu \code{sample} ($H = 10{,}000\;\text{s}$, \code{seed = 42}):}\footnote{Nguồn dữ liệu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash sample\textbackslash\{summary.json, node\_samples.json, jobs.jsonl\}}.} Cỡ mẫu lớn ($55{,}250$ job) kèm tệp \code{node\_samples.json}, phục vụ kiểm chứng phân phối khoảng cách đến ($\text{Exp}(\lambda), \text{Exp}(\lambda_{\text{cmd}})$), phân phối thời gian phục vụ ($\text{Exp}(\mu_i)$) tại cả 6 trạm, nhánh vượt số lần thử lại $r_v$ tại $S_5$ và hủy quá hạn tại $S_6$.
+    \item \textbf{Mẫu \code{val\_case4} ($H = 10{,}000\;\text{s}$) và các cấu hình quá tải trong \code{experiments\_sample}:}\footnote{Nguồn dữ liệu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash val\_case4\textbackslash\{summary.json, jobs.jsonl\}} và \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash experiments\_sample\textbackslash experiments\_summary.json}.} Kiểm chứng các nhánh tràn bộ đệm \code{DROP} tại $S_5$ (\code{O2}, \code{CMD\_REJECTED} ở \code{val\_case4}, $B_5=2$ và \code{Anomaly Storm}), tràn bộ đệm \code{DROP} tại $S_2$ (\code{O1} ở \code{Anomaly Storm}), và hủy quá hạn tại $S_6$ (\code{O5} ở \code{weak\_4g}).
+  \end{enumerate}
+\end{itemize}
+
+\subsection{Các Đặc tính Kiểm chứng và Kỹ thuật Áp dụng}
+Các đặc tính vận hành cần kiểm chứng của bộ mô phỏng và kỹ thuật thực hiện tương ứng gồm:
+
+\begin{itemize}[beginpenalty=10000]
+  \item \textbf{Event-Ordering / Causality Check (Tính nhân quả thời gian sự kiện):} Kiểm tra dấu thời gian toàn cục đơn điệu không giảm ($t_{k+1} \ge t_k$) bằng kỹ thuật \textbf{Trace} trên \code{trace.jsonl} kết hợp \textbf{Anti-bugging} tự kiểm tra trong hàm \code{log\_event} (\code{base.py}).
+  \item \textbf{Entity Conservation (Bảo toàn thực thể):} Kiểm tra tổng số tác vụ sinh ra bằng tổng số tác vụ kết thúc, đang chờ, đang phục vụ và đang truyền ($N_{\text{generated}} = N_{\text{terminal}} + N_{\text{waiting}} + N_{\text{in\_service}} + N_{\text{in\_transit}}$) bằng kỹ thuật \textbf{Anti-bugging} cuối mỗi lượt chạy trong \code{runner.py}.
+  \item \textbf{Server \& Buffer Capacity Invariants (Bất biến kênh phục vụ và bộ đệm):} Kiểm tra ràng buộc $0 \le N_{\text{srv}}(t) \le c_i$ và $N_{\text{srv}}(t) + N_q(t) \le B_i$ tại mọi thời điểm bằng kỹ thuật \textbf{Anti-bugging} sau từng sự kiện \code{ARRIVAL}/\code{END\_SERVICE} trong \code{base.py}.
+  \item \textbf{Arrival \& Service Process Verification (Phân phối đến và phục vụ):} Kiểm tra khoảng cách đến của hai nguồn và thời gian phục vụ tại $S_1 \dots S_6$ tuân theo phân phối mũ đặc tả ($\text{Exp}(\lambda)$, $\text{Exp}(\mu_i)$ với kỳ vọng $1/\lambda$, $1/\mu_i$ và $\text{CV} \approx 1$) bằng kỹ thuật \textbf{Trace} trên \code{jobs.jsonl} và \code{node\_samples.json}.
+  \item \textbf{Queueing Discipline (Kỷ luật xếp hàng FIFO):} Kiểm tra thứ tự tiếp nhận, xếp hàng và kết thúc phục vụ theo nguyên tắc FIFO tại các trạm bằng kỹ thuật \textbf{Trace} trên \code{trace.jsonl}.
+  \item \textbf{Routing Rules \& Probability Sum Check (Điều kiện rẽ nhánh và bảo toàn xác suất):} Kiểm tra tổng xác suất rẽ nhánh tại mỗi node bằng $1$ và đúng logic rẽ nhánh từng lớp bằng kỹ thuật \textbf{Anti-bugging} khi nạp cấu hình (\code{config\_loader.py}) kết hợp \textbf{Trace} trên \code{branch\_stats} và \code{jobs.jsonl}.
+  \item \textbf{Overflow Drop \& Cancellation Handling (Xử lý rớt gói và hủy quá hạn):} Kiểm tra mọi tác vụ bị từ chối khi đầy bộ đệm (\code{DROP}) hoặc hủy do quá hạn tại $S_6$ đều được chuyển sang trạng thái \code{TERMINAL}, gán đúng mã \code{outcome} và thu gom đủ trong $N_{\text{terminal}}$ bằng kỹ thuật \textbf{Trace} (\code{jobs.jsonl}) và \textbf{Anti-bugging} (\code{mark\_terminal}).
+\end{itemize}
+
+\subsection{Kết quả Kiểm chứng Chi tiết và Đánh giá}
+
+\subsubsection*{1. Kiểm chứng riêng từng Nguồn phát và Node LP}
+\begin{enumerate}[label=\textbf{\alph*)}]
+  \item \textbf{Source~1 (\code{SENSOR}, $\lambda = 5.0\;\text{s}^{-1} \implies E[A] = 0.2000\;\text{s}$):} Trên \code{verify\_gateway} ($H=200\;\text{s}$), sinh $998$ job với $\overline{A} = 0.2005\;\text{s}$. Trên \code{sample} ($H=10{,}000\;\text{s}$), sinh $50{,}189$ job với $\overline{A} = 0.1993\;\text{s}$ và $\text{CV} = 1.0071 \approx 1$, khớp phân phối $\text{Exp}(\lambda)$.
+  \item \textbf{Source~2 (\code{CMD}, $\lambda_{\text{cmd}} = 0.5\;\text{s}^{-1} \implies E[A] = 2.0000\;\text{s}$):} Trên \code{verify\_gateway}, sinh $89$ job với $\overline{A} = 2.2057\;\text{s}$ (dao động mẫu ngắn). Trên \code{sample}, sinh $5{,}061$ job với $\overline{A} = 1.9755\;\text{s}$ và $\text{CV} = 1.0084 \approx 1$, khớp phân phối $\text{Exp}(\lambda_{\text{cmd}})$.
+  \item \textbf{$S_1$ (\code{LoRaReceiverLP}, $M/M/1/32$, $E[s_1] = 0.0200\;\text{s}$):} Trên \code{verify\_gateway}, tiếp nhận $998/998$ gói, hoàn tất $998$ với $\overline{s}_1 = 0.0200\;\text{s}$; loại $51$ gói lỗi giải mã (\code{O1}, $5.11\%$) và chuyển $947$ gói sang $S_2$ ($94.89\%$), tổng xác suất bằng $1.0000$. Trên \code{sample}, $\overline{s}_1 = 0.0201\;\text{s}$, $\text{CV} = 0.9974$, tỷ lệ lỗi giải mã $2{,}467/50{,}189 = 4.92\% \approx p_{\text{err}}$.
+  \item \textbf{$S_2$ (\code{EdgeAILP}, $M/M/2/16$, $E[s_2] = 0.0800\;\text{s}$, $c_2=2$):} Trên \code{verify\_gateway}, tiếp nhận $947$ gói, hoàn tất $945$ gói ($2$ gói đang phục vụ tại thời điểm kết thúc $H=200\;\text{s}$) với $\overline{s}_2 = 0.0820\;\text{s}$; phân nhánh đúng theo tỷ lệ $(786\text{ sang }S_3,\; 51\text{ sang }S_4,\; 108\text{ sang }S_5)$, tổng $945/945 = 1.0000$. Trên \code{sample}, $\overline{s}_2 = 0.0802\;\text{s}$, $\text{CV} = 0.9957$. Khi chịu tải bão \code{Anomaly Storm} ($B_2=16$), $P(O_1)$ tăng từ $4.959\%$ lên $6.412\%$, xác nhận nhánh tràn \code{S2\_buffer\_full} hoạt động đúng.
+  \item \textbf{$S_3$ (\code{StorageLP}, $M/M/1/64$, $E[s_3] = 0.0250\;\text{s}$):} Trên \code{verify\_gateway}, hội tụ chính xác ba luồng đầu vào gồm $786$ (từ $S_2$) $+ 113$ (từ $S_4$) $+ 127$ (từ $S_5$) $= 1{,}026$ gói, hoàn tất $1{,}026$ với $\overline{s}_3 = 0.0248\;\text{s}$ và chuyển tiếp $100\%$ sang $S_6$ dưới lớp \code{LOG\_UPLINK}. Trên \code{sample}, $\overline{s}_3 = 0.0249\;\text{s}$ và $\text{CV} = 1.0030$.
+  \item \textbf{$S_4$ (\code{BuzzerLP}, $M/M/1/\infty$, $E[s_4] = 0.0100\;\text{s}$):} Trên \code{verify\_gateway}, nhận đúng $51$ (từ $S_2$) $+ 62$ (leo thang từ $S_5$) $= 113$ gói, không rớt gói, $\overline{s}_4 = 0.0108\;\text{s}$, chuyển $100\%$ về $S_3$. Trên \code{sample}, $\overline{s}_4 = 0.0100\;\text{s}$ và $\text{CV} = 1.0449$.
+  \item \textbf{$S_5$ (\code{ValveControllerLP}, $M/M/1/8$, $E[s_5] = 0.5000\;\text{s}$ ở $\mu_5=2.0$):} Trên \code{verify\_gateway}, nhận $108$ (từ $S_2$) $+ 89$ (từ $S_6$) $+ 30$ (tự lặp) $= 227$ lượt, hoàn tất $219$ với $\overline{s}_5 = 0.4774\;\text{s}$ và phân nhánh $(30\text{ retry},\; 62\text{ escalate do }T_v,\; 127\text{ sang }S_3)$, tổng $219/219 = 1.0000$. Trên \code{sample}, $\overline{s}_5 = 0.5038\;\text{s}$, $\text{CV} = 0.9929$, kích hoạt cả hai điều kiện leo thang ($3{,}653$ timeout $T_v$ và $4$ vượt $r_v$). Trên \code{val\_case4} ($B_5=8$), ghi nhận $12$ gói bị từ chối khi đầy hàng đợi ($5$ \code{SENSOR} $\to$ \code{O2/S5\_buffer\_full}, $7$ \code{CMD} $\to$ \code{CMD\_REJECTED/S5\_buffer\_full}); với $B_5=2$ và \code{Anomaly Storm}, $P(O_2)$ lần lượt đạt $1.174\%$ và $18.361\%$.
+  \item \textbf{$S_6$ (\code{CloudSyncLP}, $M/M/4/\infty$, $E[s_6] = 0.2000\;\text{s}$, $c_6=4$):} Trên \code{verify\_gateway}, nhận $1{,}026$ (\code{LOG\_UPLINK}) $+ 89$ (\code{CMD\_DOWNLINK}) $+ 60$ (tự lặp) $= 1{,}175$ lượt, hoàn tất $1{,}174$ với $\overline{s}_6 = 0.2081\;\text{s}$; tách bạch hai lớp: \code{LOG\_UPLINK} ($1{,}082$ lượt $= 57\text{ lặp} + 1{,}025\text{ tới Sink}$, tổng $=1.0000$) và \code{CMD\_DOWNLINK} ($92$ lượt $= 3\text{ lặp} + 89\text{ xuống }S_5$, tổng $=1.0000$). Trên \code{sample}, $\overline{s}_6 = 0.2006\;\text{s}$, $\text{CV} = 1.0000$, kích hoạt $5$ lượt hủy quá $r_c$ ($4$ \code{O5}, $1$ \code{CMD}). Trên \code{weak\_4g}, $P(O_5)$ đạt $8.903\%$ (và $54.457\%$ khi kết hợp \code{Anomaly Storm}).
+\end{enumerate}
+
+\subsubsection*{2. Kiểm chứng tổng quan toàn mạng hàng đợi}
 \begin{enumerate}
-  \item \textbf{Kiểm tra nhân quả (Causality Check):} Kiểm tra trực tiếp nhật ký vết sự kiện được xuất sau lượt chạy\footnote{Nguồn dữ liệu đối chiếu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash verify\_gateway\textbackslash trace.jsonl}.} cho thấy chuỗi dấu thời gian của toàn bộ sự kiện điều phối đều đơn điệu không giảm ($t_{k+1} \ge t_k$ với mọi bước $k$), như minh họa ở Hình~\ref{fig:verify-causality}. \textit{Kết luận:} Bộ lập lịch tiến thời gian ảo đúng thứ tự nhân quả, không có sự kiện nào bị xử lý ngược thời gian.
+  \item \textbf{Event-Ordering / Causality Check:} Truy vết toàn bộ $11{,}073$ sự kiện trong \code{verify\_gateway/trace.jsonl} (\code{CREATE}: $1{,}087$, \code{ARRIVAL}: $5{,}511$, \code{END\_SERVICE}: $4{,}475$) xác nhận dấu thời gian đơn điệu không giảm ($t_{k+1} \ge t_k$ tới mốc $199.9913\;\text{s}$), số \code{ARRIVAL} tại mọi trạm luôn lớn hơn hoặc bằng \code{END\_SERVICE}, và cờ \code{causality\_ok = True} (Hình~\ref{fig:verify-causality}).
   \begin{figure}[H]
     \centering
     \includegraphics[width=0.92\textwidth]{images/tai_image/verify_causality_trace.png}
-    \caption{Minh chứng kiểm tra thứ tự thời gian nhân quả ($t_{k+1} \ge t_k$) trong tệp \code{trace.jsonl}.}
+    \caption{Minh chứng Event-Ordering / Causality Check ($t_{k+1} \ge t_k$) trong tệp \code{trace.jsonl}.}
     \label{fig:verify-causality}
   \end{figure}
 
-  \item \textbf{Bảo toàn thực thể (Conservation of Entities):} Thay số liệu thực tế thu được ở mốc kết thúc $H = 200\;\text{s}$ vào phương trình bảo toàn:
+  \item \textbf{Entity Conservation và Xử lý Drop/Cancel:} Cuối lượt chạy \code{verify\_gateway} ($H = 200\;\text{s}$), đẳng thức bảo toàn thỏa tuyệt đối (\code{conservation\_ok = True}):
   \begin{equation}
     N_{generated} = N_{terminal} + N_{waiting} + N_{in\,service} + N_{in\,transit}
     \iff 1087 = 1076 + 7 + 4 + 0.
   \end{equation}
-  Hai vế bằng nhau tuyệt đối. \textit{Kết luận:} Không có thực thể nào bị rò rỉ hoặc biến mất bất hợp lệ trong quá trình chuyển trạm.
+  Trên \code{sample} và \code{val\_case4} ($H=10{,}000\;\text{s}$), $55{,}250 = 55{,}248 + 0 + 2 + 0$. Kiểm tra toàn bộ $2{,}479$ job \code{DROPPED} và $8$ job \code{O5} trong \code{val\_case4/jobs.jsonl} xác nhận $100\%$ mang trạng thái \code{lifecycle\_state = TERMINAL} (\code{non\_term\_dropped = 0}), không thất thoát thực thể.
 
-  \item \textbf{Bất biến trạng thái (State Invariants):} Đối chiếu nhật ký xử lý sự kiện và ảnh chụp trạng thái cuối tại tất cả 6 trạm $S_1 \dots S_6$\footnote{Nguồn dữ liệu đối chiếu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash verify\_gateway\textbackslash summary.json} (mục \code{node\_stats}).} cho thấy trong suốt lượt chạy (kể cả tại các trạm hữu hạn $K_1, K_2, K_3, K_5$), số server đang bận và tổng số tác vụ tại mỗi trạm luôn thỏa $0 \le N_{srv}(t) \le c$ và $N_{srv}(t) + N_q(t) \le K$, như minh họa ở Hình~\ref{fig:verify-state-invariants}. \textit{Kết luận:} Cơ chế cấp phát server và chính sách chặn/từ chối khi đầy hàng đợi hoạt động đúng đặc tả.
+  \item \textbf{Server \& Buffer Capacity Invariants:} Tại mọi sự kiện trên tất cả 6 trạm, $0 \le N_{srv}(t) \le c_i$ và $N_{srv}(t) + N_q(t) \le B_i$ luôn thỏa (\code{state\_invariants\_ok = True}, Hình~\ref{fig:verify-state-invariants}). Tại mốc kết thúc của \code{verify\_gateway}, số job còn lại ở từng trạm khớp chính xác với vết sự kiện: $S_2$ còn $2$ (\code{in\_service}), $S_5$ còn $8$ ($7$ \code{waiting} $+ 1$ \code{in\_service} $= B_5$), $S_6$ còn $1$ (\code{in\_service}), tổng đúng $11 = 7 + 4$.
   \begin{figure}[H]
     \centering
     \includegraphics[width=0.92\textwidth]{images/tai_image/verify_state_invariants.png}
-    \caption{Minh chứng bất biến trạng thái $0 \le N_{srv}(t) \le c$ và $N_{srv}(t) + N_q(t) \le B$ tại các trạm.}
+    \caption{Minh chứng Server \& Buffer Capacity Invariants ($0 \le N_{srv}(t) \le c$ và $N_{srv}(t) + N_q(t) \le B$) tại các trạm.}
     \label{fig:verify-state-invariants}
   \end{figure}
-
-  \item \textbf{Kiểm tra vết xác định (Deterministic Trace Walkthrough):}
-  \begin{itemize}[beginpenalty=10000]
-    \item \emph{Cách kiểm thử:} Cô lập một mô hình đơn node một server ($c=1, B=\infty, H=5\;\text{s}$) qua bài kiểm thử đơn vị độc lập\footnote{Tệp kiểm thử đơn vị: \code{.\textbackslash TN01-02\_apps\textbackslash tests\textbackslash test\_walkthrough\_h5.py}.}, ép cứng lịch đến gồm job~1 tại $t=1$ (service time cố định $=2\;\text{s}$) và job~2 tại $t=2$ (service time cố định $=1\;\text{s}$).
-    \item \emph{Kết quả:} Simulator trả về $A_q = 1.0$, trung bình độ dài hàng chờ $\bar{L}_q = 0.2$, tổng thời gian bận $A_{busy} = 3.0$, độ sử dụng $\rho = 0.6$, số job hoàn tất $= 2$, thời gian lưu trú trung bình $\bar{T} = 2.0\;\text{s}$ (1/1 test đạt trong 0.005~s).
-    \item \emph{Kết luận:} Kết quả mô phỏng khớp hoàn toàn với kết quả tính tay, xác nhận logic xếp hàng FIFO, xử lý \textrm{END\_SERVICE} và tính tích phân diện tích chính xác.
-  \end{itemize}
 \end{enumerate}
+
+\subsubsection*{3. Đánh giá chung}
+Kết quả đối chiếu ở cả mức từng node LP lẫn toàn mạng xác nhận bộ mô phỏng thực thi nhất quán với đặc tả hệ thống thực: phân phối đến và phục vụ khớp kỳ vọng $1/\lambda$, $1/\mu_i$ ($\text{CV} \approx 1.0$), định tuyến hai lớp và tổng xác suất từng nhánh bằng $1$, hai ngưỡng giới hạn $(r_v, T_v)$ và $(r_c, T_c)$ hoạt động đúng thứ tự ưu tiên, và mọi tác vụ bị rớt hoặc hủy đều chuyển về trạng thái \code{TERMINAL} đảm bảo bảo toàn thực thể. Về phạm vi bao phủ, các nhánh tràn bộ đệm tại $S_1$ ($B_1=32$) và $S_3$ ($B_3=64$) chưa kích hoạt trong các kịch bản trên do mức sử dụng thấp ($\rho_1 \approx 10\%, \rho_3 \approx 13\%$), nhưng cơ chế \code{DROP} dùng chung từ lớp nền \code{AbstractProcessLP} đã được kiểm chứng thực tế qua $S_2$ và $S_5$.
 
 \section{Validation}
 Validation đối chiếu trực tiếp các tham số lý thuyết hàng đợi với giá trị thực nghiệm xuất ra trong \code{summary.json} (\code{node\_stats}, \code{sink\_stats}) cho mạng IoT Edge AI Gateway. Để đối chiếu ở trạng thái dừng, độ trễ liên kết được đặt bằng 0 (\code{links.delay = 0}), các phép đo thực hiện trên đường chạy dài đủ để loại bỏ ảnh hưởng của giai đoạn quá độ (transient removal) và kiểm tra độ ổn định qua nhiều lượt lặp độc lập (\code{replication}) kèm khoảng tin cậy. Toàn bộ mục Validation được chia thành năm phần: (1) cơ sở tính toán tổng quát, tiếp theo là bốn kịch bản kiểm chứng lý thuyết trên bộ tham số cấu hình cơ sở (Baseline Configuration) ở Mục~I.5.3 (Bảng~\ref{tab:baseline_params}) trước khi đối chiếu với kết quả chạy mô phỏng.

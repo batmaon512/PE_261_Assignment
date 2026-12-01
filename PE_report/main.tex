@@ -18,19 +18,21 @@
 % Khai báo kiểu cột căn trái tự ngắt dòng cho bảng
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
-% Khung lệnh terminal dùng trong User Manual và phần V&V.
-\tcbuselibrary{listings}
-\newtcblisting{commandbox}{
-  listing engine=listings,
-  listing options={
+% Khung lệnh terminal dùng trong User Manual và phần V&V (không ghi tệp main.listing tạm).
+\usepackage{listings}
+\lstnewenvironment{commandbox}{%
+  \lstset{
     basicstyle=\ttfamily\small,
     breaklines=true,
     breakatwhitespace=false,
     columns=fullflexible,
     keepspaces=true,
-    showstringspaces=false
-  },
-  listing only,
+    showstringspaces=false,
+    aboveskip=0pt,
+    belowskip=0pt
+  }%
+}{}
+\tcolorboxenvironment{commandbox}{
   breakable,
   before skip=0.6\baselineskip,
   after skip=0.8\baselineskip,

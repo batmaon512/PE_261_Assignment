@@ -127,7 +127,7 @@ python -m edge_gateway.visualize output/gateway_baseline --nodes 2 5 --metric re
 
 PNG mặc định được lưu ở \code{<run\_dir>/plots/}. Có thể chỉ định \code{-{}-out-dir}; \code{-{}-show} chỉ phù hợp khi môi trường có GUI.
 
-Để vẽ chuỗi thời gian số lượng job trong buffer, đang phục vụ và tổng cả hai theo từng node, dùng \code{edge\_gateway.plot\_trace}. Chức năng này yêu cầu thư mục chạy có \code{trace.jsonl} (bật cờ \code{-{}-trace} khi chạy \code{runner}) và \code{summary.json}. Mỗi node được xuất thành một ảnh PNG riêng dạng bố cục $1\times 3$ (\code{In Buffer}, \code{In Service}, \code{Total: Buffer + Service} kèm đường trung bình \code{Mean}) tại \code{<run\_dir>/plots/node\_<id>\_buffer\_service.png}:
+Để vẽ chuỗi thời gian số lượng job đang chờ trong hàng đợi (queue), đang phục vụ và tổng số job trong trạm theo từng node, dùng \code{edge\_gateway.plot\_trace}. Chức năng này yêu cầu thư mục chạy có \code{trace.jsonl} (bật cờ \code{-{}-trace} khi chạy \code{runner}) và \code{summary.json}. Mỗi node được xuất thành một ảnh PNG riêng dạng bố cục $1\times 3$ (\code{In Queue}, \code{In Service}, \code{Total in Station: Queue + Service} kèm đường trung bình \code{Mean}) tại \code{<run\_dir>/plots/node\_<id>\_queue\_service.png}:
 
 \begin{commandbox}
 python -m edge_gateway.plot_trace output/verify_gateway

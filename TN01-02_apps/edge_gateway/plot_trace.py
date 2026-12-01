@@ -1,4 +1,4 @@
-"""Plot per-node jobs in buffer, in service, and total over time from trace.jsonl and summary.json."""
+"""Plot per-node jobs in queue, in service, and total in station over time from trace.jsonl and summary.json."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def reconstruct_node_series(
     horizon: float,
     node_ids: Optional[List[int]] = None,
 ) -> Dict[int, Tuple[List[float], List[int], List[int]]]:
-    """Reconstruct (times, in_buffer, in_service) step series for each selected node."""
+    """Reconstruct (times, in_queue, in_service) step series for each selected node."""
     selected = set(node_ids) if node_ids else None
     nodes: Dict[int, Dict[str, Any]] = {}
     for nid_str, info in node_stats.items():
@@ -34,10 +34,10 @@ def reconstruct_node_series(
         nodes[nid] = {
             "servers": int(cfg["servers"]),
             "capacity": cfg.get("capacity"),
-            "in_buffer": 0,
+            "in_queue": 0,
             "in_service": 0,
             "times": [0.0],
-            "buf_series": [0],
+            "queue_series": [0],
             "svc_series": [0],
         }
 
@@ -55,14 +55,14 @@ def reconstruct_node_series(
                 if nid not in nodes:
                     continue
                 st = nodes[nid]
-                if st["in_service"] < st["servers"]:
-                    st["in_service"] += 1
-                else:
-                    cap = st["capacity"]
-                    if cap is None or cap == "inf" or st["in_buffer"] < int(cap):
-                        st["in_buffer"] += 1
+                cap = st["capacity"]
+                if cap is None or cap == "inf" or (st["in_service"] + st["in_queue"]) < int(cap):
+                    if st["in_service"] < st["servers"]:
+                        st["in_service"] += 1
+                    else:
+                        st["in_queue"] += 1
                 st["times"].append(t)
-                st["buf_series"].append(st["in_buffer"])
+                st["queue_series"].append(st["in_queue"])
                 st["svc_series"].append(st["in_service"])
 
             elif etype == "END_SERVICE":
@@ -70,31 +70,31 @@ def reconstruct_node_series(
                 if nid not in nodes:
                     continue
                 st = nodes[nid]
-                if st["in_buffer"] > 0:
-                    st["in_buffer"] -= 1
+                if st["in_queue"] > 0:
+                    st["in_queue"] -= 1
                 elif st["in_service"] > 0:
                     st["in_service"] -= 1
                 st["times"].append(t)
-                st["buf_series"].append(st["in_buffer"])
+                st["queue_series"].append(st["in_queue"])
                 st["svc_series"].append(st["in_service"])
 
     result: Dict[int, Tuple[List[float], List[int], List[int]]] = {}
     for nid, st in nodes.items():
         if st["times"][-1] < horizon:
             st["times"].append(horizon)
-            st["buf_series"].append(st["in_buffer"])
+            st["queue_series"].append(st["in_queue"])
             st["svc_series"].append(st["in_service"])
-        result[nid] = (st["times"], st["buf_series"], st["svc_series"])
+        result[nid] = (st["times"], st["queue_series"], st["svc_series"])
     return result
 
 
-def plot_buffer_and_service(
+def plot_queue_and_service(
     run_dir: Path,
     node_ids: Optional[List[int]] = None,
     out_dir: Optional[Path] = None,
     show: bool = False,
 ) -> List[Path]:
-    """Generate per-node PNG charts of jobs in buffer, in service, and total over time."""
+    """Generate per-node PNG charts of jobs in queue, in service, and total in station over time."""
     trace_path = Path(run_dir) / "trace.jsonl"
     summary_path = Path(run_dir) / "summary.json"
     if not trace_path.exists():
@@ -117,8 +117,8 @@ def plot_buffer_and_service(
 
     saved_paths: List[Path] = []
     for nid in sorted(series.keys()):
-        times, buf, svc = series[nid]
-        total = [b + s for b, s in zip(buf, svc)]
+        times, queue, svc = series[nid]
+        total = [q + s for q, s in zip(queue, svc)]
         info = node_stats[str(nid)]
         name = info.get("name", f"Node_{nid}")
         cfg = info["config"]
@@ -131,22 +131,22 @@ def plot_buffer_and_service(
 
         print(
             f"Node {nid} ({name}): "
-            f"end_buf={buf[-1]} (summary={info.get('in_queue_at_end')}), "
+            f"end_queue={queue[-1]} (summary={info.get('in_queue_at_end')}), "
             f"end_svc={svc[-1]} (summary={info.get('in_service_at_end')}), "
             f"end_total={total[-1]}"
         )
 
         fig, axes = plt.subplots(1, 3, figsize=(5.2 * 3, 4.2), squeeze=False)
         fig.suptitle(
-            f"Node {nid} ({name}) — Jobs Over Time (servers={servers}, cap={cap}, util={util:.3f})",
+            f"Node {nid} ({name}) — Jobs Over Time (servers={servers}, capacity={cap}, util={util:.3f})",
             fontsize=13,
             fontweight="bold",
         )
 
         panels = [
-            (buf, f"In Buffer (Max={max(buf)})", mean_q),
+            (queue, f"In Queue (Max={max(queue)})", mean_q),
             (svc, f"In Service (Max={max(svc)})", mean_busy),
-            (total, f"Total: Buffer + Service (Max={max(total)})", mean_occ),
+            (total, f"Total in Station: Queue + Service (Max={max(total)})", mean_occ),
         ]
 
         for col, (values, title, mean_val) in enumerate(panels):
@@ -166,7 +166,7 @@ def plot_buffer_and_service(
             ax.grid(alpha=0.25)
 
         fig.tight_layout(rect=(0, 0, 1, 0.92))
-        out_file = plots_dir / f"node_{nid}_buffer_service.png"
+        out_file = plots_dir / f"node_{nid}_queue_service.png"
         fig.savefig(out_file, dpi=140)
         if show:
             matplotlib.use("TkAgg", force=False)
@@ -177,10 +177,14 @@ def plot_buffer_and_service(
     return saved_paths
 
 
+# Backward-compatible alias
+plot_buffer_and_service = plot_queue_and_service
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     """CLI entrypoint: python -m edge_gateway.plot_trace <run_dir> [--nodes 1 2] [-o out_dir]."""
     parser = argparse.ArgumentParser(
-        description="Plot per-node jobs in buffer, in service, and total over time."
+        description="Plot per-node jobs in queue, in service, and total in station over time."
     )
     parser.add_argument(
         "run_dir",
@@ -204,7 +208,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--show", action="store_true", help="Display plots interactively.")
     args = parser.parse_args(argv)
 
-    paths = plot_buffer_and_service(
+    paths = plot_queue_and_service(
         run_dir=args.run_dir,
         node_ids=args.nodes,
         out_dir=args.out_dir,

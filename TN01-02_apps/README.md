@@ -45,7 +45,7 @@ TN01-02_apps/
 │   ├── runner.py              # CLI chạy 1 lượt mô phỏng, kiểm tra V&V và xuất JSON/JSONL
 │   ├── experiments.py         # Batch runner: 72 tổ hợp, 4-Way ANOVA, CI 95%, CSV & 6 biểu đồ
 │   ├── visualize.py           # CLI vẽ phân bố tần suất wait, service, response time theo node
-│   └── plot_trace.py          # CLI vẽ số lượng job trong buffer, service và tổng theo thời gian từng node
+│   └── plot_trace.py          # CLI vẽ số lượng job trong hàng đợi (queue), service và tổng toàn trạm theo thời gian
 │
 ├── configs/                   # Tệp cấu hình JSON mẫu và V&V
 │   ├── sample_config.json     # Cấu hình mẫu chế độ Gateway
@@ -110,9 +110,9 @@ Chỉ vẽ `response` time của trạm $S_2$ (Edge AI) và $S_5$ (Valve) vào t
 python -m edge_gateway.visualize output/my_baseline --nodes 2 5 --metric response -o output/my_baseline/plots
 ```
 
-### 4.2. Số lượng job trong buffer, service và tổng theo thời gian (`plot_trace.py`)
+### 4.2. Số lượng job trong hàng đợi (queue), service và tổng toàn trạm theo thời gian (`plot_trace.py`)
 
-Yêu cầu thư mục chạy có `trace.jsonl` (bật `--trace` khi chạy `runner.py`) và `summary.json`. Script tái dựng chuỗi thời gian cho từng trạm và xuất riêng mỗi trạm một ảnh bố cục 1×3 (`In Buffer`, `In Service`, `Total: Buffer + Service`, kèm đường trung bình `Mean`) vào `<run_dir>/plots/node_<id>_buffer_service.png`.
+Yêu cầu thư mục chạy có `trace.jsonl` (bật `--trace` khi chạy `runner.py`) và `summary.json`. Script tái dựng chuỗi thời gian cho từng trạm và xuất riêng mỗi trạm một ảnh bố cục 1×3 (`In Queue`, `In Service`, `Total in Station: Queue + Service`, kèm đường trung bình `Mean`) vào `<run_dir>/plots/node_<id>_queue_service.png`.
 
 Vẽ cho toàn bộ các trạm:
 
@@ -170,7 +170,7 @@ Các giá trị `--scenarios` hợp lệ: `baseline`, `factor1_c2`, `factor2_k5`
 - `jobs.jsonl`: Chi tiết vòng đời và outcome của từng job.
 - `trace.jsonl`: Nhật ký toàn bộ sự kiện theo virtual time (khi bật `--trace`); đầu vào cho `plot_trace.py`.
 - `node_samples.json`: Mẫu `wait`, `service`, `response` theo từng node để `visualize.py` vẽ biểu đồ.
-- `plots/node_<id>_*.png`: Biểu đồ độ trễ (`visualize.py`) và chuỗi thời gian số lượng job buffer/service/tổng (`plot_trace.py`) theo từng node.
+- `plots/node_<id>_*.png`: Biểu đồ độ trễ (`visualize.py`) và chuỗi thời gian số lượng job trong hàng đợi/service/tổng toàn trạm (`plot_trace.py`) theo từng node.
 
 ### Output của batch experiments (`experiments.py`)
 - `experiments_summary.json`: Thông tin cấu hình chạy, `workers`, `wall_time_sec`, `wall_time_min`, `sim_wall_time_sec`, `cumulative_cpu_time_sec`, kết quả mean $\pm$ CI 95% của 94 dòng kịch bản và bảng **4-Way ANOVA**.

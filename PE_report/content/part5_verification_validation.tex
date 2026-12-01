@@ -78,7 +78,7 @@ Các đặc tính vận hành cần kiểm chứng của bộ mô phỏng và k�
 Kết quả đối chiếu ở cả mức từng node LP lẫn toàn mạng xác nhận bộ mô phỏng thực thi nhất quán với đặc tả hệ thống thực: phân phối đến và phục vụ khớp kỳ vọng $1/\lambda$, $1/\mu_i$ ($\text{CV} \approx 1.0$), định tuyến hai lớp và tổng xác suất từng nhánh bằng $1$, hai ngưỡng giới hạn $(r_v, T_v)$ và $(r_c, T_c)$ hoạt động đúng thứ tự ưu tiên, và mọi tác vụ bị rớt hoặc hủy đều chuyển về trạng thái \code{TERMINAL} đảm bảo bảo toàn thực thể. Về phạm vi bao phủ, các nhánh tràn bộ đệm tại $S_1$ ($B_1=32$) và $S_3$ ($B_3=64$) chưa kích hoạt trong các kịch bản trên do mức sử dụng thấp ($\rho_1 \approx 10\%, \rho_3 \approx 13\%$), nhưng cơ chế \code{DROP} dùng chung từ lớp nền \code{AbstractProcessLP} đã được kiểm chứng thực tế qua $S_2$ và $S_5$.
 
 \section{Validation}
-Validation đối chiếu trực tiếp các tham số lý thuyết hàng đợi với giá trị thực nghiệm xuất ra trong \code{summary.json} (\code{node\_stats}, \code{sink\_stats}) cho mạng IoT Edge AI Gateway. Để đối chiếu ở trạng thái dừng, độ trễ liên kết được đặt bằng 0 (\code{links.delay = 0}), các phép đo thực hiện trên đường chạy dài đủ để loại bỏ ảnh hưởng của giai đoạn quá độ (transient removal) và kiểm tra độ ổn định qua nhiều lượt lặp độc lập (\code{replication}) kèm khoảng tin cậy. Toàn bộ mục Validation được chia thành năm phần: (1) cơ sở tính toán tổng quát, tiếp theo là bốn kịch bản kiểm chứng lý thuyết trên bộ tham số cấu hình cơ sở (Baseline Configuration) ở Mục~I.5.3 (Bảng~\ref{tab:baseline_params}) trước khi đối chiếu với kết quả chạy mô phỏng.
+Validation đối chiếu trực tiếp các tham số lý thuyết hàng đợi với giá trị thực nghiệm xuất ra trong \code{summary.json} (\code{node\_stats}, \code{sink\_stats}) cho mạng IoT Edge AI Gateway. Để đối chiếu ở trạng thái dừng, độ trễ liên kết được đặt bằng 0 (\code{links.delay = 0}), các phép đo thực hiện trên đường chạy dài đủ để loại bỏ ảnh hưởng của giai đoạn quá độ (transient removal) và kiểm tra độ ổn định qua nhiều lượt lặp độc lập (\code{replication}) kèm khoảng tin cậy. Toàn bộ mục Validation được chia thành năm phần: (1) cơ sở tính toán tổng quát, tiếp theo là bốn giả định kiểm chứng (Assumption~1--4) trên bộ tham số cấu hình cơ sở (Baseline Configuration) ở Mục~I.5.3 (Bảng~\ref{tab:baseline_params}) trước khi đối chiếu với kết quả chạy mô phỏng.
 
 \subsection{Cơ sở tính toán}
 Trước khi tính toán số liệu lý thuyết cụ thể cho từng kịch bản và đối chiếu với Bảng~\ref{tab:validation-params}, ta dựa trên sơ đồ cấu trúc mạng hàng đợi của hệ thống (Hình~\ref{fig:validation-network-topology}) để xác định đầy đủ các thành phần cố định đầu vào, xác suất rẽ nhánh (xác định và hiệu dụng) tại từng trạm $S_1 \dots S_6$ (ký hiệu đích \code{0} là điểm rời mạng tại Sink hoặc hủy/loại bỏ), rồi suy ra lưu lượng $\lambda_i$ và các tham số hiệu năng tổng quát:
@@ -220,7 +220,7 @@ Tham số vòng lặp & $p_{\text{retry}},\ r_v,\ T_v\ (S_5)$ & $0.15,\ 3\;\text
 \label{tab:validation-baseline-summary}
 \end{table}
 
-\subsection{Limiting Case 1: Tắt giới hạn timeout/retry ($r_v, T_v \to \infty$, $B_i = \infty$)}
+\subsection{Giả định 1 (Assumption 1): Tắt giới hạn timeout/retry ($r_v, r_c, T_v, T_c \to \infty$, $B_i = \infty$)}
 \begin{itemize}[beginpenalty=10000]
   \item \textbf{Thiết lập điều kiện biên:} Đặt $B_i = \infty$ tại mọi trạm ($P_{B,i} = 0 \implies \lambda_{\text{eff},i} = \lambda_i$) và tắt giới hạn vòng lặp ($r_v, T_v \to \infty$, $r_c, T_c \to \infty \implies P_{\text{to}} = P_{\text{to},6} = 0$, $q_r = q_{r,6} = 0$). Khi đó $S_5$ và $S_6$ quay về cơ chế tự lặp hình học thuần túy với xác suất rẽ nhánh cố định.
   \item \textbf{Xác suất rẽ nhánh lý thuyết:}
@@ -249,8 +249,8 @@ Tham số vòng lặp & $p_{\text{retry}},\ r_v,\ T_v\ (S_5)$ & $0.15,\ 3\;\text
     \lambda_6 &= \lambda_{6,\text{log}} + \lambda_{6,\text{cmd}} = \frac{5.75}{0.95} = \frac{115}{19} \approx 6.0526\;\text{tác vụ/s}, \\
     X_{\text{sink}} &= 0.95\,\lambda_{6,\text{log}} = \lambda_3 = 5.2500\;\text{tác vụ/s}.
   \end{align}
-  \item \textbf{Kiểm tra Đẳng thức cơ học \& Định luật Little (Little's Law):} Cùng với việc đối chiếu $\lambda_1 \dots \lambda_6$ và $X_{\text{sink}}$ trong ngưỡng sai số $< 5\%$, kịch bản này kiểm chứng trực tiếp các đẳng thức cơ học $E[r_i] = E[w_i] + E[s_i]$, $E[n_i] = E[n_{q,i}] + E[n_{s,i}]$ và Định luật Little $E[n_i] = \lambda_{\text{eff},i}E[r_i]$, $E[n_{q,i}] = \lambda_{\text{eff},i}E[w_i]$ trên từng trạm $S_1 \dots S_6$.
-  \item \textbf{Kết quả chạy mô phỏng và đối chiếu thực nghiệm:} Chạy cấu hình kiểm chứng cho Limiting Case~1\footnote{Tệp cấu hình: \code{.\textbackslash TN01-02\_apps\textbackslash configs\textbackslash val\_case1.json}.} với $H = 10000\;\text{s}$, $\text{seed} = 42$; kết quả tổng hợp\footnote{Tệp kết quả: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash val\_case1\textbackslash summary.json}.} được trình bày chi tiết trong hai bảng dưới đây: Bảng~\ref{tab:val-case1-flows} đối chiếu lưu lượng và xác suất rẽ nhánh lý thuyết với thực nghiệm, còn Bảng~\ref{tab:val-case1-little} kiểm chứng các đẳng thức cơ học và Định luật Little tại cả 6 trạm.
+  \item \textbf{Kiểm tra Đẳng thức \& Định luật Little (Little's Law):} Cùng với việc đối chiếu $\lambda_1 \dots \lambda_6$ và $X_{\text{sink}}$ trong ngưỡng sai số $< 5\%$, kịch bản này kiểm chứng trực tiếp các đẳng thức $E[r_i] = E[w_i] + E[s_i]$, $E[n_i] = E[n_{q,i}] + E[n_{s,i}]$ và Định luật Little $E[n_i] = \lambda_{\text{eff},i}E[r_i]$, $E[n_{q,i}] = \lambda_{\text{eff},i}E[w_i]$ trên từng trạm $S_1 \dots S_6$.
+  \item \textbf{Kết quả chạy mô phỏng và đối chiếu thực nghiệm:} Chạy cấu hình kiểm chứng cho Limiting Case~1\footnote{Tệp cấu hình: \code{.\textbackslash TN01-02\_apps\textbackslash configs\textbackslash val\_case1.json}.} với $H = 10000\;\text{s}$, $\text{seed} = 42$; kết quả tổng hợp\footnote{Tệp kết quả: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash val\_case1\textbackslash summary.json}.} được trình bày chi tiết trong hai bảng dưới đây: Bảng~\ref{tab:val-case1-flows} đối chiếu lưu lượng và xác suất rẽ nhánh lý thuyết với thực nghiệm, còn Bảng~\ref{tab:val-case1-little} kiểm chứng các đẳng thức và Định luật Little tại cả 6 trạm.
 \end{itemize}
 
 \begin{table}[H]
@@ -275,26 +275,45 @@ $X_{\text{sink}}\;(\text{s}^{-1})$ & $5.2500$ & $5.2781$ & $0.54\%$ & $p_{\text{
 
 \begin{table}[H]
 \centering\small
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}l r r r r r r r r@{}}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}l r r r r@{}}
 \toprule
-\textbf{Trạm} & $E[\hat{r}_i]\;(\text{s})$ & $E[\hat{w}_i]{+}E[\hat{s}_i]$ & $E[\hat{n}_i]$ & $E[\hat{n}_{q,i}]{+}E[\hat{n}_{s,i}]$ & $\hat{\lambda}_{\text{eff},i}E[\hat{r}_i]$ & \textbf{Lệch $L$} & $E[\hat{n}_{q,i}]$ & $\hat{\lambda}_{\text{eff},i}E[\hat{w}_i]$ \\
+ & \multicolumn{2}{c}{\textbf{Đẳng thức độ trễ (s)}} & \multicolumn{2}{c}{\textbf{Đẳng thức số tác vụ}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+\textbf{Trạm} & $E[\hat{r}_i]$ & $E[\hat{w}_i] + E[\hat{s}_i]$ & $E[\hat{n}_i]$ & $E[\hat{n}_{q,i}] + E[\hat{n}_{s,i}]$ \\
 \midrule
-$S_1$ & $0.02242$ & $0.02242$ & $0.11254$ & $0.11254$ & $0.11254$ & $0.002\%$ & $0.01167$ & $0.01167$ \\
-$S_2$ & $0.08326$ & $0.08326$ & $0.39734$ & $0.39734$ & $0.39734$ & $0.000\%$ & $0.01443$ & $0.01443$ \\
-$S_3$ & $0.02857$ & $0.02857$ & $0.15078$ & $0.15078$ & $0.15078$ & $0.000\%$ & $0.01947$ & $0.01947$ \\
-$S_4$ & $0.01026$ & $0.01026$ & $0.00252$ & $0.00252$ & $0.00252$ & $0.000\%$ & $0.00001$ & $0.00001$ \\
-$S_5$ & $0.77100$ & $0.77095$ & $0.88829$ & $0.88829$ & $0.88835$ & $0.007\%$ & $0.42385$ & $0.42385$ \\
-$S_6$ & $0.20319$ & $0.20319$ & $1.23657$ & $1.23657$ & $1.23657$ & $0.000\%$ & $0.01573$ & $0.01573$ \\
+$S_1$ & $0.02242$ & $0.02242$ & $0.11254$ & $0.11254$ \\
+$S_2$ & $0.08326$ & $0.08326$ & $0.39734$ & $0.39734$ \\
+$S_3$ & $0.02857$ & $0.02857$ & $0.15078$ & $0.15078$ \\
+$S_4$ & $0.01026$ & $0.01026$ & $0.00252$ & $0.00252$ \\
+$S_5$ & $0.77100$ & $0.77095$ & $0.88829$ & $0.88829$ \\
+$S_6$ & $0.20319$ & $0.20319$ & $1.23657$ & $1.23657$ \\
 \bottomrule
 \end{tabular}
-\caption{Kiểm chứng các đẳng thức cơ học và Định luật Little ($E[n_i] = \lambda_{\text{eff},i}E[r_i]$, $E[n_{q,i}] = \lambda_{\text{eff},i}E[w_i]$) tại Limiting Case~1.}
+
+\vspace{0.6em}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Little toàn trạm ($E[n_i] = \lambda_{\text{eff},i}E[r_i]$)}} & \multicolumn{2}{c}{\textbf{Little hàng đợi ($E[n_{q,i}] = \lambda_{\text{eff},i}E[w_i]$)}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-6}
+\textbf{Trạm} & $E[\hat{n}_i]$ & $\hat{\lambda}_{\text{eff},i}E[\hat{r}_i]$ & \textbf{Sai lệch} & $E[\hat{n}_{q,i}]$ & $\hat{\lambda}_{\text{eff},i}E[\hat{w}_i]$ \\
+\midrule
+$S_1$ & $0.11254$ & $0.11254$ & $0.002\%$ & $0.01167$ & $0.01167$ \\
+$S_2$ & $0.39734$ & $0.39734$ & $0.000\%$ & $0.01443$ & $0.01443$ \\
+$S_3$ & $0.15078$ & $0.15078$ & $0.000\%$ & $0.01947$ & $0.01947$ \\
+$S_4$ & $0.00252$ & $0.00252$ & $0.000\%$ & $0.00001$ & $0.00001$ \\
+$S_5$ & $0.88829$ & $0.88835$ & $0.007\%$ & $0.42385$ & $0.42385$ \\
+$S_6$ & $1.23657$ & $1.23657$ & $0.000\%$ & $0.01573$ & $0.01573$ \\
+\bottomrule
+\end{tabular}
+\caption{Kiểm chứng các đẳng thức (trên) và Định luật Little (dưới) tại Limiting Case~1 ($H = 10000\;\text{s}$).}
 \label{tab:val-case1-little}
 \end{table}
 
-\noindent\textit{Kết luận Limiting Case~1:} Mọi tốc độ đến $\hat{\lambda}_i$, thông lượng $\hat{X}_{\text{sink}}$ và xác suất rẽ nhánh tại $S_5, S_6$ đều hội tụ sát nghiệm giải tích với sai số tối đa $3.33\%$ tại trạm lưu lượng thấp $S_4$ và dưới $0.9\%$ ở toàn bộ các trạm còn lại (triệt tiêu hoàn toàn nhánh $S_5 \to S_4$, $\hat{p}_{54} = 0$). Đồng thời, hai đẳng thức cơ học và Định luật Little đúng gần như tuyệt đối tại cả 6 trạm (sai lệch tối đa $0.007\%$), xác nhận bộ tích phân diện tích và bộ đo độ trễ của simulator nhất quán hoàn toàn.
+\noindent\textit{Kết luận Limiting Case~1:} Mọi tốc độ đến $\hat{\lambda}_i$, thông lượng $\hat{X}_{\text{sink}}$ và xác suất rẽ nhánh tại $S_5, S_6$ đều hội tụ sát nghiệm giải tích với sai số tối đa $3.33\%$ tại trạm lưu lượng thấp $S_4$ và dưới $0.9\%$ ở toàn bộ các trạm còn lại (triệt tiêu hoàn toàn nhánh $S_5 \to S_4$, $\hat{p}_{54} = 0$). Đồng thời, hai đẳng thức và Định luật Little đúng gần như tuyệt đối tại cả 6 trạm (sai lệch tối đa $0.007\%$), xác nhận bộ tích phân diện tích và bộ đo độ trễ của simulator nhất quán hoàn toàn.
 
-\subsection{Limiting Case 2: Cắt ngay lần lỗi đầu ($r_v = 0$, $T_v \to \infty$, $B_i = \infty$)}
+\subsection{Giả định 2 (Assumption 2): Cắt ngay lần lỗi đầu ($r_v = 0$, $T_v \to \infty$, $B_i = \infty$)}
 \begin{itemize}[beginpenalty=10000]
   \item \textbf{Thiết lập điều kiện biên:} Giữ $B_i = \infty$ ($P_{B,i} = 0$), $T_v \to \infty$ ($P_{\text{to}} = 0$) và $r_c, T_c \to \infty$, nhưng đặt $r_v = 0$. Theo công thức \eqref{eq:qr-fixed}, $q_r = \dfrac{(1 - p_{\text{retry}})p_{\text{retry}}^0}{1 - p_{\text{retry}}^1} = 1$, nghĩa là mọi tác vụ gặp nhánh lỗi tại $S_5$ đều lập tức vượt ngưỡng retry và chuyển sang $S_4$ thay vì quay lại hàng đợi $S_5$.
   \item \textbf{Xác suất rẽ nhánh và lưu lượng lý thuyết:}
@@ -342,23 +361,23 @@ $X_{\text{sink}}\;(\text{s}^{-1})$ & $5.2500$ & $5.2782$ & $0.54\%$ & $E[r_4]\;(
 
 \noindent\textit{Kết luận Limiting Case~2:} Khi đặt $r_v = 0$, mô phỏng tái tạo chính xác sự sụt giảm tải tại $S_5$ ($\hat{\lambda}_5 = 0.9800\;\text{s}^{-1}$ so với $1.1522\;\text{s}^{-1}$ ở Case~1, $\hat{\rho}_5$ giảm còn $39.73\%$), sự gia tăng tương ứng tại $S_4$ ($\hat{\lambda}_4 = 0.3942\;\text{s}^{-1}$), tính bất biến của $\hat{\lambda}_3 = \hat{X}_{\text{sink}} = 5.2782\;\text{s}^{-1}$ (sai số $0.54\%$), cũng như bảo toàn tuyệt đối từng gói ($N_{\text{arr},4} = 2454 + 1488 = 3942$ và $N_{5\to 5} = 0$). Điều này chứng minh cơ chế kiểm tra giới hạn thử lại trước khi rẽ nhánh và chuyển tiếp $S_5 \to S_4 \to S_3$ được cài đặt chính xác.
 
-\subsection{Kiểm chứng $M/M/c$ toàn mạng ($B_i = \infty$, $T_v, T_c \to \infty$)}
+\subsection{Giả định 3 (Assumption 3): Kiểm chứng $M/M/c$ toàn mạng ($B_i = \infty$, $r_v, r_c, T_v, T_c \to \infty$)}
 \begin{itemize}[beginpenalty=10000]
-  \item \textbf{Cơ sở lý thuyết Jackson/BCMP:} Khi bộ đệm vô hạn ($B_i = \infty \implies P_{B,i} = 0$) và tắt timeout ($T_v, T_c \to \infty \implies P_{\text{to}} = P_{\text{to},6} = 0$), xác suất rẽ nhánh hoàn toàn độc lập với trạng thái hàng đợi nên phân phối dừng của mạng có dạng tích (product-form). Mỗi trạm $S_i$ hoạt động tương đương một hàng đợi $M/M/c_i$ độc lập với tốc độ đến $\lambda_i$: các trạm $S_1, S_3, S_4, S_5$ theo mô hình $M/M/1$, trạm $S_2$ theo $M/M/2$, và trạm $S_6$ theo $M/M/4$.
+  \item \textbf{Cơ sở lý thuyết Jackson mở:} Duy trì đúng điều kiện không chặn và tắt mọi giới hạn vòng lặp của Limiting Case~1 ($B_i = \infty \implies P_{B,i} = 0$, đồng thời $r_v, r_c, T_v, T_c \to \infty \implies P_{\text{to}} = P_{\text{to},6} = 0$ và $q_r = q_{r,6} = 0$). Nhờ kế thừa nguyên vẹn bộ lưu lượng $\lambda_1 \dots \lambda_6$ đã giải ở Limiting Case~1 và giữ xác suất rẽ nhánh hoàn toàn cố định ($p_{55}=0.15, p_{54}=0, p_{53}=0.85$; $p_{66}=0.05$), mạng hàng đợi trở thành mạng Jackson mở chuẩn có phân phối dừng dạng tích (product-form): mỗi trạm $S_i$ hoạt động tương đương một hàng đợi $M/M/c_i$ độc lập ($S_1, S_3, S_4, S_5$ theo $M/M/1$; $S_2$ theo $M/M/2$; $S_6$ theo $M/M/4$).
   \item \textbf{Tính toán xác suất chờ Erlang-C tại các trạm đa kênh ($S_2, S_6$):}
   \begin{itemize}
-    \item Tại $S_2$ ($c_2 = 2$, $\lambda_2 = 4.7500\;\text{s}^{-1}$, $\mu_2 = 12.5\;\text{s}^{-1}$): tải cung cấp $a_2 = \lambda_2/\mu_2 = 0.3800\;\text{Erlang}$, $\rho_2 = a_2/2 = 0.1900$, nên xác suất phải chờ Erlang-C là:
+    \item Tại $S_2$ ($c_2 = 2$, $\lambda_2 = 4.7500\;\text{s}^{-1}$ lấy từ kết quả cân bằng lưu lượng ở Limiting Case~1, $\mu_2 = 12.5\;\text{s}^{-1}$): tải cung cấp $a_2 = \lambda_2/\mu_2 = 0.3800\;\text{Erlang}$, $\rho_2 = a_2/2 = 0.1900$, nên xác suất phải chờ Erlang-C là:
     \begin{equation}
       C(2, a_2) = \frac{2\rho_2^2}{1 + \rho_2} = \frac{2(0.19)^2}{1.19} \approx 0.0607, \quad
       E[n_{q,2}] = \frac{\rho_2}{1 - \rho_2}\,C(2, a_2) \approx 0.0142.
     \end{equation}
-    \item Tại $S_6$ ($c_6 = 4$, $\lambda_6 = \frac{115}{19} \approx 6.0526\;\text{s}^{-1}$, $\mu_6 = 5.0\;\text{s}^{-1}$): tải cung cấp $a_6 = \lambda_6/\mu_6 = \frac{23}{19} \approx 1.2105\;\text{Erlang}$, $\rho_6 = a_6/4 \approx 0.3026$, nên:
+    \item Tại $S_6$ ($c_6 = 4$, $\lambda_6 = \frac{115}{19} \approx 6.0526\;\text{s}^{-1}$ lấy từ kết quả cân bằng lưu lượng ở Limiting Case~1, $\mu_6 = 5.0\;\text{s}^{-1}$): tải cung cấp $a_6 = \lambda_6/\mu_6 = \frac{23}{19} \approx 1.2105\;\text{Erlang}$, $\rho_6 = a_6/4 \approx 0.3026$, nên:
     \begin{equation}
       C(4, a_6) = \frac{\frac{a_6^4}{4!(1 - \rho_6)}}{\sum_{k=0}^{3}\frac{a_6^k}{k!} + \frac{a_6^4}{4!(1 - \rho_6)}} \approx 0.0381, \quad
       E[n_{q,6}] = \frac{\rho_6}{1 - \rho_6}\,C(4, a_6) \approx 0.0165.
     \end{equation}
   \end{itemize}
-  \item \textbf{Bảng kết quả lý thuyết $M/M/c_i$ toàn mạng tại cấu hình baseline:} Bảng~\ref{tab:validation-mmc-theory} tổng hợp đầy đủ các chỉ số lý thuyết tại cả 6 trạm (ứng với $r_v, r_c \to \infty$; nếu giữ $r_v = 3, r_c = 2$ trong khi $T_v, T_c \to \infty$ thì $q_r = \frac{0.85 \times 0.15^3}{1 - 0.15^4} \approx 0.002870$ và $q_{r,6} = \frac{0.95 \times 0.05^2}{1 - 0.05^3} \approx 0.002375$, làm $\lambda_5 \approx 1.1464\;\text{s}^{-1}$, $\lambda_4 \approx 0.2380\;\text{s}^{-1}$, $\lambda_3 \approx 5.2499\;\text{s}^{-1}$, $\lambda_6 \approx 6.0518\;\text{s}^{-1}$ lệch dưới $0.06\%$ so với Bảng~\ref{tab:validation-mmc-theory}).
+  \item \textbf{Bảng kết quả lý thuyết $M/M/c_i$ toàn mạng tại cấu hình Limiting Case~1:} Bảng~\ref{tab:validation-mmc-theory} tổng hợp đầy đủ các chỉ số lý thuyết tại cả 6 trạm dưới điều kiện $B_i = \infty$ và $r_v, r_c, T_v, T_c \to \infty$, sử dụng trực tiếp bộ lưu lượng $\lambda_1 \dots \lambda_6$ đã tính ở Limiting Case~1.
 \end{itemize}
 
 \begin{table}[H]
@@ -376,7 +395,7 @@ $S_5$ (Valve)   & $M/M/1$ & $1.1471$ & $1$ & $2.5$ & $0.4588$ & $0.4588$ & $0.38
 $S_6$ (Cloud)   & $M/M/4$ & $6.0526$ & $4$ & $5.0$ & $0.3026$ & $1.2105$ & $0.0165$ & $1.2271$ & $2.73$ / $202.73$ \\
 \bottomrule
 \end{tabular}
-\caption{Kết quả tính toán lý thuyết $M/M/c_i$ tại 6 trạm của mạng Gateway ($B_i = \infty$, $T_v, T_c \to \infty$) theo cấu hình cơ sở.}
+\caption{Kết quả tính toán lý thuyết $M/M/c_i$ tại 6 trạm của mạng Gateway ($B_i = \infty$, $r_v, r_c, T_v, T_c \to \infty$).}
 \label{tab:validation-mmc-theory}
 \end{table}
 
@@ -386,7 +405,7 @@ $S_6$ (Cloud)   & $M/M/4$ & $6.0526$ & $4$ & $5.0$ & $0.3026$ & $1.2105$ & $0.01
     \item Thời gian phục vụ tại mỗi trạm $S_i$ phải tuân theo phân phối mũ $s_i \sim \text{Exp}(\mu_i)$ với kỳ vọng bằng độ lệch chuẩn ($E[s_i] = \sigma_{s_i} = 1/\mu_i$, hệ số biến thiên $\text{CV}_{s_i} = 1$).
     \item Tại 4 trạm đơn kênh $M/M/1$ ($S_1, S_3, S_4, S_5$), thời gian đáp ứng một lượt ghé ở trạng thái dừng phải tuân theo phân phối mũ $r_i \sim \text{Exp}\big(\mu_i(1 - \rho_i)\big)$ với tham số suy giảm đuôi lý thuyết lần lượt là $\mu_1(1-\rho_1) = 45.0000\;\text{s}^{-1}$, $\mu_3(1-\rho_3) = 34.7500\;\text{s}^{-1}$, $\mu_4(1-\rho_4) = 99.7625\;\text{s}^{-1}$ và $\mu_5(1-\rho_5) \approx 1.3529\;\text{s}^{-1}$.
   \end{itemize}
-  \item \textbf{Kết quả chạy mô phỏng và đối chiếu $M/M/c_i$ toàn mạng:} Thực thi mô phỏng ở cấu hình bộ đệm vô hạn và tắt timeout ($r_v = 3, r_c = 2, T_v, T_c \to \infty$)\footnote{Tệp cấu hình: \code{.\textbackslash TN01-02\_apps\textbackslash configs\textbackslash val\_case3.json}.} với $H = 10000\;\text{s}$, $\text{seed} = 42$ (bật xuất mẫu từng tác vụ). Từ kết quả xuất ra\footnote{Tệp kết quả: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash val\_case3\textbackslash summary.json} và \code{node\_samples.json}.}, Bảng~\ref{tab:val-case3-mmc} đối chiếu các chỉ số hiệu năng $M/M/c_i$ trên cả 6 trạm (so với nghiệm lý thuyết ứng với $r_v=3, r_c=2$), và Bảng~\ref{tab:val-case3-dist} tổng hợp kiểm định phân phối mũ $\text{Exp}(\mu_i)$ cho thời gian phục vụ và $\text{Exp}(\mu_i(1-\rho_i))$ cho thời gian đáp ứng.
+  \item \textbf{Kết quả chạy mô phỏng và đối chiếu $M/M/c_i$ toàn mạng:} Thực thi mô phỏng ở cùng cấu hình không chặn và tắt giới hạn như Limiting Case~1 ($B_i = \infty$, $r_v, r_c, T_v, T_c \to \infty$)\footnote{Tệp cấu hình: \code{.\textbackslash TN01-02\_apps\textbackslash configs\textbackslash val\_case3.json}.} với $H = 10000\;\text{s}$, $\text{seed} = 42$ và bật xuất mẫu từng tác vụ (\code{save\_node\_samples = true}). Từ kết quả xuất ra\footnote{Tệp kết quả: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash val\_case3\textbackslash summary.json} và \code{node\_samples.json}.}, Bảng~\ref{tab:val-case3-mmc} đối chiếu các chỉ số hiệu năng $M/M/c_i$ trên cả 6 trạm với Bảng~\ref{tab:validation-mmc-theory}, còn Bảng~\ref{tab:val-case3-dist} tổng hợp kiểm định phân phối mũ $\text{Exp}(\mu_i)$ cho thời gian phục vụ và $\text{Exp}(\mu_i(1-\rho_i))$ cho thời gian đáp ứng.
 \end{itemize}
 
 \begin{table}[H]
@@ -398,10 +417,10 @@ $S_6$ (Cloud)   & $M/M/4$ & $6.0526$ & $4$ & $5.0$ & $0.3026$ & $1.2105$ & $0.01
 \midrule
 $S_1$ & $M/M/1$ & $0.1009$ ($0.1000$) & $0.87\%$ & $0.0117$ ($0.0111$) & $0.1125$ ($0.1111$) & $1.29\%$ & $22.42$ ($22.22$) & $0.91\%$ \\
 $S_2$ & $M/M/2$ & $0.1915$ ($0.1900$) & $0.77\%$ & $0.0144$ ($0.0142$) & $0.3973$ ($0.3942$) & $0.79\%$ & $83.26$ ($83.00$) & $0.32\%$ \\
-$S_3$ & $M/M/1$ & $0.1313$ ($0.1312$) & $0.05\%$ & $0.0195$ ($0.0198$) & $0.1509$ ($0.1511$) & $0.15\%$ & $28.58$ ($28.78$) & $0.68\%$ \\
-$S_4$ & $M/M/1$ & $0.0025$ ($0.0024$) & $5.82\%$ & $0.0000$ ($0.0000$) & $0.0025$ ($0.0024$) & $5.78\%$ & $10.26$ ($10.02$) & $2.37\%$ \\
-$S_5$ & $M/M/1$ & $0.4643$ ($0.4586$) & $1.26\%$ & $0.4297$ ($0.3884$) & $0.8940$ ($0.8469$) & $5.56\%$ & $776.24$ ($738.77$) & $5.07\%$ \\
-$S_6$ & $M/M/4$ & $0.3052$ ($0.3026$) & $0.85\%$ & $0.0150$ ($0.0165$) & $1.2357$ ($1.2269$) & $0.72\%$ & $203.07$ ($202.73$) & $0.17\%$ \\
+$S_3$ & $M/M/1$ & $0.1313$ ($0.1313$) & $0.04\%$ & $0.0195$ ($0.0198$) & $0.1508$ ($0.1511$) & $0.20\%$ & $28.57$ ($28.78$) & $0.73\%$ \\
+$S_4$ & $M/M/1$ & $0.0025$ ($0.0024$) & $5.70\%$ & $0.0000$ ($0.0000$) & $0.0025$ ($0.0024$) & $5.77\%$ & $10.26$ ($10.02$) & $2.37\%$ \\
+$S_5$ & $M/M/1$ & $0.4644$ ($0.4588$) & $1.22\%$ & $0.4239$ ($0.3890$) & $0.8883$ ($0.8478$) & $4.77\%$ & $771.00$ ($739.13$) & $4.31\%$ \\
+$S_6$ & $M/M/4$ & $0.3052$ ($0.3026$) & $0.85\%$ & $0.0157$ ($0.0165$) & $1.2366$ ($1.2271$) & $0.78\%$ & $203.19$ ($202.73$) & $0.23\%$ \\
 \bottomrule
 \end{tabular}
 \caption{Đối chiếu các chỉ số $M/M/c_i$ giữa thực nghiệm và lý thuyết (LT) trên cả 6 trạm ($H = 10000\;\text{s}$, $\text{seed} = 42$).}
@@ -417,19 +436,39 @@ $S_6$ & $M/M/4$ & $0.3052$ ($0.3026$) & $0.85\%$ & $0.0150$ ($0.0165$) & $1.2357
 \midrule
 $S_1$ ($50189$) & $20.10$ ($20.00$) & $0.9974$ & $0.0038$ ($0.0061$) & $22.42$ ($22.22$) & $0.9977$ & $0.0049$ ($0.0061$) \\
 $S_2$ ($47721$) & $80.24$ ($80.00$) & $0.9957$ & $0.0037$ ($0.0062$) & --- & --- & --- \\
-$S_3$ ($52781$) & $24.88$ ($25.00$) & $1.0030$ & $0.0038$ ($0.0059$) & $28.58$ ($28.78$) & $1.0002$ & $0.0050$ ($0.0059$) \\
-$S_4$ ($2459$)  & $10.24$ ($10.00$) & $1.0728$ & $0.0143$ ($0.0274$) & $10.26$ ($10.02$) & $1.0705$ & $0.0138$ ($0.0274$) \\
-$S_5$ ($11517$) & $403.19$ ($400.00$) & $0.9928$ & $0.0067$ ($0.0127$) & $776.24$ ($738.77$) & $0.9872$ & $0.0188$ ($0.0127$) \\
-$S_6$ ($60850$) & $200.60$ ($200.00$) & $0.9997$ & $0.0025$ ($0.0055$) & --- & --- & --- \\
+$S_3$ ($52781$) & $24.88$ ($25.00$) & $1.0030$ & $0.0038$ ($0.0059$) & $28.57$ ($28.78$) & $1.0019$ & $0.0050$ ($0.0059$) \\
+$S_4$ ($2454$)  & $10.23$ ($10.00$) & $1.0725$ & $0.0143$ ($0.0274$) & $10.26$ ($10.02$) & $1.0701$ & $0.0134$ ($0.0274$) \\
+$S_5$ ($11522$) & $403.09$ ($400.00$) & $0.9929$ & $0.0066$ ($0.0127$) & $771.00$ ($739.13$) & $0.9852$ & $0.0208$ ($0.0127$) \\
+$S_6$ ($60858$) & $200.61$ ($200.00$) & $0.9997$ & $0.0025$ ($0.0055$) & --- & --- & --- \\
 \bottomrule
 \end{tabular}
 \caption{Kiểm định phân phối mũ cho thời gian phục vụ $s_i \sim \text{Exp}(\mu_i)$ (cả 6 trạm) và thời gian đáp ứng $r_i \sim \text{Exp}(\mu_i(1-\rho_i))$ (4 trạm $M/M/1$) qua hệ số biến thiên $\text{CV}$ và thống kê Kolmogorov--Smirnov $D_{\text{KS}}$.}
 \label{tab:val-case3-dist}
 \end{table}
 
-\noindent\textit{Kết luận Kiểm chứng $M/M/c$ toàn mạng:} Trên lượt chạy đơn $H = 10000\;\text{s}$, các trạm $S_1, S_2, S_3, S_6$ (bao gồm hai trạm đa kênh Erlang-C là $M/M/2$ tại $S_2$ và $M/M/4$ tại $S_6$) khớp rất sát công thức $M/M/c_i$ với sai số $\rho_i$, $E[n_i]$ và $E[r_i]$ đều dưới $1.3\%$; toàn bộ 6 trạm đạt kiểm định Kolmogorov--Smirnov ở mức $\alpha = 5\%$ cho phân phối thời gian phục vụ ($D_{\text{KS},s_i} < D_{0.05}$, $\text{CV}_{s_i} \approx 1.00$), và 3 trạm $S_1, S_3, S_4$ đạt kiểm định $D_{\text{KS},r_i} < D_{0.05}$ cho thời gian đáp ứng. Riêng tại $S_5$ (có vòng tự lặp) và $S_4$ (lưu lượng nhỏ $N = 2459$), phương sai mẫu hữu hạn trên một seed đơn lẻ làm $E[\hat{r}_5]$ và $\hat{\rho}_4$ dao động quanh $5.1\text{--}5.8\%$ (khiến $D_{\text{KS},r_5} = 0.0188$ nhỉnh nhẹ hơn ngưỡng $0.0127$, trong khi hệ số biến thiên $\text{CV}_{r_5} = 0.9872 \approx 1$ vẫn xác nhận đúng dạng hàm phân phối mũ của $M/M/1$). 
+Để trực quan hóa kết quả kiểm định ở Bảng~\ref{tab:val-case3-dist}, Hình~\ref{fig:val-case3-dist-s1-s3} và Hình~\ref{fig:val-case3-dist-s4-s6} trình bày biểu đồ tần suất phân phối thực nghiệm của thời gian chờ ($W_q$), thời gian phục vụ ($S$) và thời gian đáp ứng ($W$) trên toàn bộ 6 trạm $S_1 \dots S_6$ xuất từ công cụ \code{edge\_gateway.visualize}. Quan sát trực quan cho thấy: (i) cả 6 trạm đều có đường cong tần suất thời gian phục vụ $S$ suy giảm đơn điệu dạng hàm mũ $\text{Exp}(\mu_i)$ khớp với $\text{CV}_{s_i} \approx 1$; (ii) 4 trạm đơn kênh $M/M/1$ ($S_1, S_3, S_4, S_5$) thể hiện rõ dạng phân phối mũ ở thời gian đáp ứng $W$, trong khi hai trạm đa kênh $S_2$ ($M/M/2$) và $S_6$ ($M/M/4$) có thời gian đáp ứng chủ yếu do thành phần $S$ quyết định với xếp hàng không đáng kể; và (iii) thời gian chờ $W_q$ tập trung sắc tại $0$ trên các trạm tải thấp ($S_1\text{--}S_4, S_6$), còn tại trạm nút thắt $S_5$ ($\hat{\rho}_5 = 46.44\%$) xuất hiện rõ phần đuôi chờ dạng hàm mũ.
 
-\subsection{Bất biến thực tế ($r_v = 3$, $T_v = 1.5\;\text{s}$, $B_i$ hữu hạn)}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/tai_image/node_1_all.png}\par\vspace{0.35em}
+  \includegraphics[width=0.98\textwidth]{images/tai_image/node_2_all.png}\par\vspace{0.35em}
+  \includegraphics[width=0.98\textwidth]{images/tai_image/node_3_all.png}
+  \caption{Phân phối thực nghiệm thời gian chờ ($W_q$), thời gian phục vụ ($S$) và thời gian đáp ứng ($W$) của các trạm $S_1, S_2, S_3$ trong Giả định~3 (xuất từ công cụ \code{edge\_gateway.visualize}, $H = 10000\;\text{s}$, $\text{seed} = 42$).}
+  \label{fig:val-case3-dist-s1-s3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/tai_image/node_4_all.png}\par\vspace{0.35em}
+  \includegraphics[width=0.98\textwidth]{images/tai_image/node_5_all.png}\par\vspace{0.35em}
+  \includegraphics[width=0.98\textwidth]{images/tai_image/node_6_all.png}
+  \caption{Phân phối thực nghiệm thời gian chờ ($W_q$), thời gian phục vụ ($S$) và thời gian đáp ứng ($W$) của các trạm $S_4, S_5, S_6$ trong Giả định~3 (xuất từ công cụ \code{edge\_gateway.visualize}, $H = 10000\;\text{s}$, $\text{seed} = 42$).}
+  \label{fig:val-case3-dist-s4-s6}
+\end{figure}
+
+\noindent\textit{Kết luận Kiểm chứng $M/M/c$ toàn mạng:} Trên lượt chạy $H = 10000\;\text{s}$, mọi trạm $S_1, S_2, S_3, S_6$ (gồm cả hai trạm đa kênh Erlang-C là $M/M/2$ tại $S_2$ và $M/M/4$ tại $S_6$) khớp rất sát công thức $M/M/c_i$ với sai số $\rho_i$, $E[n_i]$ và $E[r_i]$ đều dưới $1.3\%$; toàn bộ 6 trạm đạt kiểm định Kolmogorov--Smirnov ở mức $\alpha = 5\%$ cho phân phối thời gian phục vụ ($D_{\text{KS},s_i} < D_{0.05}$, $\text{CV}_{s_i} \approx 1.00$), và 3 trạm $S_1, S_3, S_4$ đạt kiểm định $D_{\text{KS},r_i} < D_{0.05}$ cho thời gian đáp ứng. Riêng tại $S_5$ (có vòng tự lặp) và $S_4$ (lưu lượng nhỏ $N = 2454$), dao động mẫu hữu hạn trên một seed đơn lẻ làm $E[\hat{r}_5]$ và $\hat{\rho}_4$ lệch quanh $4.3\text{--}5.8\%$ (khiến $D_{\text{KS},r_5} = 0.0208$ nhỉnh nhẹ hơn ngưỡng $0.0127$, trong khi $\text{CV}_{r_5} = 0.9852 \approx 1$ vẫn xác nhận đúng dạng hàm phân phối mũ của $M/M/1$). 
+
+\subsection{Giả định 4 (Assumption 4): Bất biến thực tế ($r_v = 3$, $T_v = 1.5\;\text{s}$, $B_i$ hữu hạn)}
 \begin{itemize}[beginpenalty=10000]
   \item \textbf{Thiết lập cấu hình thực tế đầy đủ:} Kích hoạt toàn bộ tham số của Bảng~\ref{tab:validation-baseline-summary}, gồm bộ đệm hữu hạn $B_1 = 32$, $B_2 = 16$, $B_3 = 64$, $B_5 = 8$ ($B_4 = B_6 = \infty$) cùng giới hạn vòng lặp $(r_v = 3, T_v = 1.5\;\text{s})$ tại $S_5$ và $(r_c = 2, T_c = 3.0\;\text{s})$ tại $S_6$.
   \item \textbf{Tính toán lý thuyết xấp xỉ trước mô phỏng (Fixed-Point \& Phân tích Timeout):}

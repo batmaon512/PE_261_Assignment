@@ -28,7 +28,7 @@ Thực thi mô phỏng trên cấu hình kiểm chứng Gateway\footnote{Tệp c
   \end{equation}
   Hai vế bằng nhau tuyệt đối. \textit{Kết luận:} Không có thực thể nào bị rò rỉ hoặc biến mất bất hợp lệ trong quá trình chuyển trạm.
 
-  \item \textbf{Bất biến trạng thái (State Invariants):} Đối chiếu nhật ký xử lý sự kiện và ảnh chụp trạng thái cuối tại tất cả 6 trạm $S_1 \dots S_6$\footnote{Nguồn dữ liệu đối chiếu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash verify\_gateway\textbackslash summary.json} (mục \code{node\_stats}).} cho thấy trong suốt lượt chạy (kể cả tại các trạm hữu hạn $K_1, K_2, K_3, K_5$), số server đang bận và tổng số tác vụ tại mỗi trạm luôn thỏa $0 \le N_{srv}(t) \le c$ và $N_{srv}(t) + N_q(t) \le B$, như minh họa ở Hình~\ref{fig:verify-state-invariants}. \textit{Kết luận:} Cơ chế cấp phát server và chính sách chặn/từ chối khi đầy hàng đợi hoạt động đúng đặc tả.
+  \item \textbf{Bất biến trạng thái (State Invariants):} Đối chiếu nhật ký xử lý sự kiện và ảnh chụp trạng thái cuối tại tất cả 6 trạm $S_1 \dots S_6$\footnote{Nguồn dữ liệu đối chiếu: \code{.\textbackslash TN01-02\_apps\textbackslash output\textbackslash verify\_gateway\textbackslash summary.json} (mục \code{node\_stats}).} cho thấy trong suốt lượt chạy (kể cả tại các trạm hữu hạn $K_1, K_2, K_3, K_5$), số server đang bận và tổng số tác vụ tại mỗi trạm luôn thỏa $0 \le N_{srv}(t) \le c$ và $N_{srv}(t) + N_q(t) \le K$, như minh họa ở Hình~\ref{fig:verify-state-invariants}. \textit{Kết luận:} Cơ chế cấp phát server và chính sách chặn/từ chối khi đầy hàng đợi hoạt động đúng đặc tả.
   \begin{figure}[H]
     \centering
     \includegraphics[width=0.92\textwidth]{images/tai_image/verify_state_invariants.png}

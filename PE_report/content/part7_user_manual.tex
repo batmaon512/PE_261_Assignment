@@ -127,6 +127,18 @@ python -m edge_gateway.visualize output/gateway_baseline --nodes 2 5 --metric re
 
 PNG mặc định được lưu ở \code{<run\_dir>/plots/}. Có thể chỉ định \code{-{}-out-dir}; \code{-{}-show} chỉ phù hợp khi môi trường có GUI.
 
+Để vẽ chuỗi thời gian số lượng job trong buffer, đang phục vụ và tổng cả hai theo từng node, dùng \code{edge\_gateway.plot\_trace}. Chức năng này yêu cầu thư mục chạy có \code{trace.jsonl} (bật cờ \code{-{}-trace} khi chạy \code{runner}) và \code{summary.json}. Mỗi node được xuất thành một ảnh PNG riêng dạng bố cục $1\times 3$ (\code{In Buffer}, \code{In Service}, \code{Total: Buffer + Service} kèm đường trung bình \code{Mean}) tại \code{<run\_dir>/plots/node\_<id>\_buffer\_service.png}:
+
+\begin{commandbox}
+python -m edge_gateway.plot_trace output/verify_gateway
+\end{commandbox}
+
+Chỉ vẽ riêng hai trạm $S_2$ và $S_5$ vào thư mục tùy chọn:
+
+\begin{commandbox}
+python -m edge_gateway.plot_trace output/verify_gateway --nodes 2 5 -o output/verify_gateway/plots
+\end{commandbox}
+
 \section{Chạy Batch Experiments}
 \label{sec:experiment-run-guide}
 
@@ -156,8 +168,8 @@ Các tên scenario hợp lệ là \code{baseline}, \code{factor1\_c2}, \code{fac
         \midrule
         \code{summary.json} & Run config, source/node/sink statistics (\code{node\_stats} gồm \code{arrival\_rate}, \code{effective\_arrival\_rate}, \code{throughput}, loss, utilization, latency), dispatcher stats và verification. Đây là tệp đầu tiên cần kiểm tra. \\
         \code{jobs.jsonl} & Một JSON record cho mỗi job: loại luồng, timestamp, retry, lifecycle và outcome. \\
-        \code{trace.jsonl} & Thứ tự event khi bật trace; dùng audit causality và walkthrough. \\
-        \code{node\_samples.json} & Danh sách wait/service/response time theo node; đầu vào của visualization. \\
+        \code{trace.jsonl} & Thứ tự event khi bật trace; dùng audit causality, walkthrough và làm đầu vào cho \code{plot\_trace.py}. \\
+        \code{node\_samples.json} & Danh sách wait/service/response time theo node; đầu vào của \code{visualize.py}. \\
         \code{experiments\_summary.json} & Mean, standard deviation, CI half-width của mọi case/metric, bảng 4-Way ANOVA và thông số thời gian chạy thực tế (\code{wall\_time\_sec}, \code{wall\_time\_min}, \code{workers}). \\
         \code{experiments\_summary.csv} & Cùng kết quả aggregate cho toàn bộ 94 dòng kịch bản. \\
         \code{experiments\_factorial\_72.csv} & Bảng 72 tổ hợp $2\times 3\times 4\times 3$ kèm cột nhân tố tường minh. \\
@@ -194,7 +206,7 @@ Một thay đổi code chỉ nên được dùng tạo kết quả báo cáo sau
 \begin{itemize}
     \item \textbf{\code{No module named edge\_gateway}:} chạy lệnh từ \code{TN01-02\_apps}, không chạy từ workspace root.
     \item \textbf{\code{INVALID CONFIG}:} đọc trường \code{error} trong \code{summary.json}; kiểm tra probability sum, ID, capacity/server và routing target.
-    \item \textbf{Thiếu \code{node\_samples.json}:} chạy lại vào output directory mới và bật lưu node samples.
+    \item \textbf{Thiếu \code{node\_samples.json} hoặc \code{trace.jsonl}:} chạy lại vào output directory mới và đảm bảo bật lưu node samples (không dùng \code{-{}-no-node-samples}) hoặc bật \code{-{}-trace} nếu dùng \code{plot\_trace.py}.
     \item \textbf{Matplotlib không ghi được cache}: đặt biến \nolinkurl{MPLCONFIGDIR=/tmp/pe261-mpl-cache}, rồi chạy lại lệnh plot/test.
     \item \textbf{Output cũ bị thay}: runner dùng tên tệp cố định; luôn chọn \code{-o} hoặc \code{run.output\_dir} mới trước khi chạy case audit.
     \item \textbf{Kết quả khác báo cáo}: xác nhận đúng config, seed 42, replication index, $H=10000$ và version source. Named streams không bù được khác biệt config/code.

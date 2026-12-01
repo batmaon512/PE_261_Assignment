@@ -7,7 +7,7 @@ Bộ mô phỏng sự kiện rời rạc (Discrete-Event Simulation — DES) cho
 ## 1. Yêu cầu môi trường & Cài đặt
 
 - **Python:** 3.10 trở lên (khuyến nghị 3.10+).
-- **Thư viện ngoài duy nhất:** `matplotlib` (dùng cho `visualize.py` và vẽ biểu đồ trong `experiments.py`). Các thành phần DES, `asyncio`, `json`, `statistics`, `concurrent.futures`, `unittest` đều dùng thư viện chuẩn của Python.
+- **Thư viện ngoài duy nhất:** `matplotlib` (dùng cho `visualize.py`, `plot_trace.py` và vẽ biểu đồ trong `experiments.py`). Các thành phần DES, `asyncio`, `json`, `statistics`, `concurrent.futures`, `unittest` đều dùng thư viện chuẩn của Python.
 
 > **Lưu ý quan trọng:** Mọi lệnh dưới đây đều chạy theo module mode (`python -m ...`) từ thư mục **`TN01-02_apps`** và viết trên **một dòng** để tương thích cả **Windows PowerShell**, **CMD** lẫn **Linux/macOS Bash**.
 
@@ -44,7 +44,8 @@ TN01-02_apps/
 │   │   └── gateway.py         # Logic 6 trạm Gateway (S1..S6), MMPP-2, retry/timeout, O1..O7
 │   ├── runner.py              # CLI chạy 1 lượt mô phỏng, kiểm tra V&V và xuất JSON/JSONL
 │   ├── experiments.py         # Batch runner: 72 tổ hợp, 4-Way ANOVA, CI 95%, CSV & 6 biểu đồ
-│   └── visualize.py           # CLI vẽ histogram/CDF cho wait, service, response time theo node
+│   ├── visualize.py           # CLI vẽ phân bố tần suất wait, service, response time theo node
+│   └── plot_trace.py          # CLI vẽ số lượng job trong buffer, service và tổng theo thời gian từng node
 │
 ├── configs/                   # Tệp cấu hình JSON mẫu và V&V
 │   ├── sample_config.json     # Cấu hình mẫu chế độ Gateway
@@ -91,7 +92,9 @@ python -m edge_gateway.runner configs/val_case1.json -o output/val_case1 --no-no
 
 ---
 
-## 4. Trực quan hóa phân bố độ trễ (`visualize.py`)
+## 4. Trực quan hóa kết quả (`visualize.py` & `plot_trace.py`)
+
+### 4.1. Phân bố độ trễ theo trạm (`visualize.py`)
 
 Yêu cầu thư mục chạy phải có tệp `node_samples.json` (không dùng `--no-node-samples` ở bước chạy).
 
@@ -105,6 +108,22 @@ Chỉ vẽ `response` time của trạm $S_2$ (Edge AI) và $S_5$ (Valve) vào t
 
 ```powershell
 python -m edge_gateway.visualize output/my_baseline --nodes 2 5 --metric response -o output/my_baseline/plots
+```
+
+### 4.2. Số lượng job trong buffer, service và tổng theo thời gian (`plot_trace.py`)
+
+Yêu cầu thư mục chạy có `trace.jsonl` (bật `--trace` khi chạy `runner.py`) và `summary.json`. Script tái dựng chuỗi thời gian cho từng trạm và xuất riêng mỗi trạm một ảnh bố cục 1×3 (`In Buffer`, `In Service`, `Total: Buffer + Service`, kèm đường trung bình `Mean`) vào `<run_dir>/plots/node_<id>_buffer_service.png`.
+
+Vẽ cho toàn bộ các trạm:
+
+```powershell
+python -m edge_gateway.plot_trace output/verify_gateway
+```
+
+Chỉ vẽ riêng trạm $S_2$ và $S_5$ vào thư mục tùy chọn:
+
+```powershell
+python -m edge_gateway.plot_trace output/verify_gateway --nodes 2 5 -o output/verify_gateway/plots
 ```
 
 ---
@@ -149,8 +168,9 @@ Các giá trị `--scenarios` hợp lệ: `baseline`, `factor1_c2`, `factor2_k5`
 ### Output của chạy đơn (`runner.py`)
 - `summary.json`: Cấu hình đã validate, thống kê Source/Node/Sink (`throughput`, `goodput`, `P(O1..O7)`, `T_react`, `T_total`, `T_loop`, `cmd_stats`, `node_stats`) và 3 cờ kiểm chứng (`causality_ok`, `conservation_ok`, `state_invariants_ok`).
 - `jobs.jsonl`: Chi tiết vòng đời và outcome của từng job.
-- `trace.jsonl`: Nhật ký toàn bộ sự kiện theo virtual time (khi bật `--trace`).
+- `trace.jsonl`: Nhật ký toàn bộ sự kiện theo virtual time (khi bật `--trace`); đầu vào cho `plot_trace.py`.
 - `node_samples.json`: Mẫu `wait`, `service`, `response` theo từng node để `visualize.py` vẽ biểu đồ.
+- `plots/node_<id>_*.png`: Biểu đồ độ trễ (`visualize.py`) và chuỗi thời gian số lượng job buffer/service/tổng (`plot_trace.py`) theo từng node.
 
 ### Output của batch experiments (`experiments.py`)
 - `experiments_summary.json`: Thông tin cấu hình chạy, `workers`, `wall_time_sec`, `wall_time_min`, `sim_wall_time_sec`, `cumulative_cpu_time_sec`, kết quả mean $\pm$ CI 95% của 94 dòng kịch bản và bảng **4-Way ANOVA**.
